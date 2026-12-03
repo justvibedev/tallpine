@@ -5,7 +5,7 @@ import { workspaceQueryKey, toWorkspaceSession } from "../hooks/useWorkspaceQuer
 import { apiClient, apiErrorMessage } from "../lib/api-client";
 import { useUiStore } from "../stores/ui-store";
 import { toProjectKind, type WorkspaceSummary } from "../types/workspace";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { useSidebarOrderStore } from "../stores/sidebar-order-store";
 import { CreateProjectConfigInput, PROVISIONING_TIMEOUT_MS } from "./projectConfig";
 

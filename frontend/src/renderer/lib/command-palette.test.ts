@@ -24,22 +24,11 @@ import {
 	type WorkspaceSession,
 	type WorkspaceSummary,
 } from "../types/workspace";
-import { appI18n } from "../i18n";
 import { sessionBranchPresentation } from "./session-branch";
+import { fixtureSession } from "../test/fixture-lane";
 
 function session(overrides: Partial<WorkspaceSession> & { id: string }): WorkspaceSession {
-	return {
-		workspaceId: "proj-1",
-		workspaceName: "app",
-		title: overrides.id,
-		provider: "codex",
-		kind: "worker",
-		branch: `feature/${overrides.id}`,
-		status: "working",
-		updatedAt: "2026-06-10T00:00:00Z",
-		prs: [],
-		...overrides,
-	};
+	return fixtureSession({ workspaceName: "app", provider: "codex", branch: `feature/${overrides.id}`, ...overrides });
 }
 
 const pr = (number: number, url = `https://github.com/o/r/pull/${number}`): PullRequestFacts => ({
@@ -164,9 +153,9 @@ describe("buildCommands grouping", () => {
 	it("uses the translator supplied by the reactive caller", () => {
 		const items = buildCommands(
 			{ workspaces: workspaces(), currentProjectId: "proj-1" },
-			appI18n.getFixedT("zh-CN"),
+			((key: string) => (key === "command.newTask" ? "custom new task" : key)) as never,
 		);
-		expect(byId(items).get("current-new-task")?.title).toBe("新建任务");
+		expect(byId(items).get("current-new-task")?.title).toBe("custom new task");
 	});
 
 	it("puts current-scoped actions in the Current group when the project is valid", () => {

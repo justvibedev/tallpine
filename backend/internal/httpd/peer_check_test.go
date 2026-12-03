@@ -13,8 +13,8 @@ import (
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/daemonsock"
 	"tallpine.eu/tallpine/backend/internal/daemontoken"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	"tallpine.eu/tallpine/backend/internal/peeradmit"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 func reportOnlyChecker(t *testing.T, inspect func(int) (peeradmit.Lineage, error)) *peeradmit.Checker {
@@ -202,7 +202,7 @@ func TestRealServerReadsSocketPeerIntoContext(t *testing.T) {
 	runPath := shortRunPath(t)
 	checker := reportOnlyChecker(t, nil)
 	cfg := config.Config{Host: "127.0.0.1", Port: 0, ShutdownTimeout: 5 * time.Second, RunFilePath: runPath}
-	srv, err := NewWithDeps(cfg, discardLogger(), nil, APIDeps{PeerCheck: checker})
+	srv, err := NewWithDeps(cfg, discardLogger(), nil, APIDeps{MobileDeps: MobileDeps{PeerCheck: checker}})
 	if err != nil {
 		t.Fatal(err)
 	}

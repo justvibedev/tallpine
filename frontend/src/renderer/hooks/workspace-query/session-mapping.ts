@@ -1,14 +1,14 @@
 /** Mapping of daemon session views to workspace sessions. */
 import { toProvisionSteps } from "../../lib/provision-steps";
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { toReviewerHarnessId } from "../../lib/reviewer-harnesses";
+import { sessionTitle } from "@tallpine/product-ui";
 import { appI18n } from "../../i18n";
 import {
 	type PRState,
 	type PullRequestFacts,
 	type SessionArtifact,
 	toAgentProvider,
-	toKanbanColumn,
 	toSessionActivity,
 	toSessionStatus,
 	type WorkspaceSession,
@@ -59,7 +59,7 @@ export function toWorkspaceSession(
 	const statusReadiness = session.statusReadiness ?? "ready";
 	const status = statusReadiness === "ready" ? toSessionStatus(session.status, session.isTerminated) : "unknown";
 	const scmStatus = session.scmStatus ? toSessionStatus(session.scmStatus) : undefined;
-	const kanbanColumn = toKanbanColumn(session.kanbanColumn, status);
+	const kanbanColumn = session.kanbanColumn;
 	const activity = statusReadiness === "ready" ? toSessionActivity(session.activity) : undefined;
 	if (statusReadiness === "ready" && status === "unknown") reportUnknownSessionField("status", session.status);
 	if (statusReadiness === "ready" && (!activity || activity.state === "unknown")) {
@@ -71,7 +71,7 @@ export function toWorkspaceSession(
 		terminalGeneration: session.terminalGeneration,
 		workspaceId: project.id,
 		workspaceName: project.name,
-		title: session.displayName ?? session.issueId ?? session.id,
+		title: sessionTitle(session),
 		issueId: session.issueId,
 		provider: toAgentProvider(session.harness),
 		reviewerHarness: toReviewerHarnessId(session.reviewerHarness),
@@ -144,7 +144,7 @@ export function toLocalWorkspaceSession(
 ): WorkspaceSession {
 	const status = toSessionStatus(session.status, session.isTerminated);
 	const scmStatus = session.scmStatus ? toSessionStatus(session.scmStatus) : undefined;
-	const kanbanColumn = toKanbanColumn(session.kanbanColumn, status);
+	const kanbanColumn = session.kanbanColumn;
 	const activity = toSessionActivity(session.activity);
 	if (status === "unknown") reportUnknownSessionField("status", session.status);
 	if (!activity || activity.state === "unknown") reportUnknownSessionField("activity", session.activity?.state);
@@ -154,7 +154,7 @@ export function toLocalWorkspaceSession(
 		terminalGeneration: session.terminalGeneration,
 		workspaceId,
 		workspaceName,
-		title: session.displayName ?? session.issueId ?? session.id,
+		title: sessionTitle(session),
 		issueId: session.issueId,
 		provider: toAgentProvider(session.harness),
 		reviewerHarness: toReviewerHarnessId(session.reviewerHarness),

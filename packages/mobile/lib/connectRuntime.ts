@@ -1,3 +1,4 @@
+import { parseHostIdentity } from "@tallpine/shared/client/connect";
 /**
  * Production wiring for the endpoint race.
  *
@@ -19,9 +20,9 @@ import { exchangeForDeviceToken } from "./pairExchange";
 import { getInstallId } from "./installId";
 import { IncompatibleHostVersionError, type ProbeAnswer, raceEndpoints } from "./race";
 
-function identityHost(body: { hostId?: unknown; apiVersion?: unknown }): string {
-	const hostId = typeof body.hostId === "string" ? body.hostId : "";
-	if (hostId && body.apiVersion !== 1) throw new IncompatibleHostVersionError(hostId);
+function identityHost(body: unknown): string {
+	const { hostId, compatible } = parseHostIdentity(body);
+	if (hostId && !compatible) throw new IncompatibleHostVersionError(hostId);
 	return hostId;
 }
 
@@ -89,7 +90,7 @@ async function probeOnce(endpoint: Endpoint, signal: AbortSignal): Promise<Probe
 			signal: controller.signal,
 		});
 		if (!res.ok) throw new Error(`identity probe returned ${res.status}`);
-		const hostId = identityHost((await res.json()) as { hostId?: unknown; apiVersion?: unknown });
+		const hostId = identityHost(await res.json());
 		if (!hostId) {
 			throw new Error("identity probe returned no host id");
 		}
@@ -112,7 +113,7 @@ export async function probeIdentity(cfg: {
 	const base = secureOrigin({ host: cfg.host, port: cfg.httpPort, secure: cfg.secure });
 	const res = await fetch(`${base}/api/v1/identity`, { method: "GET" });
 	if (!res.ok) throw new Error(`identity probe returned ${res.status}`);
-	return identityHost((await res.json()) as { hostId?: unknown; apiVersion?: unknown });
+	return identityHost(await res.json());
 }
 
 /** On a host mismatch (or ambiguous auth rejection), re-race verified endpoints. */

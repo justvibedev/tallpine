@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/brand"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	agentsvc "tallpine.eu/tallpine/backend/internal/service/agent"
 	"tallpine.eu/tallpine/backend/internal/service/shellterm"
@@ -122,10 +122,10 @@ func (s *Service) OpenGitHubAuthTerminal(ctx context.Context) (shellterm.ShellTe
 	}
 	path, err := s.executables.LookPath("gh")
 	if err != nil || path == "" {
-		return shellterm.ShellTerminal{}, apierr.Invalid("GITHUB_CLI_UNAVAILABLE", "GitHub CLI was not found on PATH.", nil)
+		return shellterm.ShellTerminal{}, apperr.Invalid("GITHUB_CLI_UNAVAILABLE", "GitHub CLI was not found on PATH.", nil)
 	}
 	if s.terminals == nil {
-		return shellterm.ShellTerminal{}, apierr.Internal("GITHUB_AUTH_TERMINAL_UNAVAILABLE", "GitHub authentication terminal service is unavailable.")
+		return shellterm.ShellTerminal{}, apperr.Internal("GITHUB_AUTH_TERMINAL_UNAVAILABLE", "GitHub authentication terminal service is unavailable.")
 	}
 	return s.terminals.OpenCommandTerminal(ctx, shellterm.OpenCommandTerminalInput{
 		// Keep the native interactive flow so users can choose GitHub.com or

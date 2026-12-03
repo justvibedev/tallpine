@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
 	sessionsvc "tallpine.eu/tallpine/backend/internal/service/session"
 )
@@ -59,7 +59,7 @@ func TestSessionsAPI_ListWorkspaceTree(t *testing.T) {
 		err  error
 		want int
 	}{
-		{name: "invalid path", err: apierr.Invalid("INVALID_WORKSPACE_PATH", "invalid workspace path", nil), want: http.StatusBadRequest},
+		{name: "invalid path", err: apperr.Invalid("INVALID_WORKSPACE_PATH", "invalid workspace path", nil), want: http.StatusBadRequest},
 		{name: "service failure", err: errors.New("tree unavailable"), want: http.StatusInternalServerError},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -556,7 +556,7 @@ func TestSessionsAPI_GetWorkspaceDiffsWithCommitShas(t *testing.T) {
 		t.Fatalf("selection diff input = %+v", in)
 	}
 
-	svc.workspaceErr = apierr.Conflict("WORKSPACE_COMMITS_NOT_COMBINABLE", "The selected commits cannot be combined", map[string]any{"commitSha": "bbb", "paths": []string{"README.md"}, "reason": "conflict"})
+	svc.workspaceErr = apperr.Conflict("WORKSPACE_COMMITS_NOT_COMBINABLE", "The selected commits cannot be combined", map[string]any{"commitSha": "bbb", "paths": []string{"README.md"}, "reason": "conflict"})
 	body, status, _ = doRequest(t, srv, http.MethodPost, "/api/v1/sessions/tp-1/workspace/diffs", `{"scope":"committed","paths":["README.md"],"contextLines":3,"commitShas":["aaa","bbb"]}`)
 	assertErrorCode(t, body, status, http.StatusConflict, "WORKSPACE_COMMITS_NOT_COMBINABLE")
 }
@@ -607,9 +607,9 @@ func TestSessionsAPI_GetWorkspaceCommitSelection(t *testing.T) {
 		status int
 		code   string
 	}{
-		{apierr.Invalid("INVALID_WORKSPACE_COMMIT_SHA", "Commit SHAs must be full object names", nil), http.StatusBadRequest, "INVALID_WORKSPACE_COMMIT_SHA"},
-		{apierr.NotFound("WORKSPACE_COMMIT_NOT_FOUND", "Commit is not available"), http.StatusNotFound, "WORKSPACE_COMMIT_NOT_FOUND"},
-		{apierr.Conflict("WORKSPACE_REF_MOVED", "The reviewed branch moved", map[string]any{"tipSha": "new"}), http.StatusConflict, "WORKSPACE_REF_MOVED"},
+		{apperr.Invalid("INVALID_WORKSPACE_COMMIT_SHA", "Commit SHAs must be full object names", nil), http.StatusBadRequest, "INVALID_WORKSPACE_COMMIT_SHA"},
+		{apperr.NotFound("WORKSPACE_COMMIT_NOT_FOUND", "Commit is not available"), http.StatusNotFound, "WORKSPACE_COMMIT_NOT_FOUND"},
+		{apperr.Conflict("WORKSPACE_REF_MOVED", "The reviewed branch moved", map[string]any{"tipSha": "new"}), http.StatusConflict, "WORKSPACE_REF_MOVED"},
 	} {
 		svc.workspaceErr = tc.err
 		body, status, _ := doRequest(t, srv, http.MethodPost, "/api/v1/sessions/tp-1/workspace/history/selection", `{"commitShas":["x"]}`)

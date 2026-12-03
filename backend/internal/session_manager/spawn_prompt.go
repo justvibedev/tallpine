@@ -9,6 +9,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/session_manager/spawn"
 	"tallpine.eu/tallpine/backend/internal/skillassets"
 )
 
@@ -306,9 +307,9 @@ func (m *Manager) workspaceProjectPrompt(ctx context.Context, kind domain.Sessio
 	}
 	switch kind {
 	case domain.KindOrchestrator:
-		return workspaceOrchestratorPrompt(repos), nil
+		return spawn.WorkspaceOrchestratorPrompt(repos), nil
 	case domain.KindWorker:
-		return workspaceWorkerPrompt(repos), nil
+		return spawn.WorkspaceWorkerPrompt(repos), nil
 	default:
 		return "", nil
 	}
@@ -352,20 +353,11 @@ func (m *Manager) prepareSystemPromptFile(id domain.SessionID, harness domain.Ag
 	if err == nil || path != "" {
 		return path, err
 	}
-	if systemPromptFileRequired(harness) {
+	if spawn.SystemPromptFileRequired(harness) {
 		return "", err
 	}
 	m.logger.Warn("system prompt file unavailable; falling back to inline system prompt", "session", id, "harness", harness, "err", err)
 	return "", nil
-}
-
-func systemPromptFileRequired(harness domain.AgentHarness) bool {
-	switch harness {
-	case domain.HarnessKiro:
-		return true
-	default:
-		return false
-	}
 }
 
 func (m *Manager) systemPromptDir(id domain.SessionID) string {
@@ -373,37 +365,6 @@ func (m *Manager) systemPromptDir(id domain.SessionID) string {
 		return ""
 	}
 	return filepath.Join(m.dataDir, "prompts", string(id))
-}
-
-func workspaceOrchestratorPrompt(repos []domain.WorkspaceRepoRecord) string {
-	return fmt.Sprintf(`## Workspace project
-
-This project is a multi-repository workspace. Sessions start at the workspace root. The root repository is %s at path `+"`.`"+`; child repositories are nested below it.
-
-Repositories:
-%s
-
-When spawning workers, name the repository path or paths they should work in. Work can span multiple repositories, so track deliverables, pull requests, and checks by repository.`, domain.RootWorkspaceRepoName, workspaceRepoList(repos))
-}
-
-func workspaceWorkerPrompt(repos []domain.WorkspaceRepoRecord) string {
-	return fmt.Sprintf(`## Workspace project
-
-This session is a multi-repository workspace. You start at the workspace root. The root repository is %s at path `+"`.`"+`; child repositories are nested below it.
-
-Repositories:
-%s
-
-Before editing, identify which repository owns the task and keep changes scoped to the requested repository or repositories. If you touch root files, call that out explicitly because root changes are separate from child-repository changes.`, domain.RootWorkspaceRepoName, workspaceRepoList(repos))
-}
-
-func workspaceRepoList(repos []domain.WorkspaceRepoRecord) string {
-	lines := make([]string, 0, 1+len(repos))
-	lines = append(lines, fmt.Sprintf("- %s: .", domain.RootWorkspaceRepoName))
-	for _, repo := range repos {
-		lines = append(lines, fmt.Sprintf("- %s: %s", repo.Name, repo.RelativePath))
-	}
-	return strings.Join(lines, "\n")
 }
 
 // cachedReadinessReader is the optional cache-only read of the readiness

@@ -9,7 +9,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"tallpine.eu/tallpine/backend/internal/agentpolicy"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -81,12 +81,12 @@ func writeAPIError(w http.ResponseWriter, r *http.Request, status int, kind, cod
 }
 
 // WriteError is the single path from any service error to the wire envelope. It
-// renders an *apierr.Error (anywhere in the chain) using its Kind, and falls
+// renders an *apperr.Error (anywhere in the chain) using its Kind, and falls
 // back to a 500 for any other error so internal details never leak. This is the
-// only place an apierr.Kind is translated into an HTTP status and wire word.
+// only place an apperr.Kind is translated into an HTTP status and wire word.
 func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 	captureError(r, err)
-	var e *apierr.Error
+	var e *apperr.Error
 	if errors.As(err, &e) {
 		status, kind := httpStatus(e.Kind)
 		writeAPIError(w, r, status, kind, e.Code, e.Message, e.Details)
@@ -180,23 +180,23 @@ func isTransient(err error) bool {
 }
 
 // httpStatus maps a semantic failure Kind to its HTTP status and wire word.
-func httpStatus(k apierr.Kind) (int, string) {
+func httpStatus(k apperr.Kind) (int, string) {
 	switch k {
-	case apierr.KindInvalid:
+	case apperr.KindInvalid:
 		return http.StatusBadRequest, "bad_request"
-	case apierr.KindNotFound:
+	case apperr.KindNotFound:
 		return http.StatusNotFound, "not_found"
-	case apierr.KindConflict:
+	case apperr.KindConflict:
 		return http.StatusConflict, "conflict"
-	case apierr.KindForbidden:
+	case apperr.KindForbidden:
 		return http.StatusForbidden, "forbidden"
-	case apierr.KindTooManyRequests:
+	case apperr.KindTooManyRequests:
 		return http.StatusTooManyRequests, "too_many_requests"
-	case apierr.KindNotImplemented:
+	case apperr.KindNotImplemented:
 		return http.StatusNotImplemented, "not_implemented"
-	case apierr.KindUnavailable:
+	case apperr.KindUnavailable:
 		return http.StatusServiceUnavailable, "unavailable"
-	case apierr.KindInternal:
+	case apperr.KindInternal:
 		return http.StatusInternalServerError, "internal"
 	default:
 		return http.StatusInternalServerError, "internal"

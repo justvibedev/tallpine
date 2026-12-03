@@ -8,7 +8,8 @@
 #   scripts/verify --lint     # gofmt + golangci-lint only                          (make lint)
 #   scripts/verify --lint-changed  # --lint on what changed vs the base only (make lint-changed): gofmt on changed
 #                             # files, golangci-lint on whole changed packages, heredoc-guard on changed shell, size-ratchet --changed,
-#                             # frontend typecheck (tsgo) when frontend files changed. Workers use this, never make lint.
+#                             # i18n key check, knip unused exports on changed frontend files and the frontend
+#                             # typecheck (tsgo) when frontend files changed. Workers use this, never make lint.
 #   scripts/verify --all      # --full plus every job the local CI loop runs: the merge gate
 #                             # (scripts/local-ci/loop.sh runs exactly this)
 #   scripts/verify --all --tsv  # print the job list (name<TAB>mode) without running anything
@@ -231,9 +232,11 @@ go_test() {
 # Always run them in --lint (make lint) and --changed; --full covers them via go-test.
 # ./internal/testenv holds TestTestMainsUseTestenv: a new package without a testenv TestMain
 # fails it, but changed-mode only tests the touched packages (B518).
+# ./internal/archtest holds the import-direction rules (services never import httpd,
+# domain stays pure, adapters never import core); a new edge can come from any package.
 go_invariants() {
 	(cd backend && nice -n "$NICE" go test -count=1 -timeout="$GO_TEST_TIMEOUT" \
-		./internal/brand/ ./internal/privacyguard/ ./internal/testenv/) 2>&1 | grep -vE '^(ok|\?)[[:space:]]'
+		./internal/archtest/ ./internal/brand/ ./internal/privacyguard/ ./internal/testenv/) 2>&1 | grep -vE '^(ok|\?)[[:space:]]'
 	return "${PIPESTATUS[0]}"
 }
 

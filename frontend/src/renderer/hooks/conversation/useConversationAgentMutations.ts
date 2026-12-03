@@ -1,11 +1,12 @@
 /** Resume, compact, settings and steer mutations. */
 
 import { type InfiniteData, useIsMutating, useMutation } from "@tanstack/react-query";
+import { steerConversation } from "@tallpine/shared/client/conversation";
 import { apiErrorMessage } from "../../lib/api-client";
 import { clientForSessionHost } from "../../lib/host-clients";
 import { postResumeAgent } from "../../lib/resume-agent-request";
 import { workspaceQueryKeyForHost } from "../useWorkspaceQuery";
-import type { ConversationSnapshot, TurnSettings } from "../../types/conversation";
+import type { ConversationSnapshot, TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 import { conversationQueryKey } from "./conversation-state";
 import type { WireImageContent } from "./conversation-types";
 import type { ConversationCommandContext } from "./conversation-command-context";
@@ -104,16 +105,12 @@ export function useConversationAgentMutations({ queryClient, sessionId, hostId, 
 	 */
 	const steer = useMutation({
 		mutationFn: async (input: { text: string; attachments?: WireImageContent[]; clientMessageId?: string; recoverOnly?: boolean }) => {
-			const { data, error } = await clientForSessionHost(hostId).POST(
-				"/api/v1/sessions/{sessionId}/conversation/steer",
-				{
-					params: { path: { sessionId: sessionId as string } },
-					headers: input.attachments?.length ? { "X-AO-Attachment-Upload": "1" } : undefined,
-					body: { ...input, clientMessageId: input.clientMessageId ?? crypto.randomUUID() },
-				},
+			return steerConversation(
+				clientForSessionHost(hostId),
+				sessionId as string,
+				{ ...input, clientMessageId: input.clientMessageId ?? crypto.randomUUID() },
+				{ hasAttachments: Boolean(input.attachments?.length) },
 			);
-			if (error) throw error;
-			return data;
 		},
 		onSuccess: invalidate,
 	});

@@ -1,4 +1,4 @@
-export const expandedProjectsStorageKey = "ao.sidebar.expanded-projects";
+import { expandedProjectsStorageKey } from "../../lib/storage-keys";
 
 export function readExpandedProjectIds(): ReadonlySet<string> {
 	if (typeof window === "undefined" || !window.localStorage) return new Set();

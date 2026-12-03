@@ -2,9 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { appI18n } from "../i18n";
 import { GlobalSettingsForm, type GlobalSettingsSection } from "./GlobalSettingsForm";
-import { useLocaleStore } from "../stores/locale-store";
 import { useSoundNotificationsStore } from "../stores/sound-notifications-store";
 import { useTerminalShellStore } from "../stores/terminal-shell-store";
 import { useUiStore } from "../stores/ui-store";
@@ -126,9 +124,8 @@ beforeEach(async () => {
 		m.mockReset();
 	}
 	isWindowsPlatform.mockReturnValue(true);
-	getUiSettings.mockResolvedValue({ locale: "en", soundNotificationsEnabled: true, terminalShell: { kind: "auto" } });
-	setUiSettings.mockImplementation(async (settings: { locale?: string; soundNotificationsEnabled?: boolean; terminalShell?: { kind: string; path?: string } }) => ({
-		locale: "en",
+	getUiSettings.mockResolvedValue({ soundNotificationsEnabled: true, terminalShell: { kind: "auto" } });
+	setUiSettings.mockImplementation(async (settings: { soundNotificationsEnabled?: boolean; terminalShell?: { kind: string; path?: string } }) => ({
 		soundNotificationsEnabled: true,
 		terminalShell: { kind: "auto" },
 		...settings,
@@ -140,9 +137,6 @@ beforeEach(async () => {
 	getKeybindings.mockResolvedValue({});
 	setKeybindings.mockImplementation(async (overrides) => overrides);
 	setKeybindingRecording.mockResolvedValue(undefined);
-	// Locale defaults to English so existing copy assertions stay green.
-	await appI18n.changeLanguage("en");
-	useLocaleStore.setState({ locale: "en", loaded: false, saving: false, saveError: false });
 	useSoundNotificationsStore.setState({ enabled: true, loaded: false, saving: false, saveError: false });
 	useTerminalShellStore.setState({
 		preference: { kind: "auto" },
@@ -198,11 +192,16 @@ describe("GlobalSettingsForm", () => {
 		expect(document.querySelector('[data-section="downloads"]')).toBeInTheDocument();
 	});
 
+	it("has no language picker (the app is English only)", async () => {
+		renderForm();
+		expect(await screen.findByLabelText("Settings")).toBeInTheDocument();
+		expect(screen.queryByLabelText("Language")).not.toBeInTheDocument();
+	});
+
 	it("renders the settings sections", async () => {
 		renderForm();
 		expect(await screen.findByLabelText("Settings")).toBeInTheDocument();
 		expect(screen.getByText("Appearance")).toBeInTheDocument();
-		expect(screen.getByText("Language")).toBeInTheDocument();
 		expect(screen.getByText("Advanced")).toBeInTheDocument();
 		expect(screen.getByText("Report a problem")).toBeInTheDocument();
 		// Report form is inline — no dialog, fields directly present.
@@ -248,22 +247,6 @@ describe("GlobalSettingsForm", () => {
 		await user.click(remoteHosts);
 		expect(window.localStorage.getItem("ao.remoteHosts")).toBe("true");
 		expect(useUiStore.getState().remoteHosts).toBe(true);
-	});
-
-	it("switches settings labels to Simplified Chinese and persists locale", async () => {
-		const user = userEvent.setup();
-		renderForm();
-		expect(await screen.findByLabelText("Settings")).toBeInTheDocument();
-		expect(screen.getByLabelText("Language")).toBeInTheDocument();
-
-		await user.click(screen.getByLabelText("Language"));
-		await user.click(await screen.findByRole("menuitem", { name: "Simplified Chinese" }));
-
-		await waitFor(() => expect(setUiSettings).toHaveBeenCalledWith({ locale: "zh-CN" }));
-		await waitFor(() => expect(screen.getByText("语言")).toBeInTheDocument());
-		expect(screen.getByText("主题")).toBeInTheDocument();
-		expect(document.documentElement.lang).toBe("zh-CN");
-		expect(useLocaleStore.getState().locale).toBe("zh-CN");
 	});
 
 	it("toggles sound notifications on and persists the change", async () => {
@@ -319,20 +302,6 @@ describe("GlobalSettingsForm", () => {
 		expect(await screen.findByText("Could not save the sound notifications preference.")).toHaveAttribute("role", "alert");
 		expect(useSoundNotificationsStore.getState().enabled).toBe(true);
 		expect(toggle).toBeChecked();
-	});
-
-	it("keeps the current language and reports a persistence failure", async () => {
-		setUiSettings.mockRejectedValue(new Error("disk full"));
-		const user = userEvent.setup();
-		renderForm();
-		await screen.findByLabelText("Settings");
-
-		await user.click(screen.getByLabelText("Language"));
-		await user.click(await screen.findByRole("menuitem", { name: "Simplified Chinese" }));
-
-		expect(await screen.findByText("Could not save the language preference.")).toHaveAttribute("role", "alert");
-		expect(useLocaleStore.getState().locale).toBe("en");
-		expect(screen.getByText("Appearance")).toBeInTheDocument();
 	});
 
 	it("closes settings with Escape", async () => {

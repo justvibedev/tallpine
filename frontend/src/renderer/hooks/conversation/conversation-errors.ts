@@ -1,7 +1,7 @@
 /** Classifies steer and edit failures that definitively did not reach the agent. */
 
 import { apiErrorCode, apiErrorMessage } from "../../lib/api-client";
-import type { ChatEditOutcome, ChatSteerOutcome } from "../../types/conversation";
+import type { ChatEditOutcome, ChatSteerOutcome } from "@tallpine/shared/chat/conversation";
 
 /**
  * What to tell the user about a refused steer.

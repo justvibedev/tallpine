@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { UpdatePreferences, UpdateSettings, UpdateStatus } from "../../main/update-settings";
+import type { UpdatePreferences, UpdateSettings, UpdateStatus } from "../../shared/ipc-types/update-settings";
 import { tallpineBridge } from "../lib/bridge";
 
 /** Live status of the desktop app updater (GitHub Releases). */

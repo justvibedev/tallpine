@@ -10,6 +10,7 @@ import { Input } from "../ui/input";
 import { RemoteImg } from "../RemoteImg";
 import { DisplayImportRepo, ImportValidationResult, GIT_PREPARATION_ACTIONS } from "./create-project-types";
 import { gitActionLabel } from "./create-project-helpers";
+import { repositoryAvatarFromGitUrl } from "./repository-remote";
 
 export function ImportRepoRow({ excluded = false, failed = false, onSetup, repo, setupExpanded = false }: { excluded?: boolean; failed?: boolean; onSetup?: () => void; repo: DisplayImportRepo; setupExpanded?: boolean }) {
 	const { t } = useTranslation();
@@ -100,21 +101,6 @@ export function scanRequiredActions(repo: ImportFolderScan["repos"][number] | un
 	if (!repo || repo.status === "error") return [];
 	if (!repo.isRepo) return [...GIT_PREPARATION_ACTIONS];
 	return [...(!repo.hasCommit ? ["git_commit"] : []), ...(!repo.hasRemote ? ["set_remote"] : [])];
-}
-
-export function repositoryAvatarFromGitUrl(remote: string): { owner: string; url: string } | null {
-	const webUrl = repositoryWebUrl(remote);
-	if (!webUrl) return null;
-	try {
-		const parsed = new URL(webUrl);
-		const [owner] = parsed.pathname.split("/").filter(Boolean);
-		if (!owner) return null;
-		if (parsed.hostname === "github.com") return { owner, url: `https://github.com/${owner}.png?size=64` };
-		if (parsed.hostname === "gitlab.com") return { owner, url: `https://gitlab.com/${owner}/-/avatar` };
-		return null;
-	} catch {
-		return null;
-	}
 }
 
 export function repositoryWebUrl(remote: string): string | null {

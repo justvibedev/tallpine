@@ -27,4 +27,9 @@ describe("createProjectConfig", () => {
 			trackerIntake: { enabled: true, provider: "github", assignee: "octocat" },
 		});
 	});
+
+	it("pins a reviewer the creator picked and leaves an unpicked one to the daemon", () => {
+		expect(createProjectConfig({ workerAgent: "kiro", orchestratorAgent: "kiro", reviewerHarness: "kiro" }).reviewers).toEqual([{ harness: "kiro" }]);
+		expect(createProjectConfig({ workerAgent: "kiro", orchestratorAgent: "kiro", reviewerHarness: "" })).not.toHaveProperty("reviewers");
+	});
 });

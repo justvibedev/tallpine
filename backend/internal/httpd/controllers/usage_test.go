@@ -43,7 +43,7 @@ func newUsageTestServer(t *testing.T, svc *fakeUsageSummaryService) *httptest.Se
 
 func newUsageTestServerWithLogger(t *testing.T, svc *fakeUsageSummaryService, log *slog.Logger) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{UsageSummary: svc}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{UsageSummary: svc}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv
 }

@@ -1,4 +1,4 @@
-import type { PlanView } from "../lib/plan-api";
+import type { PlanView } from "@tallpine/shared/client/plans";
 
 export function planFixture(over: Partial<PlanView> = {}): PlanView {
 	return {

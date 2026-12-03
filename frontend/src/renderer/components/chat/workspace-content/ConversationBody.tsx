@@ -16,7 +16,7 @@ import { ContextMeter } from "../ContextMeter";
 import { ComposerModeItems } from "../turn-settings/composer-menu";
 import { McpServerBanner } from "../ChatStatusBanners";
 import { UsageLimitNotice } from "../UsageLimitNotice";
-import { can } from "../../../types/conversation";
+import { can } from "@tallpine/shared/chat/selectors";
 import { ChatDropOverlay } from "../ChatDropOverlay";
 import type { ChatContentState } from "./chat-content-state";
 import type { ChatWorkspaceContentProps } from "./chat-content-props";

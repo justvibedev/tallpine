@@ -7,7 +7,7 @@
 // daemon-attach.ts) so the parsing/merging logic is testable directly; the real
 // shell spawn lives in main.ts and is injected as a ShellRunner.
 
-import type { TerminalShellPreference } from "./ui-locale";
+import type { TerminalShellPreference } from "./ui-settings";
 
 export const SHELL_ENV_SENTINEL = "__TALLPINE_SHELL_ENV__";
 

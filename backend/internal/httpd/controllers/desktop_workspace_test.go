@@ -9,10 +9,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 type fakeDesktopWorkspaceService struct {
@@ -32,7 +32,7 @@ func desktopWorkspaceServer(t *testing.T, svc fakeDesktopWorkspaceService) *http
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	server := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		DesktopWorkspaces: svc,
+		SessionsDeps: httpd.SessionsDeps{DesktopWorkspaces: svc},
 	}, httpd.ControlDeps{}))
 	t.Cleanup(server.Close)
 	return server
@@ -52,7 +52,7 @@ func TestDesktopWorkspaceLocationReturnsPathToLoopbackSupervisor(t *testing.T) {
 
 func TestDesktopWorkspaceLocationPreservesServiceNotFound(t *testing.T) {
 	server := desktopWorkspaceServer(t, fakeDesktopWorkspaceService{
-		err: apierr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace is not available"),
+		err: apperr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace is not available"),
 	})
 	body, status, _ := doRequest(t, server, http.MethodGet, "/api/v1/desktop/sessions/tp-1/workspace", "")
 	assertErrorCode(t, body, status, http.StatusNotFound, "SESSION_WORKSPACE_NOT_FOUND")
@@ -78,7 +78,7 @@ func TestDesktopArtifactLocationReturnsDirToLoopbackSupervisor(t *testing.T) {
 
 func TestDesktopArtifactLocationPreservesServiceNotFound(t *testing.T) {
 	server := desktopWorkspaceServer(t, fakeDesktopWorkspaceService{
-		err: apierr.NotFound("SESSION_ARTIFACTS_NOT_FOUND", "This session has no artifacts folder yet."),
+		err: apperr.NotFound("SESSION_ARTIFACTS_NOT_FOUND", "This session has no artifacts folder yet."),
 	})
 	body, status, _ := doRequest(t, server, http.MethodGet, "/api/v1/desktop/sessions/tp-1/artifacts", "")
 	assertErrorCode(t, body, status, http.StatusNotFound, "SESSION_ARTIFACTS_NOT_FOUND")

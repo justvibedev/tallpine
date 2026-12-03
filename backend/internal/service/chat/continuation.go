@@ -10,6 +10,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/textutil"
 )
 
 const continuationTextBudget = 8 * 1024
@@ -169,7 +170,7 @@ func stoppedContinuationContext(rows ConversationRows) string {
 	request := original.Text
 	requestTruncated := len(request) > continuationTextBudget
 	if requestTruncated {
-		request = truncateUTF8Head(request, continuationTextBudget/2) +
+		request = textutil.TruncateUTF8(request, continuationTextBudget/2) +
 			"\n[Middle of original request omitted]\n" +
 			continuationTail(request, continuationTextBudget/2)
 	}

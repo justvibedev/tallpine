@@ -11,7 +11,9 @@ import { describe, expect, it, vi } from "vitest";
 import { ChatWorkspace } from "./ChatWorkspace";
 import { workspaceQueryKey } from "../../hooks/useWorkspaceQuery";
 import { chatFixtureEmpty } from "../../lib/chat-fixture";
-import type { ConversationActivity, ConversationItem, ConversationMessage, ConversationSnapshot } from "../../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
+import type { ConversationActivity, ConversationItem } from "@tallpine/shared/chat/conversation-activity";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import type { WorkspaceSummary } from "../../types/workspace";
 import { TooltipProvider } from "../ui/tooltip";
 

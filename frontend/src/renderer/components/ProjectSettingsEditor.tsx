@@ -18,7 +18,7 @@ import { AgentModelField, ProjectChatHibernationToggle, ProjectNoCIToggle, Proje
 import { SettingsOptionMenu } from "./settings/SettingsOptionMenu";
 import { AGENT_EFFORTS } from "../../shared/effort";
 import { Button } from "./ui/button";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import type { ProjectLocalFieldsDraft } from "../lib/project-local-fields";
 import { InstructionsAndSkillsSkills } from "./project-settings/InstructionsAndSkillsSkills";
 import { InstructionsAndSkillsClaude } from "./project-settings/InstructionsAndSkillsClaude";

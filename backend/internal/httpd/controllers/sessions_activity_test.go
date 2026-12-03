@@ -61,7 +61,7 @@ func newActivityTestServer(t *testing.T, rec *fakeActivityRecorder) *httptest.Se
 func TestSessionsAPI_ActivityForwardsUsageMetadataWithoutChangingActivity(t *testing.T) {
 	usage := &fakeUsageHookRecorder{}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{UsageHooks: usage}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{UsageHooks: usage}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 
 	body, status, _ := doRequest(t, srv, "POST", "/api/v1/sessions/tp-1/activity", `{
@@ -95,7 +95,7 @@ func TestSessionsAPI_ActivityContentionRemainsRetryableAndRecordsUsage(t *testin
 	usage := &fakeUsageHookRecorder{}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil,
-		httpd.APIDeps{Activity: activity, UsageHooks: usage}, httpd.ControlDeps{}))
+		httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Activity: activity, UsageHooks: usage}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	body, status, _ := doRequest(t, srv, "POST", "/api/v1/sessions/tp-1/activity",
 		`{"state":"idle","event":"stop","agentSessionId":"native-1","launchId":"launch-1","usage":{"harness":"claude-code","transcriptPath":"/tmp/main.jsonl"}}`)
@@ -114,7 +114,7 @@ func TestSessionsAPI_ActivitySanitizesAndBoundsUsageMetadata(t *testing.T) {
 		config.Config{},
 		log,
 		nil,
-		httpd.APIDeps{UsageHooks: usage},
+		httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{UsageHooks: usage}},
 		httpd.ControlDeps{},
 	))
 	t.Cleanup(srv.Close)
@@ -153,7 +153,7 @@ func TestSessionsAPI_UsageOnlyUnknownSessionReturnsNotFound(t *testing.T) {
 		config.Config{},
 		log,
 		nil,
-		httpd.APIDeps{UsageHooks: usage},
+		httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{UsageHooks: usage}},
 		httpd.ControlDeps{},
 	))
 	t.Cleanup(srv.Close)
@@ -172,7 +172,7 @@ func TestSessionsAPI_ActivityForwardsMetadataOnlySessionStartToUsage(t *testing.
 		config.Config{},
 		log,
 		nil,
-		httpd.APIDeps{UsageHooks: usage},
+		httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{UsageHooks: usage}},
 		httpd.ControlDeps{},
 	))
 	t.Cleanup(srv.Close)
@@ -201,7 +201,7 @@ func TestSessionsAPI_ActivityUsageFailureDoesNotRejectAgentSignal(t *testing.T) 
 		config.Config{},
 		log,
 		nil,
-		httpd.APIDeps{Activity: activity, UsageHooks: usage},
+		httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Activity: activity, UsageHooks: usage}},
 		httpd.ControlDeps{},
 	))
 	t.Cleanup(srv.Close)
@@ -224,7 +224,7 @@ func TestSessionsAPI_ActivityForwardsOrdinaryEventWithoutUsageMetadata(t *testin
 		config.Config{},
 		log,
 		nil,
-		httpd.APIDeps{Activity: activity, UsageHooks: usage},
+		httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Activity: activity, UsageHooks: usage}},
 		httpd.ControlDeps{},
 	))
 	t.Cleanup(srv.Close)

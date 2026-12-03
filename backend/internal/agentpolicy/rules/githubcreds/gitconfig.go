@@ -4,6 +4,8 @@ import (
 	"net/url"
 	"sort"
 	"strings"
+
+	"tallpine.eu/tallpine/backend/internal/shellquote"
 )
 
 // EnvGitConfigParameters is git's own channel for command-line configuration
@@ -33,7 +35,7 @@ func GitConfigEnv(existing map[string]string, helperCommand string, hosts []stri
 		entries = append(entries, prior)
 	}
 	add := func(key, value string) {
-		entries = append(entries, shellQuote(key)+"="+shellQuote(value))
+		entries = append(entries, shellquote.Single(key)+"="+shellquote.Single(value))
 	}
 	for _, host := range uniqueSorted(hosts) {
 		scope := "credential.https://" + host + ".helper"
@@ -56,27 +58,9 @@ func AppendGitConfig(existing map[string]string, pairs ...[2]string) string {
 		entries = append(entries, prior)
 	}
 	for _, kv := range pairs {
-		entries = append(entries, shellQuote(kv[0])+"="+shellQuote(kv[1]))
+		entries = append(entries, shellquote.Single(kv[0])+"="+shellquote.Single(kv[1]))
 	}
 	return strings.Join(entries, " ")
-}
-
-// shellQuote single-quotes s for git's GIT_CONFIG_PARAMETERS parser.
-func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
-
-func uniqueSorted(hosts []string) []string {
-	seen := map[string]bool{}
-	var out []string
-	for _, h := range hosts {
-		h = strings.ToLower(strings.TrimSpace(h))
-		if h == "" || seen[h] || strings.ContainsAny(h, "/ \t") {
-			continue
-		}
-		seen[h] = true
-		out = append(out, h)
-	}
-	sort.Strings(out)
-	return out
 }
 
 // HostOf extracts the host of a git remote URL (https, ssh:// or scp-like
@@ -96,4 +80,19 @@ func HostOf(remote string) string {
 		}
 	}
 	return ""
+}
+
+func uniqueSorted(hosts []string) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, h := range hosts {
+		h = strings.ToLower(strings.TrimSpace(h))
+		if h == "" || seen[h] || strings.ContainsAny(h, "/ \t") {
+			continue
+		}
+		seen[h] = true
+		out = append(out, h)
+	}
+	sort.Strings(out)
+	return out
 }

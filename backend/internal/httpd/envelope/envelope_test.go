@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"tallpine.eu/tallpine/backend/internal/agentpolicy"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -50,7 +50,7 @@ func TestWriteError_TransientMapsTo503(t *testing.T) {
 		{"wrapped busy", fmt.Errorf("get session: %w", codeErr{code: sqliteBusy, msg: "database is locked"})},
 		{"deadline exceeded", context.DeadlineExceeded},
 		{"wrapped deadline", fmt.Errorf("query: %w", context.DeadlineExceeded)},
-		{"apierr unavailable", apierr.Unavailable("SERVICE_UNAVAILABLE", "busy")},
+		{"apierr unavailable", apperr.Unavailable("SERVICE_UNAVAILABLE", "busy")},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -72,7 +72,7 @@ func TestWriteError_NonTransientStays500(t *testing.T) {
 		{"sqlite constraint", codeErr{code: 19, msg: "UNIQUE constraint failed"}},
 		// Client cancellation is deliberately excluded from transient.
 		{"context canceled", context.Canceled},
-		{"apierr internal", apierr.Internal("INTERNAL", "nope")},
+		{"apierr internal", apperr.Internal("INTERNAL", "nope")},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -116,10 +116,10 @@ func TestWriteError_TypedKindsUnchanged(t *testing.T) {
 		err    error
 		status int
 	}{
-		{apierr.Invalid("BAD", "x", nil), http.StatusBadRequest},
-		{apierr.NotFound("NF", "x"), http.StatusNotFound},
-		{apierr.Conflict("C", "x", nil), http.StatusConflict},
-		{apierr.Forbidden("F", "x"), http.StatusForbidden},
+		{apperr.Invalid("BAD", "x", nil), http.StatusBadRequest},
+		{apperr.NotFound("NF", "x"), http.StatusNotFound},
+		{apperr.Conflict("C", "x", nil), http.StatusConflict},
+		{apperr.Forbidden("F", "x"), http.StatusForbidden},
 	} {
 		status, _ := statusOf(t, tc.err)
 		if status != tc.status {

@@ -62,7 +62,7 @@ function setup() {
 	const openSession = vi.fn();
 	const focusWindow = vi.fn();
 	const quitCompletely = vi.fn();
-	const controller = createTrayController({ focusWindow, openSession, quitCompletely, locale: "en" });
+	const controller = createTrayController({ focusWindow, openSession, quitCompletely });
 	if (!controller) throw new Error("expected a tray controller");
 	const tray = trayInstances[trayInstances.length - 1];
 	return { controller, tray, openSession, focusWindow, quitCompletely };
@@ -100,7 +100,7 @@ describe("createTrayController", () => {
 	it("offers Stop All Agents only when wired, and hands it to its delegate (B753)", () => {
 		expect(setup().tray.template.some((item) => item.label === "Stop All Agents…")).toBe(false);
 		const stopAllAgents = vi.fn();
-		createTrayController({ focusWindow: vi.fn(), openSession: vi.fn(), quitCompletely: vi.fn(), stopAllAgents, locale: "en" });
+		createTrayController({ focusWindow: vi.fn(), openSession: vi.fn(), quitCompletely: vi.fn(), stopAllAgents });
 		const tray = trayInstances[trayInstances.length - 1];
 		tray.template.find((item) => item.label === "Stop All Agents…")?.click?.();
 		expect(stopAllAgents).toHaveBeenCalledTimes(1);
@@ -169,17 +169,5 @@ describe("createTrayController", () => {
 		const { controller, tray } = setup();
 		controller.dispose();
 		expect(tray.destroyed).toBe(true);
-	});
-
-	it("relocalizes menu labels when setLocale is called", () => {
-		const { controller, tray } = setup();
-		controller.setState({ sessions: [entry({ sessionId: "s1", zone: "action" })] });
-		expect(tray.template.some((i) => i.label === "Needs you")).toBe(true);
-
-		controller.setLocale("zh-CN");
-		expect(tray.tooltip).toBe("1 个会话需要关注");
-		expect(tray.template.some((i) => i.label === "需要你处理")).toBe(true);
-		expect(tray.template.some((i) => i.label === `显示 ${PRODUCT_NAME}`)).toBe(true);
-		expect(tray.template.some((i) => i.label === `完全退出 ${PRODUCT_NAME}`)).toBe(true);
 	});
 });

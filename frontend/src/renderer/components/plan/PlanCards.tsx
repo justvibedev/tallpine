@@ -1,7 +1,8 @@
+import { apiClient } from "../../lib/api-client";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { listProjectPlans, projectPlansKey } from "../../lib/plan-api";
+import { listProjectPlans, projectPlansKey } from "@tallpine/shared/client/plans";
 import { PlanCard } from "./PlanCard";
 import { planPhase } from "./planDockModel";
 
@@ -13,7 +14,7 @@ import { planPhase } from "./planDockModel";
  */
 export function PlanCards({ projectId, sessionId, lane }: { projectId: string; sessionId?: string; lane?: string }) {
 	const { t } = useTranslation();
-	const query = useQuery({ queryKey: projectPlansKey(projectId), queryFn: () => listProjectPlans(projectId), retry: false });
+	const query = useQuery({ queryKey: projectPlansKey(projectId), queryFn: () => listProjectPlans(apiClient, projectId), retry: false });
 	// A plan started in a lane shows only in that lane's chat; the main chat keeps
 	// every other plan and gets a one-line pointer to each lane plan.
 	const all = query.data ?? [];

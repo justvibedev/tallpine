@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject, type WheelEvent as ReactWheelEvent } from "react";
-import { clampTerminalFontSize, initialTerminalFontSize, terminalFontSizeStorageKey } from "../lib/terminal-font-size";
+import { clampTerminalFontSize, initialTerminalFontSize } from "../lib/terminal-font-size";
+import { terminalFontSizeStorageKey } from "../lib/storage-keys";
 
 const WHEEL_ZOOM_THRESHOLD = 80;
 const WHEEL_ZOOM_RESET_MS = 250;

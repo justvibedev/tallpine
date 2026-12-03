@@ -1,4 +1,20 @@
-import type { InputProperty } from "./types";
+/** One field of an elicitation form, as the provider's JSON Schema spells it (read from detail.schema.properties). */
+export type InputProperty = {
+	type?: "string" | "number" | "integer" | "boolean" | "array";
+	title?: string;
+	description?: string;
+	default?: unknown;
+	enum?: unknown[];
+	oneOf?: Array<{ const?: unknown; title?: string; description?: string }>;
+	items?: {
+		type?: "string";
+		anyOf?: Array<{ const?: unknown; title?: string; description?: string }>;
+	};
+	minimum?: number;
+	maximum?: number;
+	minLength?: number;
+	maxLength?: number;
+};
 
 export type InputPropertyEntry = readonly [string, InputProperty];
 

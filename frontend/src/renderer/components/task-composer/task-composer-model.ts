@@ -1,5 +1,5 @@
 /** Types, errors and small helpers shared by the TaskComposer pieces. */
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient } from "../../lib/api-client";
 import { clientForHost } from "../../lib/host-clients";
 import { type FileAttachmentPayload } from "../../hooks/useFileAttachments";

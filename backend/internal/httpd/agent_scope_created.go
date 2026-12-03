@@ -15,7 +15,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/agentpolicy/rules/crossprojectorchestration"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // evalChecker is requestscope.EvalChecker over the scope gate's creator and

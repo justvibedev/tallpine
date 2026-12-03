@@ -14,7 +14,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/httpd/apispec"
 	"tallpine.eu/tallpine/backend/internal/httpd/bodylimit"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // IntentStore persists a project's durable orchestrator intents.

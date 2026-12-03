@@ -24,6 +24,7 @@ export function ReviewSummaryCard({
 	renderAvatar,
 	renderMarkdown,
 	resolvedComments = [],
+	reviewRunId,
 	source,
 	testId,
 	timestamp,
@@ -45,6 +46,7 @@ export function ReviewSummaryCard({
 	renderAvatar: (harness: string) => ReactNode;
 	renderMarkdown: (body: string) => ReactNode;
 	resolvedComments?: InspectorInlineComment[];
+	reviewRunId?: string;
 	source: InspectorReviewSummaryAction["source"];
 	testId: string;
 	timestamp: string;
@@ -71,7 +73,7 @@ export function ReviewSummaryCard({
 					{isEarlier ? <span>{labels.earlierPass}</span> : null}
 					<span className="font-mono">{timestamp}</span>
 				</span>
-				<ReviewSummaryActions body={body ?? ""} className="@max-[420px]/inspector:col-start-2 @max-[420px]/inspector:row-start-1" externalLink={externalLink} labels={labels} onOpenInTallpineBrowser={onOpenInTallpineBrowser} onSendReviewSummary={onSendReviewSummary} reviewerId={actor} source={source} url={url} />
+				<ReviewSummaryActions body={body ?? ""} className="@max-[420px]/inspector:col-start-2 @max-[420px]/inspector:row-start-1" externalLink={externalLink} labels={labels} onOpenInTallpineBrowser={onOpenInTallpineBrowser} onSendReviewSummary={onSendReviewSummary} reviewerId={actor} reviewRunId={reviewRunId} source={source} url={url} />
 			</span>
 			{body ? (
 				<ReviewMarkdownBody
@@ -158,6 +160,8 @@ export function ReviewSummaryActions({
 	onSendReviewSummary,
 	pullRequestUrl,
 	reviewerId,
+	reviewRunId,
+	reviewUrl,
 	source,
 	url,
 }: {
@@ -170,6 +174,8 @@ export function ReviewSummaryActions({
 	onSendReviewSummary?: (summary: InspectorReviewSummaryAction) => Promise<void> | void;
 	pullRequestUrl?: string;
 	reviewerId: string;
+	reviewRunId?: string;
+	reviewUrl?: string;
 	source: InspectorReviewSummaryAction["source"];
 	url?: string | null;
 }) {
@@ -193,7 +199,7 @@ export function ReviewSummaryActions({
 		if (!onSendReviewSummary || !body || sendState === "sending") return;
 		setSendState("sending");
 		try {
-			await onSendReviewSummary({ body, pullRequestUrl, reviewerId, source, url });
+			await onSendReviewSummary({ body, pullRequestUrl, reviewerId, reviewRunId, reviewUrl, source, url });
 			setSendState("sent");
 		} catch {
 			setSendState("error");

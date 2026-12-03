@@ -1,13 +1,13 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { components } from "../../api/schema";
 import { appI18n } from "../i18n";
 import { sortedPRs, type WorkspaceSession } from "../types/workspace";
-import { apiErrorMessage } from "./api-client";
+import type { components } from "@tallpine/shared/api/schema";
+import { getSessionReviews, type ReviewsResponse } from "@tallpine/shared/client/reviews";
 import { clientForSessionHost } from "./host-clients";
 import { usesPreviewWorkspaceData as usePreviewData } from "./preview-mode";
 
 export type PRReviewState = components["schemas"]["PRReviewState"];
-export type ReviewsResponse = components["schemas"]["ListReviewsResponse"];
+export type { ReviewsResponse };
 export type ReviewRunFacts = components["schemas"]["ReviewRun"];
 export type ReviewerActivityState = ReviewsResponse["reviewerActivityState"];
 
@@ -32,11 +32,7 @@ export function sessionReviewsQueryOptions(session: WorkspaceSession, enabled: b
 		},
 		queryFn: async () => {
 			if (usePreviewData) return mockReviewsResponse(session);
-			const { data, error } = await clientForSessionHost(hostId).GET("/api/v1/sessions/{sessionId}/reviews", {
-				params: { path: { sessionId: session.id } },
-			});
-			if (error) throw new Error(apiErrorMessage(error, "Unable to load reviews"));
-			return data ?? ({ reviewerHandleId: "", reviews: [], runs: [], activeReviewers: [], queuedReviews: [] } satisfies ReviewsResponse);
+			return getSessionReviews(clientForSessionHost(hostId), session.id);
 		},
 	});
 }

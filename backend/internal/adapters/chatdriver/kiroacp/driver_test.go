@@ -2,14 +2,17 @@ package kiroacp
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	acpsdk "github.com/coder/acp-go-sdk"
 
+	"tallpine.eu/tallpine/backend/internal/adapters/agent/kiro"
 	acpdriver "tallpine.eu/tallpine/backend/internal/adapters/chatdriver/acp"
 	"tallpine.eu/tallpine/backend/internal/agentpolicy"
 	"tallpine.eu/tallpine/backend/internal/domain"
@@ -53,10 +56,16 @@ func TestSessionOptionsSelectProfileAndModel(t *testing.T) {
 		t.Fatalf("launch options = %+v, want mode=tallpine", launch)
 	}
 	turn := cfg.SessionOptions(ports.ChatTurnSettings{Model: " qwen3-coder-next ", Effort: "high"})
-	if len(turn) != 1 || turn[0].ID != "model" || turn[0].Value != "qwen3-coder-next" {
-		t.Fatalf("turn options = %+v, want only model (no effort option on kiro v3)", turn)
+	want := []acpdriver.SessionOption{
+		{ID: "model", Value: "qwen3-coder-next"},
+		// kiro-cli 3.6 advertises effort as effortLevel; optional so an older
+		// Kiro that offers none still runs the turn.
+		{ID: "effortLevel", Value: "high", Optional: true},
 	}
-	if got := cfg.SessionOptions(ports.ChatTurnSettings{}); got != nil {
+	if !slices.Equal(turn, want) {
+		t.Fatalf("turn options = %+v, want %+v", turn, want)
+	}
+	if got := cfg.SessionOptions(ports.ChatTurnSettings{}); len(got) != 0 {
 		t.Fatalf("empty settings = %+v", got)
 	}
 	if !cfg.RequireAdvertisedOptions {
@@ -212,5 +221,83 @@ func TestInfoContextUsageReadsPercentage(t *testing.T) {
 	}
 	if _, _, ok := infoContextUsage(map[string]any{"kiro": map[string]any{}}); ok {
 		t.Fatal("missing figure must not report")
+	}
+}
+
+// Verbatim _meta of the session_info_update notifications kiro-cli 3.6.2 sends
+// when a turn ends (diagnostics 2026-11-26, section 6.1).
+const (
+	kiroTurnCompletionMeta = `{"kiro": {"promptTurnSummaries": [{"unit": "credit", "unitPlural": "credits", "usage": 0.01262033830845771}], "elapsedTime": 1278, "status": "success", "kind": "turn_completion", "executionId": "5034f806-0b45-4eb6-9430-f8ca8ccb62c3", "turnId": "5034f806-0b45-4eb6-9430-f8ca8ccb62c3", "requestIds": ["f980e4f3-5437-424f-a79a-14f56ca7671d"]}}`
+	kiroSessionUsageMeta   = `{"kiro": {"kind": "session_usage", "credits": [{"usage": 0.01262033830845771, "unit": "credit", "unitPlural": "credits"}]}}`
+)
+
+func TestInfoTurnUsageChargesTurnCompletionOnly(t *testing.T) {
+	t.Parallel()
+	decode := func(raw string) map[string]any {
+		var meta map[string]any
+		if err := json.Unmarshal([]byte(raw), &meta); err != nil {
+			t.Fatal(err)
+		}
+		return meta
+	}
+	got := infoTurnUsage(decode(kiroTurnCompletionMeta), "claude-haiku-5.5")
+	if len(got) != 1 || got[0].Model != "claude-haiku-5.5" || got[0].Turns != 1 || got[0].Credits != 0.01262033830845771 {
+		t.Fatalf("turn_completion = %+v", got)
+	}
+	aborted := decode(strings.Replace(kiroTurnCompletionMeta, `"success"`, `"aborted"`, 1))
+	if got := infoTurnUsage(aborted, ""); len(got) != 1 || got[0].Model != "kiro" {
+		t.Fatalf("an aborted turn was still billed: %+v", got)
+	}
+	// session_usage is the session's running total, not a turn's charge.
+	if got := infoTurnUsage(decode(kiroSessionUsageMeta), "m"); got != nil {
+		t.Fatalf("session_usage charged: %+v", got)
+	}
+	// Summaries outside a turn_completion (the prompt-response shape turnUsage
+	// reads) are not a notification's charge.
+	unkinded := decode(strings.Replace(kiroTurnCompletionMeta, `"kind": "turn_completion", `, "", 1))
+	if got := infoTurnUsage(unkinded, "m"); got != nil {
+		t.Fatalf("summaries without turn_completion charged: %+v", got)
+	}
+	if got := infoTurnUsage(map[string]any{"kiro": map[string]any{"contextUsage": map[string]any{"usagePercentage": 1.0}}}, "m"); got != nil {
+		t.Fatalf("context update charged: %+v", got)
+	}
+}
+
+// usagePlugin is the Kiro agent plugin with its transcript reader.
+type usagePlugin struct {
+	fakePlugin
+	requested *string
+}
+
+func (p usagePlugin) TerminalModelUsage(_ context.Context, id string) ([]domain.ModelUsage, bool, error) {
+	*p.requested = id
+	return []domain.ModelUsage{{Model: "kiro", Credits: 3}}, true, nil
+}
+
+// A Kiro chat session's usage can be read from Kiro's own messages.jsonl
+// through the plugin's transcript reader, by the ACP session id.
+func TestDriverReadsTranscriptUsageThroughPlugin(t *testing.T) {
+	t.Parallel()
+	var requested string
+	driver := New(usagePlugin{requested: &requested}, nil)
+	reader, ok := driver.(ports.ChatTranscriptUsageReader)
+	if !ok {
+		t.Fatal("Kiro chat driver does not read its transcript usage")
+	}
+	rows, ok, err := reader.TranscriptModelUsage(context.Background(), "sess_b98f1f1b")
+	if err != nil || !ok || len(rows) != 1 || rows[0].Credits != 3 || requested != "sess_b98f1f1b" {
+		t.Fatalf("rows=%+v ok=%v err=%v requested=%q", rows, ok, err, requested)
+	}
+	if _, ok, _ := New(fakePlugin{}, nil).(ports.ChatTranscriptUsageReader).TranscriptModelUsage(context.Background(), "sess_x"); ok {
+		t.Fatal("a plugin without a transcript reader must report no record")
+	}
+}
+
+// The registry passes the real Kiro plugin: it must carry the transcript reader,
+// or the messages.jsonl fallback is silently off in production.
+func TestRealKiroPluginEnablesTranscriptUsage(t *testing.T) {
+	t.Parallel()
+	if buildConfig(kiro.New(), nil).TranscriptUsage == nil {
+		t.Fatal("kiro.Plugin no longer reads its transcript usage")
 	}
 }

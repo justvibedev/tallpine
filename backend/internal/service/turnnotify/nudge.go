@@ -147,18 +147,28 @@ type ProcessJobs struct {
 // RunningJobs implements Jobs. A session whose tree cannot be read reports
 // none, so a probe failure never suppresses the nudge forever.
 func (p *ProcessJobs) RunningJobs(ctx context.Context, rec domain.SessionRecord) (int, error) {
-	if p.Roots == nil {
-		return 0, nil
-	}
-	roots := p.Roots(ctx, rec)
-	if len(roots) == 0 {
-		return 0, nil
-	}
-	table, err := p.table(ctx)
+	tree, err := p.ProcessTree(ctx, rec)
 	if err != nil {
 		return 0, err
 	}
-	return countShellJobs(table.Tree(roots...).Processes), nil
+	return countShellJobs(tree), nil
+}
+
+// ProcessTree implements ProcessTrees: the session's processes, roots first.
+// A session whose roots are unknown has none.
+func (p *ProcessJobs) ProcessTree(ctx context.Context, rec domain.SessionRecord) ([]procmem.Process, error) {
+	if p.Roots == nil {
+		return nil, nil
+	}
+	roots := p.Roots(ctx, rec)
+	if len(roots) == 0 {
+		return nil, nil
+	}
+	table, err := p.table(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return table.Tree(roots...).Processes, nil
 }
 
 func (p *ProcessJobs) table(ctx context.Context) (*procmem.Table, error) {

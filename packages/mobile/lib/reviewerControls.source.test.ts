@@ -79,10 +79,20 @@ describe("reviewer control integration", () => {
 	});
 
 	it("checks fresh review state before changing reviewer, model, or mode", () => {
-		expect(actions).toContain("const latest = await getSessionReviews(config, sessionId)");
+		expect(actions).toContain("const latest = await getSessionReviews(apiClient(config), sessionId)");
 		expect(actions).toContain("latest.reviews.some((item) => item.status === \"running\")");
 		expect(actions).toContain("confirmReviewerChange(reviewerOverride");
 		expect(actions).not.toContain('reviewerSwitchWarning(running === "true")');
+	});
+
+	// q2: the backend composes review feedback; both screens send a reference.
+	it("sends review feedback by reference from both review screens", () => {
+		expect(detail).toContain("await sendReviewFeedback(apiClient(config), sessionId, reviewRunFeedbackRef(run));");
+		expect(actions).toContain("await sendReviewFeedback(apiClient(config), sessionId, ref);");
+		for (const screen of [detail, actions]) {
+			expect(screen).not.toMatch(/\bsendMessage\b/);
+			expect(screen).not.toMatch(/format(ReviewSummary|ExternalReview|InlineReviewComment)Message/);
+		}
 	});
 
 	it("does not fall back to a different pull request", () => {
@@ -117,7 +127,7 @@ describe("reviewer control integration", () => {
 	// terminal: closing it as one answered 404 "No such shell terminal".
 	it("stops the reviewer, not a shell, when its terminal is closed", () => {
 		expect(terminal).toContain('const reviewerPane = params.kind === "reviewer" && Boolean(params.sessionId);');
-		expect(terminalActions).toContain("if (reviewerPane) await killSessionReviewer(activeConfig, String(sessionId));");
+		expect(terminalActions).toContain("if (reviewerPane) await killSessionReviewer(apiClient(activeConfig), String(sessionId));");
 		// The mux connect path must use the active machine, not the global saved config.
 		for (const src of [terminal, terminalActions, terminalBridge]) expect(src).not.toContain("await loadConfig()");
 	});

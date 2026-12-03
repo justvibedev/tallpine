@@ -11,7 +11,6 @@ export const AUTO_COMPACT_PERCENT_MIN = 20;
 export const AUTO_COMPACT_PERCENT_MAX = 95;
 /** The steps the pickers list; "Custom" takes any other whole percent in range. */
 export const AUTO_COMPACT_PERCENTS = ["40%", "50%", "60%", "70%", "80%", "90%"] as const;
-export type AutoCompactChoice = "200k" | "1m" | `${number}%`;
 
 /** The whole percent of a stored "NN%" choice, or undefined for anything else or out of range. */
 export function parseAutoCompactPercent(choice: string | undefined): number | undefined {

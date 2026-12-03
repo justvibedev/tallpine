@@ -1,0 +1,9 @@
+package fixture
+
+import (
+	"strings"
+
+	"tallpine.eu/tallpine/backend/internal/brand"
+	"tallpine.eu/tallpine/backend/internal/domain/plan"
+	"tallpine.eu/tallpine/backend/internal/ports"
+)

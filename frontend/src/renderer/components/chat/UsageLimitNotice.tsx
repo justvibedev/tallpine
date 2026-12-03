@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CatalogTrans } from "../../i18n";
 import { Gauge, Loader2, Play } from "lucide-react";
 import { cn } from "../../lib/utils";
-import type { ConversationUsageLimit } from "../../types/conversation";
+import type { ConversationUsageLimit } from "@tallpine/shared/chat/conversation";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 

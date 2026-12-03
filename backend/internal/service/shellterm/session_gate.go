@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // sessionGate is the admission/teardown barrier for one session's scoped
@@ -65,7 +65,7 @@ func (g *sessionGate) acquire(ctx context.Context, id domain.SessionID) (release
 	case <-ctx.Done():
 		return nil, fmt.Errorf("shell terminal gate for session %s: %w", id, ctx.Err())
 	case <-timer.C:
-		return nil, apierr.Conflict("SHELL_TERMINAL_SESSION_BUSY",
+		return nil, apperr.Conflict("SHELL_TERMINAL_SESSION_BUSY",
 			"This session's shell terminals are being torn down; try again in a moment", nil)
 	}
 }

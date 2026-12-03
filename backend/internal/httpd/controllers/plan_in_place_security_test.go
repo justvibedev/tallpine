@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // planInPlace is the one setting the creating orchestrator may write but the

@@ -6,8 +6,8 @@ import (
 	"path"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // PlanDiff names the paths that changed on the project's default branch since
@@ -93,7 +93,7 @@ func (p *PlanService) storeSubmission(ctx context.Context, plan domain.BacklogPl
 	// A submitted plan is submitted again only to answer an owner comment.
 	revised, err := p.store.UpdateBacklogPlan(ctx, plan.ID, func(pl *domain.BacklogPlan) error {
 		if pl.Status != domain.PlanAwaitingApproval || len(pl.PendingComments()) == 0 {
-			return apierr.Conflict("PLAN_WRONG_STATE", fmt.Sprintf("the plan is %s: it is submitted already", pl.Status), nil)
+			return apperr.Conflict("PLAN_WRONG_STATE", fmt.Sprintf("the plan is %s: it is submitted already", pl.Status), nil)
 		}
 		pl.UpdatedAt = p.now().UTC()
 		store(pl)

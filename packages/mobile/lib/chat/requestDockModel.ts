@@ -1,6 +1,7 @@
 import { requestPresentation } from "./chatPresentation";
 import { elicitationPromptCopy, groupedQuestionInputs, humanizeInputName, inputOptions } from "./elicitationModel";
-import { pendingApproval, pendingInput, type ConversationSnapshot, type InputProperty } from "./types";
+import type { InputProperty } from "./elicitationModel";
+import { pendingApproval, pendingInput, type ConversationSnapshot } from "./types";
 
 /**
  * The pending request, shaped so it can take the composer's place.

@@ -48,6 +48,20 @@ func reviewOperations() []operation {
 			},
 		},
 		{
+			method: http.MethodPost, path: "/api/v1/sessions/{sessionId}/review-feedback", id: "sendReviewFeedback", tag: "reviews",
+			summary:    "Send stored review feedback to a session's agent",
+			pathParams: []any{controllers.SessionIDParam{}},
+			reqBody:    controllers.SendReviewFeedbackRequest{},
+			resps: []respUnit{
+				{http.StatusAccepted, controllers.SendReviewFeedbackResponse{}},
+				{http.StatusBadRequest, envelope.APIError{}},
+				{http.StatusNotFound, envelope.APIError{}},
+				{http.StatusConflict, envelope.APIError{}},
+				{http.StatusUnprocessableEntity, envelope.APIError{}},
+				{http.StatusNotImplemented, envelope.APIError{}},
+			},
+		},
+		{
 			method: http.MethodPost, path: "/api/v1/sessions/{sessionId}/reviews/rerequest", id: "requestRereview", tag: "reviews",
 			summary:    "Ask an external reviewer to re-review a worker's PR",
 			pathParams: []any{controllers.SessionIDParam{}},

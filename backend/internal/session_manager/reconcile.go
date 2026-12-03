@@ -225,8 +225,8 @@ func (m *Manager) Reconcile(ctx context.Context) error {
 // ReconcileStartupSafety closes interrupted operations or quarantines ambiguous
 // interface targets with a restored input fence before the API accepts input.
 func (m *Manager) ReconcileStartupSafety(ctx context.Context) error {
-	m.startTransitionMessageDispatcher(ctx)
-	_, err := m.recoverInterruptedInterfaceTransitions(ctx)
+	m.transition().StartDispatcher(ctx)
+	_, err := m.transition().RecoverInterrupted(ctx)
 	if err != nil {
 		return fmt.Errorf("reconcile: interface transitions: %w", err)
 	}
@@ -309,10 +309,10 @@ func (m *Manager) ReconcileBackground(ctx context.Context) (resultErr error) {
 	settled = true
 	m.settleStartupReadiness(nil)
 	m.reconcileReapTerminated(ctx, recs)
-	if err := m.deliverAllTransitionMessages(ctx); err != nil {
+	if err := m.transition().DeliverAll(ctx); err != nil {
 		m.logger.Error("reconcile: transition-message delivery deferred for retry", "error", err)
 	}
-	m.wakeTransitionMessageDispatcher()
+	m.transition().Wake()
 	return nil
 }
 

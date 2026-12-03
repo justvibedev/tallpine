@@ -4,12 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatWorkspace } from "./ChatWorkspace";
 import { typeInLexicalEditor } from "../../test/lexical";
 
-import type {
-	ConversationActivity,
-	ConversationItem,
-	ConversationSnapshot,
-	ConversationTurn,
-} from "../../types/conversation";
+import type { ConversationTurn } from "@tallpine/shared/chat/conversation";
+import type { ConversationActivity, ConversationItem } from "@tallpine/shared/chat/conversation-activity";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { renderWithTooltip as render } from "../../test/render-with-tooltip";
 
 // Compaction is the difference between a session that works for an hour and one

@@ -3,10 +3,11 @@ import { Check, Copy, XCircle } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import type { MessageKey } from "../i18n";
-import { apiErrorMessage } from "../lib/api-client";
-import { getInstallJob, refreshAgents, startInstallJob, type InstallTarget } from "../lib/system-install-api";
+import { refreshAgents } from "@tallpine/shared/client/agents";
+import { apiClient, apiErrorMessage } from "../lib/api-client";
+import { getInstallJob, startInstallJob, type InstallTarget } from "../lib/system-install-api";
 import { tallpineBridge } from "../lib/bridge";
 import { cn } from "../lib/utils";
 import { requirementDetailText, requirementDisplayLabel, type SystemRequirement } from "./SystemRequirementsChecklist";
@@ -47,8 +48,7 @@ export function isActiveInstallJob(job: InstallJob | undefined): boolean {
 // request to check again first forces the daemon's normal agent refresh so
 // identity-sensitive adapters can perform their bounded validation probe.
 export async function checkRequirementsAgain(onRefetchRequirements: () => Promise<unknown> | void): Promise<void> {
-	const { error } = await refreshAgents();
-	if (error) throw new Error(apiErrorMessage(error, "Could not refresh agent inventory."));
+	await refreshAgents(apiClient, "Could not refresh agent inventory.");
 	await onRefetchRequirements();
 }
 

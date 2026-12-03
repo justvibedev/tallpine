@@ -3,8 +3,8 @@ package project
 import (
 	"context"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // RoleValue is the agent, model and effort a role runs with.
@@ -121,7 +121,7 @@ func (m *Service) ApplyRoleDefault(ctx context.Context, role domain.DefaultRole,
 // roleDefaultInputs reads the role's app default and every project.
 func (m *Service) roleDefaultInputs(ctx context.Context, role domain.DefaultRole) (domain.RoleModelDefault, []domain.ProjectRecord, error) {
 	if !role.Valid() {
-		return domain.RoleModelDefault{}, nil, apierr.Invalid("INVALID_ROLE", "role must be orchestrator, worker or reviewer", nil)
+		return domain.RoleModelDefault{}, nil, apperr.Invalid("INVALID_ROLE", "role must be orchestrator, worker or reviewer", nil)
 	}
 	app, err := m.appWorkflowDefaults(ctx)
 	if err != nil {
@@ -129,7 +129,7 @@ func (m *Service) roleDefaultInputs(ctx context.Context, role domain.DefaultRole
 	}
 	def := app.RoleModelDefault(role)
 	if def.Agent == "" {
-		return domain.RoleModelDefault{}, nil, apierr.Invalid("NO_ROLE_DEFAULT", "set an app default agent for the "+string(role)+" first", nil)
+		return domain.RoleModelDefault{}, nil, apperr.Invalid("NO_ROLE_DEFAULT", "set an app default agent for the "+string(role)+" first", nil)
 	}
 	rows, err := m.store.ListProjects(ctx)
 	if err != nil {

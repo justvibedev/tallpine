@@ -12,6 +12,7 @@ export const EFFORT_ORDER: readonly string[] = ["none", "off", "minimal", "low",
 export const AGENT_EFFORTS: Readonly<Record<string, readonly string[]>> = {
 	codex: ["low", "medium", "high", "xhigh", "max"],
 	"claude-code": ["low", "medium", "high", "max"],
+	kiro: ["low", "medium", "high", "xhigh", "max"],
 };
 
 /** Sort key: none/off share rank 0. -1 for a level outside the vocabulary. */

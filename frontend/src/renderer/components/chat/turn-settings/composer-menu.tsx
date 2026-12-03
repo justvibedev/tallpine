@@ -3,7 +3,7 @@ import { type FocusEvent } from "react";
 import { Check, ListTodo, ShieldAlert, SlidersHorizontal, TriangleAlert, Zap, type LucideIcon } from "lucide-react";
 import { OptionMenu, OptionMenuContent, OptionMenuItem, OptionMenuTrigger } from "../../ui/option-menu";
 import { cn } from "../../../lib/utils";
-import type { ChatConfigOption, ChatConfigOptionValue, ChatModel, TurnSettings } from "../../../types/conversation";
+import type { ChatConfigOption, ChatConfigOptionValue, ChatModel, TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 import { partitionConfigOptions, isPlanBinary, isPlanMode, isPlanChoice, isFastOption, optionIsEnabled, setConfigToggle } from "./config-options";
 import { TRIGGER_CLASS, CHAT_MENU_CLASS } from "./approval-copy";
 

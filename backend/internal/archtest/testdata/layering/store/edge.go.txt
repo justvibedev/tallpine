@@ -1,0 +1,6 @@
+package fixture
+
+import (
+	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/storage/sqlite/store"
+)

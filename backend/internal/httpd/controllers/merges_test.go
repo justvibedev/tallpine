@@ -25,7 +25,7 @@ func (f *fakeMerges) Digest(_ context.Context, p domain.ProjectID) (mergessvc.Di
 func TestMergesRouteServesTheDigest(t *testing.T) {
 	svc := &fakeMerges{}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, log, nil, httpd.APIDeps{Merges: svc}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, log, nil, httpd.APIDeps{PlansDeps: httpd.PlansDeps{Merges: svc}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	raw, status, _ := doRequest(t, srv, http.MethodGet, "/api/v1/projects/tp/merges", "")
 	body := string(raw)

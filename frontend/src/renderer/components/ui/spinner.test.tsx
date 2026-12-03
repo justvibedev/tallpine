@@ -4,6 +4,7 @@ import { render } from "@testing-library/react";
 import { Loader2 } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { Spinner } from "./spinner";
+import { readRendererCss } from "../../test/renderer-css";
 
 function sources(dir: string): string[] {
 	return readdirSync(dir).flatMap((name) => {
@@ -43,7 +44,7 @@ describe("Spinner (B331)", () => {
 	});
 
 	it("the Working shimmer animates only opacity/transform (compositor), never paint properties", () => {
-		const css = readFileSync(resolve(__dirname, "../../styles.css"), "utf8");
+		const css = readRendererCss();
 		const keyframes = [...css.matchAll(/@keyframes (chat-working-[\w-]+) \{([\s\S]*?)\n\}/g)];
 		expect(keyframes.length).toBeGreaterThan(0);
 		for (const [, name, body] of keyframes) {

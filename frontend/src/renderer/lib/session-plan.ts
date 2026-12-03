@@ -5,7 +5,7 @@
  * any task is unfinished, so most copies say nothing new.
  */
 
-import type { ConversationPlan, PlanStep } from "../types/conversation";
+import type { ConversationPlan, PlanStep } from "@tallpine/shared/chat/conversation";
 
 /** What a timeline row says about a turn whose session-wide plan changed. */
 export interface PlanUpdate {

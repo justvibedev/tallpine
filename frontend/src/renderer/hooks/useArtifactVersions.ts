@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiErrorMessage } from "../lib/api-client";
 import { clientForSessionHost } from "../lib/host-clients";
 import { sessionArtifactFileQueryOptions } from "./useSessionWorkspaceFiles";

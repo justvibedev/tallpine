@@ -46,8 +46,12 @@ function preloadCalls(rel: string): Array<{ method: IpcMethod; channel: string }
 }
 
 const shellCalls = preloadCalls("preload.ts");
-// The browser-view preload bundle: annotate-preload.ts imports browser-passkey-preload.ts (through browser-page-preload.ts).
-const pageCalls = [...preloadCalls("annotate-preload.ts"), ...preloadCalls("browser-passkey-preload.ts")];
+// The browser-view preload bundle: annotate-preload.ts and its annotate-preload/ parts, plus
+// browser-passkey-preload.ts (imported through browser-page-preload.ts).
+const pageCalls = [
+	...["annotate-preload.ts", ...sourceFiles("annotate-preload")].flatMap(preloadCalls),
+	...preloadCalls("browser-passkey-preload.ts"),
+];
 
 const shell = { id: 1 } as never;
 const page = { id: 2 } as never;

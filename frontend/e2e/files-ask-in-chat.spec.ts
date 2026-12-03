@@ -14,6 +14,7 @@ const test = process.env.TALLPINE_E2E_ELECTRON
 			const app = await electron.launch({
 				executablePath: path.join(process.cwd(), "node_modules/electron/dist/Electron.app/Contents/MacOS/Electron"),
 				args: [path.join(process.cwd(), "e2e/support/electron-shell.cjs")],
+				env: { ...process.env, TALLPINE_TEST_BACKGROUND: "1" },
 			});
 			await use(await app.firstWindow());
 			await app.close();

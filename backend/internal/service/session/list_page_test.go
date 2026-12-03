@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // recordingStore notes which sessions a list read loaded PR facts for.
@@ -200,8 +200,8 @@ func TestListPageRejectsBadPagingInput(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := svc.ListPage(context.Background(), filter)
-			var apiErr *apierr.Error
-			if !errors.As(err, &apiErr) || apiErr.Kind != apierr.KindInvalid {
+			var apiErr *apperr.Error
+			if !errors.As(err, &apiErr) || apiErr.Kind != apperr.KindInvalid {
 				t.Fatalf("err = %v, want an invalid-input error", err)
 			}
 		})

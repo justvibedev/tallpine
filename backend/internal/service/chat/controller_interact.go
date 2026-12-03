@@ -151,6 +151,14 @@ func (c *Controller) compactWith(ctx context.Context, instructions string) (port
 //     "no active turn" would leave the user staring at a Working bar they cannot
 //     dismiss. Reconcile the durable row instead.
 func (c *Controller) Interrupt(ctx context.Context) error {
+	return c.interrupt(ctx, false)
+}
+
+// interrupt is Interrupt with a choice of what happens to the queue. keepQueue
+// is interrupt-to-deliver (B867): nothing queued is cancelled, and the
+// interrupted turn releases the queue even though only completed turns
+// normally do, so the message that asked for the interrupt runs next.
+func (c *Controller) interrupt(ctx context.Context, keepQueue bool) error {
 	c.mu.Lock()
 	c.interrupts++
 	if c.forkCancel != nil {
@@ -167,12 +175,19 @@ func (c *Controller) Interrupt(ctx context.Context) error {
 	c.sendMu.Lock()
 	cutoff := c.now()
 	c.mu.Lock()
+	if keepQueue {
+		// Keeping the queue never lowers a Stop already pending on this turn:
+		// that Stop's cutoff still cancels what was queued before it, and its
+		// drain dispatches what came after, this message included.
+		cutoff = c.cancelQueuedAt
+	}
 	turn := c.pendingTurnID
 	if turn != "" {
 		// Publish the queue cutoff before releasing sendMu. A completion can then
 		// win the provider race, but it cannot drain pre-Stop work as if Stop had
 		// never happened.
 		c.cancelQueuedAt = cutoff
+		c.redeliverQueued = keepQueue && cutoff.IsZero()
 	}
 	c.mu.Unlock()
 
@@ -231,8 +246,13 @@ func (c *Controller) Interrupt(ctx context.Context) error {
 		}
 		// The interrupt did not happen, so the queue it was going to cancel is
 		// still the user's to send.
+		// A keep-queue attempt never owned the cutoff: a Stop's stays in force
+		// (ACP refuses this second cancel while the Stop's is in progress).
 		c.mu.Lock()
-		c.cancelQueuedAt = time.Time{}
+		if !keepQueue {
+			c.cancelQueuedAt = time.Time{}
+		}
+		c.redeliverQueued = false
 		c.mu.Unlock()
 		return fmt.Errorf("interrupt turn %s: %w", turn, err)
 	}

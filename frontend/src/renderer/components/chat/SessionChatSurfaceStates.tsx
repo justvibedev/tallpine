@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { startingConversationSnapshot } from "./OrchestratorStartingChat";
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import type { WorkspaceSession } from "../../types/workspace";
 
 export function unavailableConversationSnapshot(session: WorkspaceSession): ConversationSnapshot {

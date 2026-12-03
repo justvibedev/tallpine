@@ -7,8 +7,9 @@ import { useTheme, useThemedStyles } from "../ThemeProvider";
 import { textSelectionColors } from "../textSelection";
 import { radius, space, type } from "../tokens";
 import { Button } from "../ui";
-import { answerAsk, type AskAnswerInput } from "./askApi";
-import { asksForChat, earlierAsk, laneAsksElsewhere, type OwnerAsk } from "./askModel";
+import { asksForChat, earlierAsk, laneAsksElsewhere } from "@tallpine/shared/ask/model";
+import { answerAsk, type AskAnswerInput, type OwnerAsk } from "@tallpine/shared/client/asks";
+import { apiClient } from "../api/http";
 import { useProjectAsks } from "./useProjectAsks";
 
 /**
@@ -58,7 +59,7 @@ export function AskCard({ cfg, projectId, ask, earlier, onChanged, onUndelivered
 	const send = async (input: AskAnswerInput) => {
 		setBusy(true);
 		setError(undefined);
-		try { if ((await answerAsk(cfg, projectId, ask.ref, input)).deliveryFailed) onUndelivered(ask.ref); } catch (e) { setError(userFacingError(e)); } finally { setBusy(false); onChanged(); }
+		try { if ((await answerAsk(apiClient(cfg), projectId, ask.ref, input)).deliveryFailed) onUndelivered(ask.ref); } catch (e) { setError(userFacingError(e)); } finally { setBusy(false); onChanged(); }
 	};
 	return (
 		<View style={s.card} testID="ask-card">

@@ -9,9 +9,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/textutil"
 )
 
 // PRFiles is the exact base...head read model for one associated pull request.
@@ -114,7 +115,7 @@ func (s *Service) GetPRFile(ctx context.Context, id domain.SessionID, number int
 	}
 	status, ok := statuses[rel]
 	if !ok {
-		return WorkspaceFileDetail{}, apierr.NotFound("PR_FILE_NOT_FOUND", "File is not part of the selected pull request")
+		return WorkspaceFileDetail{}, apperr.NotFound("PR_FILE_NOT_FOUND", "File is not part of the selected pull request")
 	}
 	counts, err := workspaceDiffNumstatPaths(ctx, root, revArgs, paths)
 	if err != nil {
@@ -131,7 +132,7 @@ func (s *Service) GetPRFile(ctx context.Context, id domain.SessionID, number int
 		} else {
 			content, contentErr := gitWorkspaceOutput(ctx, root, "show", pr.HeadSHA+":"+rel)
 			if contentErr != nil {
-				return WorkspaceFileDetail{}, apierr.NotFound("PR_FILE_NOT_FOUND", "File is unavailable at the selected pull request head")
+				return WorkspaceFileDetail{}, apperr.NotFound("PR_FILE_NOT_FOUND", "File is unavailable at the selected pull request head")
 			}
 			if !detail.Binary && utf8.ValidString(content) && strings.IndexByte(content, 0) < 0 {
 				detail.Content = content
@@ -149,7 +150,7 @@ func (s *Service) GetPRFile(ctx context.Context, id domain.SessionID, number int
 	if err != nil {
 		return WorkspaceFileDetail{}, unavailablePRSource()
 	}
-	detail.Diff, detail.DiffTruncated = truncateUTF8(diff, maxWorkspaceDiffBytes)
+	detail.Diff, detail.DiffTruncated = textutil.HeadBytes(diff, maxWorkspaceDiffBytes)
 	return detail, nil
 }
 
@@ -162,7 +163,7 @@ func (s *Service) GetPRFileRevision(ctx context.Context, id domain.SessionID, nu
 		return WorkspaceFileRevision{}, err
 	}
 	if side != WorkspaceBlobBefore && side != WorkspaceBlobAfter {
-		return WorkspaceFileRevision{}, apierr.Invalid("INVALID_WORKSPACE_REVISION_SIDE", "side must be before or after", nil)
+		return WorkspaceFileRevision{}, apperr.Invalid("INVALID_WORKSPACE_REVISION_SIDE", "side must be before or after", nil)
 	}
 	rel, err := cleanWorkspaceRelativePath(rawPath)
 	if err != nil {
@@ -173,7 +174,7 @@ func (s *Service) GetPRFileRevision(ctx context.Context, id domain.SessionID, nu
 		return WorkspaceFileRevision{}, unavailablePRSource()
 	}
 	if _, ok := statuses[rel]; !ok {
-		return WorkspaceFileRevision{}, apierr.NotFound("PR_FILE_NOT_FOUND", "File is not part of the selected pull request")
+		return WorkspaceFileRevision{}, apperr.NotFound("PR_FILE_NOT_FOUND", "File is not part of the selected pull request")
 	}
 	path, revision := rel, pr.HeadSHA
 	if side == WorkspaceBlobBefore {
@@ -193,7 +194,7 @@ func (s *Service) GetPRFileRevisionAtCommit(ctx context.Context, id domain.Sessi
 		return WorkspaceFileRevision{}, err
 	}
 	if side != WorkspaceBlobBefore && side != WorkspaceBlobAfter {
-		return WorkspaceFileRevision{}, apierr.Invalid("INVALID_WORKSPACE_REVISION_SIDE", "side must be before or after", nil)
+		return WorkspaceFileRevision{}, apperr.Invalid("INVALID_WORKSPACE_REVISION_SIDE", "side must be before or after", nil)
 	}
 	rel, err := cleanWorkspaceRelativePath(rawPath)
 	if err != nil {
@@ -286,7 +287,7 @@ func revisionCommitList(ctx context.Context, root string, revArgs []string, maxC
 func prCommitFile(ctx context.Context, root string, pr domain.PullRequest, rawSHA, rel string) (CommitSummary, WorkspaceFileSummary, error) {
 	sha := strings.TrimSpace(rawSHA)
 	if !prContainsCommit(ctx, root, pr, sha) {
-		return CommitSummary{}, WorkspaceFileSummary{}, apierr.NotFound("PR_COMMIT_NOT_FOUND", "Commit is not part of the selected pull request")
+		return CommitSummary{}, WorkspaceFileSummary{}, apperr.NotFound("PR_COMMIT_NOT_FOUND", "Commit is not part of the selected pull request")
 	}
 	// <sha>^! is that commit alone, read exactly as the Commits menu reads it.
 	commits, _, err := prCommits(ctx, root, sha+"^!", 1)
@@ -296,14 +297,14 @@ func prCommitFile(ctx context.Context, root string, pr domain.PullRequest, rawSH
 	if len(commits) == 0 {
 		// The commit's own changes overflow the byte cap, so no Commits menu
 		// lists it either.
-		return CommitSummary{}, WorkspaceFileSummary{}, apierr.NotFound("PR_COMMIT_TOO_LARGE", "Commit changes too many files to read")
+		return CommitSummary{}, WorkspaceFileSummary{}, apperr.NotFound("PR_COMMIT_TOO_LARGE", "Commit changes too many files to read")
 	}
 	for _, file := range commits[0].Files {
 		if file.Path == rel {
 			return commits[0], file, nil
 		}
 	}
-	return CommitSummary{}, WorkspaceFileSummary{}, apierr.NotFound("PR_COMMIT_FILE_NOT_FOUND", "File was not changed by this commit")
+	return CommitSummary{}, WorkspaceFileSummary{}, apperr.NotFound("PR_COMMIT_FILE_NOT_FOUND", "File was not changed by this commit")
 }
 
 // fullCommitSHA matches a complete object name as git prints it (SHA-1 or
@@ -352,7 +353,7 @@ func (s *Service) prFileSource(ctx context.Context, id domain.SessionID, number 
 		}
 		return rec, pr, nil
 	}
-	return domain.SessionRecord{}, domain.PullRequest{}, apierr.NotFound("PR_NOT_FOUND", "Pull request is not associated with this session")
+	return domain.SessionRecord{}, domain.PullRequest{}, apperr.NotFound("PR_NOT_FOUND", "Pull request is not associated with this session")
 }
 
 // prWorkspaceRoot chooses the registered repository and remote matching the
@@ -397,7 +398,7 @@ func (s *Service) prWorkspaceRoot(ctx context.Context, rec domain.SessionRecord,
 			}
 		}
 	}
-	return "", "", apierr.NotFound("PR_SOURCE_REPOSITORY_NOT_FOUND", "No registered workspace repository matches the selected pull request")
+	return "", "", apperr.NotFound("PR_SOURCE_REPOSITORY_NOT_FOUND", "No registered workspace repository matches the selected pull request")
 }
 
 // ensurePRRevisionObjects fetches provider-owned review refs only when the
@@ -438,7 +439,7 @@ func ensurePRRevisionObjects(ctx context.Context, root, remote string, pr domain
 }
 
 func unavailablePRSource() error {
-	return apierr.NotFound("PR_SOURCE_UNAVAILABLE", "The selected pull request revisions are unavailable locally")
+	return apperr.NotFound("PR_SOURCE_UNAVAILABLE", "The selected pull request revisions are unavailable locally")
 }
 
 func gitRevisionFileSize(ctx context.Context, root, rev, rel string, status WorkspaceFileStatus) int64 {

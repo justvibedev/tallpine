@@ -1,4 +1,4 @@
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import type { ChatDraftAttachment, ChatDraftExcerptReference } from "../../lib/chat-drafts";
 
 export type SideDeliveryReceipt = {

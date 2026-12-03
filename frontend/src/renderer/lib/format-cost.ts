@@ -1,4 +1,4 @@
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 
 export type EstimatedCost = components["schemas"]["EstimatedCostResponse"];
 

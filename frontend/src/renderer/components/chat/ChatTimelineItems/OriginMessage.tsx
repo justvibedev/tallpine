@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ChevronRight, CircleAlert } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { ChatMarkdown, OriginPreviewMarkdown, SessionLabelLink } from "../ChatMarkdown";
-import { type ConversationMessage } from "../../../types/conversation";
+import { type ConversationMessage } from "@tallpine/shared/chat/conversation";
 import { stripSteerSenderPrefix } from "./SteerMessage";
 import { formatTime } from "./format";
 

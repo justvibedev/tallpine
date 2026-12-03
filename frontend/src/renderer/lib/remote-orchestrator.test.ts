@@ -30,6 +30,7 @@ it("deduplicates concurrent spawns for one host and project", async () => {
 it("resumes an exited orchestrator on its owning host", async () => {
 	const orchestrator: WorkspaceSession = {
 		hostId: "box-a", id: "orch-a", workspaceId: "shared", workspaceName: "Todo App",
+		kanbanColumn: "building",
 		title: "Orchestrator", provider: "kiro", kind: "orchestrator", status: "working",
 		updatedAt: "2026-09-28T00:00:00Z", prs: [], activity: { state: "exited", lastActivityAt: "2026-09-28T00:00:00Z" },
 	};
@@ -44,6 +45,7 @@ it("resumes an exited orchestrator on its owning host", async () => {
 it("replaces an active orchestrator when the project agent changed", async () => {
 	const orchestrator: WorkspaceSession = {
 		hostId: "box-a", id: "orch-old", workspaceId: "shared", workspaceName: "Todo App",
+		kanbanColumn: "building",
 		title: "Orchestrator", provider: "codex", kind: "orchestrator", status: "working",
 		updatedAt: "2026-09-28T00:00:00Z", prs: [],
 	};

@@ -36,10 +36,6 @@ export const SETTINGS_MENU_ITEM =
 export const SETTINGS_MENU_ROW =
 	"min-w-0 cursor-default rounded-(--radius-settings-row) px-3 py-2.5 outline-none focus:bg-settings-menu-selected focus:text-settings-title data-highlighted:bg-settings-menu-selected data-highlighted:text-settings-title";
 
-/** A heading inside the panel, inset to the entries rather than the panel edge. */
-export const SETTINGS_MENU_LABEL =
-	"px-3 pb-1 text-[length:var(--font-size-base)] font-normal tracking-normal text-settings-muted";
-
 const TRIGGER = cn("group/settings-option-trigger", MENU_TRIGGER_CHROME);
 
 /**

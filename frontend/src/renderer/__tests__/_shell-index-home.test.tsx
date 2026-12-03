@@ -68,6 +68,7 @@ import { HomePage } from "../components/HomePage";
 const standaloneSession = (overrides: Partial<WorkspaceSession>): WorkspaceSession => ({
 	id: "standalone-1",
 	workspaceId: STANDALONE_WORKSPACE_ID,
+	kanbanColumn: "building",
 	workspaceName: "Scratchpad",
 	title: "Ad hoc task",
 	provider: "codex",

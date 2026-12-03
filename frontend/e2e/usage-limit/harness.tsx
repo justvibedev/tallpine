@@ -6,7 +6,9 @@ import { I18nextProvider } from "react-i18next";
 import { appI18n } from "../../src/renderer/i18n";
 import { ChatWorkspace } from "../../src/renderer/components/chat/ChatWorkspace";
 import { TooltipProvider } from "../../src/renderer/components/ui/tooltip";
-import type { ConversationItem, ConversationMessage, ConversationSnapshot } from "../../src/renderer/types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
+import type { ConversationItem } from "@tallpine/shared/chat/conversation-activity";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import "../../src/renderer/styles.css";
 
 const params = new URLSearchParams(window.location.search);

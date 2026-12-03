@@ -1,5 +1,5 @@
 import { useIsMutating, useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient, apiErrorMessage } from "../lib/api-client";
 import { mobileStatusQueryKey } from "../lib/mobile-status-key";
 import { awakeCapability, awakeQueryKey, type AwakeState, useAwake } from "./useAwake";

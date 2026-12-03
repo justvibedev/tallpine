@@ -15,8 +15,32 @@ export function conversationMarkerPresentation(state?: ConversationTurn["state"]
 		case "completed": return { icon: "check-circle", label: "Done", tone: "success" };
 		case "failed": return { icon: "alert-circle", label: "Failed", tone: "danger" };
 		case "interrupted": return { icon: "minus-circle", label: "Stopped", tone: "muted" };
+		case "cancelled": return { icon: "x-circle", label: "Cancelled", tone: "muted" };
+		case "recovered": return { icon: "rotate-ccw", label: "Recovered", tone: "muted" };
 		case "queued": return { icon: "clock", label: "Queued", tone: "muted" };
 		default: return { icon: "message-circle", label: "Update", tone: "accent" };
+	}
+}
+
+/**
+ * The settled-or-working line under a turn. Every daemon turn state has its own
+ * words: a turn the daemon cancelled before it ran, or recovered after a
+ * restart, is finished and must not read as still working.
+ */
+export function turnStatusLabel(
+	turn: Pick<ConversationTurn, "state" | "rolledBack">,
+	duration: string | undefined,
+	workingDuration: string | undefined,
+): string {
+	if (turn.rolledBack) return "Rolled back";
+	switch (turn.state) {
+		case "completed": return duration ? `Worked for ${duration}` : "Work completed";
+		case "failed": return duration ? `Failed after ${duration}` : "Turn failed";
+		case "interrupted": return duration ? `Stopped after ${duration}` : "Turn stopped";
+		case "cancelled": return "Turn cancelled";
+		case "recovered": return duration ? `Recovered after ${duration}` : "Turn recovered";
+		case "queued":
+		case "running": return workingDuration ? `Working · ${workingDuration}` : "Working";
 	}
 }
 

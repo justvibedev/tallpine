@@ -23,6 +23,7 @@ vi.mock("../lib/remote-orchestrator", () => ({ openRemoteOrchestrator: remoteSpa
 const session: WorkspaceSession = {
 	id: "orch-old",
 	workspaceId: "proj-1",
+	kanbanColumn: "building",
 	workspaceName: "Project One",
 	title: "orchestrator",
 	provider: "codex",

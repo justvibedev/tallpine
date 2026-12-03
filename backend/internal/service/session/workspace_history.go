@@ -9,8 +9,8 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // GetWorkspaceHistory loads commit and upstream metadata without paying for
@@ -66,7 +66,7 @@ func (s *Service) workspaceHeadLanded(ctx context.Context, id domain.SessionID, 
 }
 
 func workspaceDegradedCode(err error) string {
-	var apiErr *apierr.Error
+	var apiErr *apperr.Error
 	if errors.As(err, &apiErr) && apiErr.Code != "" {
 		return apiErr.Code
 	}
@@ -83,7 +83,7 @@ func workspaceCommit(files WorkspaceFiles, rawSHA string) (CommitSummary, error)
 			return commit, nil
 		}
 	}
-	return CommitSummary{}, apierr.NotFound("WORKSPACE_COMMIT_NOT_FOUND", "Commit is not available in this workspace comparison")
+	return CommitSummary{}, apperr.NotFound("WORKSPACE_COMMIT_NOT_FOUND", "Commit is not available in this workspace comparison")
 }
 
 // workspaceCommits is the commit list between base and HEAD, newest first,

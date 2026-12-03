@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ChevronRight, Shuffle, ShieldCheck, ShieldX } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { ActivityTitle } from "../ChatMarkdown";
-import { reviewedPaths, type ConversationActivity } from "../../../types/conversation";
+import { reviewedPaths, type ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { shortenPaths, formatDecisionDuration } from "./format";
 
 const RISK_TONE: Record<string, string> = {

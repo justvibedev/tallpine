@@ -97,7 +97,7 @@ func (b *boot) wireSessions() error {
 	b.sessMgr.SetTerminalInputGate(b.termMgr)
 	b.lifecycleMessenger.Bind(sessionLifecycleMessenger{b.sessMgr})
 	b.lcStack.LCM.SetCompletionTerminator(b.sessMgr)
-	b.lcStack.LCM.SetMergeNotifier(newMergeNotifier(b.store, b.sessionSvc))
+	b.lcStack.LCM.SetMergeNotifier(newMergeNotifier(b.store, b.sessionSvc, b.notificationWriter))
 	b.lcStack.LCM.SetAutoCloseHooks(autoCloseHooks{store: b.store, jobs: b.workerJobs, turns: b.turnNotifier, branchWork: b.sessionSvc.WorkerBranchWork, orchestrator: orchestratorPicker(b.store), send: func(ctx context.Context, to domain.SessionID, msg string) error {
 		return b.sessionSvc.Send(ctx, to, msg, nil)
 	}, log: b.log})

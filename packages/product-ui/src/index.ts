@@ -10,12 +10,14 @@ export * from "./NavRowHighlight";
 export * from "./overlay-auto-focus";
 export * from "./PRSummaryDisplay";
 export * from "./project-models";
+export * from "./ProjectSetupAlert";
 export * from "./ProjectViews";
 export * from "./pull-request-models";
 export * from "./scm-models";
 export * from "./scm-avatar";
 export * from "./session-models";
 export * from "./session-presentation";
+export * from "./session-title";
 export type { InspectorView, InspectorTab } from "./session-inspector/inspector-types";
 export { inspectorEmptyClass } from "./session-inspector/inspector-types";
 export {

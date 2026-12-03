@@ -123,7 +123,11 @@ func (c *Controller) apply(ctx context.Context, event ports.ChatEvent, historica
 
 	case ports.ChatEventControllerState:
 		if event.ControllerState == ports.ChatControllerStopped {
-			return c.cleanupOwnedControllerWork(ctx, now)
+			// Inside the projection transaction: hold the undelivered messages
+			// until it commits, so a rollback cannot announce a loss.
+			undelivered, err := c.cleanupOwnedWork(ctx, now)
+			c.holdUndelivered(undelivered)
+			return err
 		}
 		return nil
 

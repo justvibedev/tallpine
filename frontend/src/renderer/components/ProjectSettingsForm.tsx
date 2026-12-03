@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { lockedEchoPatch } from "../../shared/project-managed-keys";
 import { useAgentReadinessQuery, useEnsureAgentReadiness } from "../hooks/useAgentReadinessQuery";
 import { useConnectedHosts } from "../hooks/useHostConnection";

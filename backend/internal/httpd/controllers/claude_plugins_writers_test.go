@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // claudePlugins.reviewer is the user's alone (B740 a6): the project's own

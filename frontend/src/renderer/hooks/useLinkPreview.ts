@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient, apiErrorMessage } from "../lib/api-client";
 import { queryClient } from "../lib/query-client";
 

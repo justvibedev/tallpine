@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/managedcfg"
 )
 
@@ -26,7 +26,7 @@ func TestManagedRetentionWinsAndRefusesChanges(t *testing.T) {
 	}
 	days := 30
 	_, err = svc.SetStorageCompaction(ctx, nil, &days)
-	var api *apierr.Error
+	var api *apperr.Error
 	if !errors.As(err, &api) || api.Code != managedcfg.CodeLocked {
 		t.Fatalf("err = %v, want SETTING_LOCKED", err)
 	}

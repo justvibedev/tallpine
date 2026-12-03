@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 func (m *codexAccountManager) ensureUsage(ctx context.Context, record codexAccountRecord) error {
@@ -90,17 +90,17 @@ func (m *codexAccountManager) runUsage(record codexAccountRecord, state *account
 func (m *codexAccountManager) consumeResetCredit(ctx context.Context, accountID, idempotencyKey string) error {
 	accountID, idempotencyKey = strings.TrimSpace(accountID), strings.TrimSpace(idempotencyKey)
 	if idempotencyKey == "" {
-		return apierr.Invalid("IDEMPOTENCY_KEY_REQUIRED", "Idempotency key is required", nil)
+		return apperr.Invalid("IDEMPOTENCY_KEY_REQUIRED", "Idempotency key is required", nil)
 	}
 	if err := m.catalog.refresh(); err != nil {
-		return apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account discovery is unavailable")
+		return apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account discovery is unavailable")
 	}
 	record, ok := m.catalog.record(accountID)
 	if !ok {
-		return apierr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found")
+		return apperr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found")
 	}
 	if record.Snapshot.Status != domain.CodexAccountStatusValid {
-		return apierr.Conflict("CODEX_ACCOUNT_UNAVAILABLE", "This Codex account is unavailable", nil)
+		return apperr.Conflict("CODEX_ACCOUNT_UNAVAILABLE", "This Codex account is unavailable", nil)
 	}
 	account := m.accountContext(record)
 	releaseGlobal, err := m.acquireGlobalRead(ctx, account)
@@ -117,17 +117,17 @@ func (m *codexAccountManager) consumeResetCredit(ctx context.Context, accountID,
 	loginActive := m.login != nil && !terminalLoginStatus(m.login.snapshot.Status)
 	m.mu.Unlock()
 	if loginActive {
-		return apierr.Conflict("CODEX_ACCOUNT_LOGIN_IN_PROGRESS", "Finish or close the Codex account login before using a reset", nil)
+		return apperr.Conflict("CODEX_ACCOUNT_LOGIN_IN_PROGRESS", "Finish or close the Codex account login before using a reset", nil)
 	}
 	if m.factory == nil {
-		return apierr.Unavailable("CODEX_RESET_CREDIT_UNAVAILABLE", "Codex usage-limit reset is unavailable")
+		return apperr.Unavailable("CODEX_RESET_CREDIT_UNAVAILABLE", "Codex usage-limit reset is unavailable")
 	}
 	capabilities := m.detectCapabilities(ctx)
 	switch capabilities.ResetCreditConsume.State {
 	case domain.CodexCapabilityUnsupported:
-		return apierr.NotImplemented("CODEX_RESET_CREDIT_UNSUPPORTED", "This Codex version does not support usage-limit resets")
+		return apperr.NotImplemented("CODEX_RESET_CREDIT_UNSUPPORTED", "This Codex version does not support usage-limit resets")
 	case domain.CodexCapabilityUnknown, "":
-		return apierr.Unavailable("CODEX_RESET_CREDIT_UNAVAILABLE", "Codex usage-limit reset support could not be confirmed")
+		return apperr.Unavailable("CODEX_RESET_CREDIT_UNAVAILABLE", "Codex usage-limit reset support could not be confirmed")
 	}
 	select {
 	case m.processes <- struct{}{}:
@@ -139,38 +139,38 @@ func (m *codexAccountManager) consumeResetCredit(ctx context.Context, accountID,
 	defer cancel()
 	client, err := m.factory.Open(operationCtx, account)
 	if err != nil {
-		return apierr.Unavailable("CODEX_RESET_CREDIT_UNAVAILABLE", "Codex usage-limit reset could not be started")
+		return apperr.Unavailable("CODEX_RESET_CREDIT_UNAVAILABLE", "Codex usage-limit reset could not be started")
 	}
 	defer func() { _ = client.Close() }()
 	auth, err := client.Read(operationCtx, true)
 	if err != nil || auth.Authentication != domain.AgentAuthenticationAuthorized || auth.Method != domain.CodexAuthMethodChatGPT {
-		return apierr.Conflict("CODEX_ACCOUNT_AUTH_UNVERIFIED", "Confirm this Codex account before using a reset", nil)
+		return apperr.Conflict("CODEX_ACCOUNT_AUTH_UNVERIFIED", "Confirm this Codex account before using a reset", nil)
 	}
 	attemptedAt := m.now()
 	before, err := client.ReadCapacity(operationCtx)
 	if err != nil {
-		return apierr.Unavailable("CODEX_RESET_CREDIT_UNAVAILABLE", "Available Codex usage-limit resets could not be confirmed")
+		return apperr.Unavailable("CODEX_RESET_CREDIT_UNAVAILABLE", "Available Codex usage-limit resets could not be confirmed")
 	}
 	m.capacity.acceptDirect(accountID, before, attemptedAt)
 	if before.ResetCredits == nil || before.ResetCredits.AvailableCount <= 0 {
-		return apierr.Conflict("CODEX_RESET_CREDIT_UNAVAILABLE", "No Codex usage-limit reset is currently available", nil)
+		return apperr.Conflict("CODEX_RESET_CREDIT_UNAVAILABLE", "No Codex usage-limit reset is currently available", nil)
 	}
 	outcome, err := client.ConsumeResetCredit(operationCtx, idempotencyKey)
 	if err != nil {
 		m.capacity.invalidateAfterReset(accountID)
-		return apierr.Unavailable("CODEX_RESET_CREDIT_UNAVAILABLE", "Codex could not confirm the usage-limit reset")
+		return apperr.Unavailable("CODEX_RESET_CREDIT_UNAVAILABLE", "Codex could not confirm the usage-limit reset")
 	}
 	switch outcome {
 	case domain.CodexResetCreditNoCredit:
 		m.capacity.invalidateAfterReset(accountID)
-		return apierr.Conflict("CODEX_RESET_CREDIT_UNAVAILABLE", "No Codex usage-limit reset is currently available", nil)
+		return apperr.Conflict("CODEX_RESET_CREDIT_UNAVAILABLE", "No Codex usage-limit reset is currently available", nil)
 	case domain.CodexResetCreditNothingToReset:
-		return apierr.Conflict("CODEX_USAGE_LIMIT_RESET_NOT_APPLICABLE", "No current Codex usage limit is eligible for reset", nil)
+		return apperr.Conflict("CODEX_USAGE_LIMIT_RESET_NOT_APPLICABLE", "No current Codex usage limit is eligible for reset", nil)
 	case domain.CodexResetCreditReset, domain.CodexResetCreditAlreadyRedeemed:
 		m.capacity.invalidateAfterReset(accountID)
 	default:
 		m.capacity.invalidateAfterReset(accountID)
-		return apierr.Unavailable("CODEX_RESET_CREDIT_UNAVAILABLE", "Codex returned an unknown usage-limit reset result")
+		return apperr.Unavailable("CODEX_RESET_CREDIT_UNAVAILABLE", "Codex returned an unknown usage-limit reset result")
 	}
 	after, readErr := client.ReadCapacity(operationCtx)
 	if readErr == nil {

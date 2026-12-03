@@ -8,26 +8,30 @@ import {
 	getProject,
 	getSession,
 	getSessionPR,
-	getSessionReviews,
-	requestSessionRereview,
-	resolveSessionReviewComment,
-	sendMessage,
 	setSessionAutoInjectCI,
 	setSessionAutoInjectReview,
 	setSessionAutoReview,
-	switchSessionReviewer,
 	type AgentModelCatalog,
 	type ReviewerAgentConfig,
 	type PRReviewCommentLink,
 	type PRUnresolvedReviewer,
 	type SessionPRSummary,
-	type SessionReviews,
 } from "../../lib/api";
+import { apiClient } from "../../lib/api/http";
+import {
+	getSessionReviews,
+	requestSessionRereview,
+	resolveSessionReviewComment,
+	sendReviewFeedback,
+	switchSessionReviewer,
+	type ReviewFeedbackRef,
+	type ReviewsResponse,
+} from "@tallpine/shared/client/reviews";
 import { AgentLogo } from "../../lib/AgentLogo";
 import { haptics } from "../../lib/haptics";
 import { hostRouteMatches } from "../../lib/hostRoute";
 import { openGitHub } from "../../lib/openGitHub";
-import { formatExternalReviewMessage, formatInlineReviewCommentMessage } from "../../lib/reviewFeedback";
+import { externalReviewFeedbackRef, inlineCommentFeedbackRef } from "../../lib/reviewFeedback";
 import { ItemActionsMenu } from "../../lib/item-actions-menu";
 import type { ItemAction } from "../../lib/item-actions-menu.types";
 import { ReviewerPicker } from "../../lib/reviewer-picker";
@@ -59,7 +63,7 @@ function ReviewActionsContent() {
 	const [reviewerConfig, setReviewerConfig] = useState<ReviewerAgentConfig>({});
 	const [pr, setPR] = useState<SessionPRSummary>();
 	const [prMissing, setPRMissing] = useState(false);
-	const [reviews, setReviews] = useState<SessionReviews>();
+	const [reviews, setReviews] = useState<ReviewsResponse>();
 	const [reviewerOverride, setReviewerOverride] = useState("");
 	const [projectDefaultReviewer, setProjectDefaultReviewer] = useState("");
 	// The harness the next review runs under, resolved like desktop. The model
@@ -75,7 +79,7 @@ function ReviewActionsContent() {
 		if (!hostMatches || !config || !sessionId) return;
 		setError("");
 		try {
-			const [catalog, prs, session, reviewState] = await Promise.all([getAgents(config), getSessionPR(config, sessionId), getSession(config, sessionId), getSessionReviews(config, sessionId)]);
+			const [catalog, prs, session, reviewState] = await Promise.all([getAgents(config), getSessionPR(config, sessionId), getSession(config, sessionId), getSessionReviews(apiClient(config), sessionId)]);
 			setAgents(reviewerChoices(catalog));
 			const project = session.projectId ? await getProject(config, session.projectId).catch(() => undefined) : undefined;
 			setReviewerOverride(session.reviewerHarness || "");
@@ -124,7 +128,7 @@ function ReviewActionsContent() {
 		setError("");
 		try {
 			const selection = reviewerSwitchSelection(id, agentConfig);
-			await switchSessionReviewer(config, sessionId, selection.harness, selection.agentConfig);
+			await switchSessionReviewer(apiClient(config), sessionId, selection);
 			setReviewerOverride(id);
 			setReviewerConfig(selection.agentConfig ?? {});
 			haptics.success();
@@ -141,7 +145,7 @@ function ReviewActionsContent() {
 		setBusy({ kind: "reviewer", id });
 		setError("");
 		try {
-			const latest = await getSessionReviews(config, sessionId);
+			const latest = await getSessionReviews(apiClient(config), sessionId);
 			setReviews(latest);
 			const warning = reviewerSwitchWarning(latest.reviews.some((item) => item.status === "running"));
 			if (!warning) { await saveReviewer(id, agentConfig); return; }
@@ -190,7 +194,7 @@ function ReviewActionsContent() {
 		setBusy({ kind: "rerequest", id: item.reviewerId });
 		setError("");
 		try {
-			await requestSessionRereview(config, sessionId, pr.url, item.reviewerId);
+			await requestSessionRereview(apiClient(config), sessionId, { pullRequestUrl: pr.url, reviewerId: item.reviewerId });
 			haptics.success();
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : "Could not request another review.");
@@ -214,7 +218,7 @@ function ReviewActionsContent() {
 		setBusy({ kind: "resolve", id: commentUrl });
 		setError("");
 		try {
-			await resolveSessionReviewComment(config, sessionId, pr.url, commentUrl);
+			await resolveSessionReviewComment(apiClient(config), sessionId, { pullRequestUrl: pr.url, commentUrl });
 			haptics.success();
 			await load();
 		} catch (cause) {
@@ -224,12 +228,12 @@ function ReviewActionsContent() {
 		}
 	}
 
-	async function send(id: string, message: string) {
+	async function send(id: string, ref: ReviewFeedbackRef) {
 		if (!config || busy) return;
 		setBusy({ kind: "send", id });
 		setError("");
 		try {
-			await sendMessage(config, sessionId, message);
+			await sendReviewFeedback(apiClient(config), sessionId, ref);
 			setSent((current) => new Set(current).add(id));
 			haptics.success();
 		} catch (cause) {
@@ -289,9 +293,10 @@ function ReviewActionsContent() {
 		{externalReviews.length > 0 && pr ? <Section title="GITHUB REVIEWS" subtitle="Complete review summaries submitted on GitHub.">
 			{externalReviews.map((item) => {
 				const id = item.reviewUrl || item.reviewerId;
+				const ref = externalReviewFeedbackRef(item, pr.url);
 				const actions: ItemAction[] = [
 					...(item.reviewUrl ? [{ id: "open", label: "Open review", systemImage: "arrow.up.right.square", onPress: () => void openGitHub(item.reviewUrl!, { fromSheet: true }) }] : []),
-					...(item.body && !sent.has(id) ? [{ id: "send", label: "Send to worker", systemImage: "paperplane", onPress: () => void send(id, formatExternalReviewMessage(item, pr.url)) }] : []),
+					...(item.body && ref && !sent.has(id) ? [{ id: "send", label: "Send to worker", systemImage: "paperplane", onPress: () => void send(id, ref) }] : []),
 				];
 				return <View key={item.reviewUrl || `${item.reviewerId}:${item.submittedAt}`} style={styles.feedbackCard}>
 					<View style={styles.feedbackHeading}><Text style={styles.feedbackAuthor}>{item.reviewerId}</Text><Text style={styles.feedbackVerdict}>{item.verdict.replaceAll("_", " ")}</Text><ItemActionsMenu accessibilityLabel={`Actions for ${item.reviewerId}'s review`} actions={actions} disabled={Boolean(busy)} loading={busy?.kind === "send" && busy.id === id} /></View>
@@ -302,10 +307,10 @@ function ReviewActionsContent() {
 			})}
 		</Section> : null}
 		{comments.length ? <Section title="UNRESOLVED COMMENTS" subtitle="Use ⋯ to open the exact GitHub file and line, send feedback to the worker, or resolve it once addressed.">
-			{comments.map((item) => <FeedbackCard key={item.comment.url || `${item.reviewerId}:${item.comment.file}`} item={item} tallpineOwned={Boolean(item.comment.reviewId && tallpineReviewIds.has(item.comment.reviewId))} sent={sent.has(item.comment.url || `${item.reviewerId}:${item.comment.file}`)} busy={busy} disabled={Boolean(busy)} onOpen={() => item.comment.url && void openGitHub(item.comment.url, { fromSheet: true })} onSend={() => void send(item.comment.url || `${item.reviewerId}:${item.comment.file}`, formatInlineReviewCommentMessage(item.comment, item.reviewerId))} onResolve={() => confirmResolve(item.comment)} />)}
+			{comments.map((item) => <FeedbackCard key={item.comment.url || `${item.reviewerId}:${item.comment.file}`} item={item} tallpineOwned={Boolean(item.comment.reviewId && tallpineReviewIds.has(item.comment.reviewId))} sent={sent.has(item.comment.url || `${item.reviewerId}:${item.comment.file}`)} busy={busy} disabled={Boolean(busy)} onOpen={() => item.comment.url && void openGitHub(item.comment.url, { fromSheet: true })} onSend={() => void send(item.comment.url || `${item.reviewerId}:${item.comment.file}`, inlineCommentFeedbackRef(item.comment, pr?.url))} onResolve={() => confirmResolve(item.comment)} />)}
 		</Section> : null}
 		{resolvedComments.length ? <Section title="RESOLVED COMMENTS" subtitle="Previously addressed Tallpine and GitHub feedback.">
-			{resolvedComments.map((item) => <FeedbackCard key={item.comment.url || `${item.reviewerId}:${item.comment.file}`} item={item} resolved tallpineOwned={Boolean(item.comment.reviewId && tallpineReviewIds.has(item.comment.reviewId))} sent={sent.has(item.comment.url || `${item.reviewerId}:${item.comment.file}`)} busy={busy} disabled={Boolean(busy)} onOpen={() => item.comment.url && void openGitHub(item.comment.url, { fromSheet: true })} onSend={() => void send(item.comment.url || `${item.reviewerId}:${item.comment.file}`, formatInlineReviewCommentMessage(item.comment, item.reviewerId))} onResolve={() => undefined} />)}
+			{resolvedComments.map((item) => <FeedbackCard key={item.comment.url || `${item.reviewerId}:${item.comment.file}`} item={item} resolved tallpineOwned={Boolean(item.comment.reviewId && tallpineReviewIds.has(item.comment.reviewId))} sent={sent.has(item.comment.url || `${item.reviewerId}:${item.comment.file}`)} busy={busy} disabled={Boolean(busy)} onOpen={() => item.comment.url && void openGitHub(item.comment.url, { fromSheet: true })} onSend={() => void send(item.comment.url || `${item.reviewerId}:${item.comment.file}`, inlineCommentFeedbackRef(item.comment, pr?.url))} onResolve={() => undefined} />)}
 		</Section> : null}
 		{!pr && !error && !prMissing ? <Text style={styles.empty}>No GitHub feedback is available for this pull request yet.</Text> : null}
 	</ScrollView>;

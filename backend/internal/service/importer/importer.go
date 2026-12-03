@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 )
 
 // Service is the controller-facing import contract.
@@ -125,7 +125,7 @@ func New() *Manager { return &Manager{} }
 func (m *Manager) Validate(ctx context.Context, in ImportValidationInput) (ImportValidationResult, error) {
 	importKind := strings.TrimSpace(in.ImportKind)
 	if importKind != ImportKindProject && importKind != ImportKindWorkspace {
-		return ImportValidationResult{}, apierr.Invalid("UNSUPPORTED_IMPORT_KIND", "Only project and workspace imports are supported.", map[string]any{"importKind": in.ImportKind})
+		return ImportValidationResult{}, apperr.Invalid("UNSUPPORTED_IMPORT_KIND", "Only project and workspace imports are supported.", map[string]any{"importKind": in.ImportKind})
 	}
 	path, normalizeErr := normalizeImportPath(in.Path)
 	if normalizeErr != nil {

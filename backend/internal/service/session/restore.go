@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	sessionmanager "tallpine.eu/tallpine/backend/internal/session_manager"
 	"tallpine.eu/tallpine/backend/internal/sessionartifacts"
 )
@@ -34,7 +34,7 @@ func (s *Service) Restore(ctx context.Context, id domain.SessionID) (RestoreOutc
 func (s *Service) ExitAgent(ctx context.Context, id domain.SessionID) (ExitAgentOutcome, error) {
 	manager, ok := s.manager.(exitAgentCommander)
 	if !ok {
-		return ExitAgentOutcome{}, apierr.Conflict(
+		return ExitAgentOutcome{}, apperr.Conflict(
 			"AGENT_EXIT_UNSUPPORTED", "This build cannot exit an agent independently", nil)
 	}
 	rec, err := manager.ExitAgent(ctx, id)
@@ -68,7 +68,7 @@ func (s *Service) ResumeAgent(ctx context.Context, id domain.SessionID) (ResumeA
 func (s *Service) StartAccountTransition(ctx context.Context, id domain.SessionID, accountID string, stopTurn bool) (domain.SessionInterfaceTransition, error) {
 	manager, ok := s.manager.(agentAccountCommander)
 	if !ok {
-		return domain.SessionInterfaceTransition{}, apierr.Conflict(
+		return domain.SessionInterfaceTransition{}, apperr.Conflict(
 			"AGENT_ACCOUNT_UNSUPPORTED", "This build cannot move a session to another account", nil)
 	}
 	policy := domain.SessionInterfaceTransitionDrain
@@ -84,7 +84,7 @@ func (s *Service) StartAccountTransition(ctx context.Context, id domain.SessionI
 func (s *Service) InterfaceTransitionStatus(ctx context.Context, id domain.SessionID) (InterfaceTransitionStatus, error) {
 	manager, ok := s.manager.(interfaceTransitionCommander)
 	if !ok {
-		return InterfaceTransitionStatus{}, apierr.Conflict(
+		return InterfaceTransitionStatus{}, apperr.Conflict(
 			"INTERFACE_HANDOFF_UNSUPPORTED", "This build cannot switch session interfaces", nil)
 	}
 	status, err := manager.InterfaceTransitionStatus(ctx, id)
@@ -107,20 +107,20 @@ func (s *Service) StartInterfaceTransition(
 	historyPolicy domain.SessionInterfaceTransitionHistoryPolicy,
 ) (domain.SessionInterfaceTransition, error) {
 	if !target.Valid() {
-		return domain.SessionInterfaceTransition{}, apierr.Invalid(
+		return domain.SessionInterfaceTransition{}, apperr.Invalid(
 			"INVALID_SESSION_MODE", "Target mode must be chat or tui", nil)
 	}
 	if !policy.Valid() {
-		return domain.SessionInterfaceTransition{}, apierr.Invalid(
+		return domain.SessionInterfaceTransition{}, apperr.Invalid(
 			"INVALID_TRANSITION_POLICY", "Policy must be drain or interrupt", nil)
 	}
 	if !historyPolicy.Valid() {
-		return domain.SessionInterfaceTransition{}, apierr.Invalid(
+		return domain.SessionInterfaceTransition{}, apperr.Invalid(
 			"INVALID_TRANSITION_HISTORY_POLICY", "History policy must be strict or provider_history", nil)
 	}
 	manager, ok := s.manager.(interfaceTransitionCommander)
 	if !ok {
-		return domain.SessionInterfaceTransition{}, apierr.Conflict(
+		return domain.SessionInterfaceTransition{}, apperr.Conflict(
 			"INTERFACE_HANDOFF_UNSUPPORTED", "This build cannot switch session interfaces", nil)
 	}
 	transition, err := manager.StartInterfaceTransition(ctx, id, target, policy, historyPolicy)
@@ -132,7 +132,7 @@ func (s *Service) StartInterfaceTransition(
 func (s *Service) CancelInterfaceTransition(ctx context.Context, id domain.SessionID) error {
 	manager, ok := s.manager.(interfaceTransitionCommander)
 	if !ok {
-		return apierr.Conflict(
+		return apperr.Conflict(
 			"INTERFACE_HANDOFF_UNSUPPORTED", "This build cannot switch session interfaces", nil)
 	}
 	return toAPIError(manager.CancelInterfaceTransition(ctx, id))
@@ -147,7 +147,7 @@ func (s *Service) AcknowledgeInterfaceTransitionNotice(
 ) (domain.SessionInterfaceTransition, error) {
 	manager, ok := s.manager.(interfaceTransitionCommander)
 	if !ok {
-		return domain.SessionInterfaceTransition{}, apierr.Conflict(
+		return domain.SessionInterfaceTransition{}, apperr.Conflict(
 			"INTERFACE_HANDOFF_UNSUPPORTED", "This build cannot switch session interfaces", nil)
 	}
 	transition, err := manager.AcknowledgeInterfaceTransitionNotice(ctx, id, transitionID)
@@ -214,10 +214,10 @@ func (s *Service) DeleteArtifacts(ctx context.Context, id domain.SessionID) erro
 		return toAPIError(err)
 	}
 	if !ok {
-		return apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if !rec.IsTerminated {
-		return apierr.Conflict("SESSION_NOT_TERMINATED", "Archive the session before deleting its artifacts.", nil)
+		return apperr.Conflict("SESSION_NOT_TERMINATED", "Archive the session before deleting its artifacts.", nil)
 	}
 	if s.artifactDeleter == nil {
 		return fmt.Errorf("delete artifacts %s: no artifact deleter", id)

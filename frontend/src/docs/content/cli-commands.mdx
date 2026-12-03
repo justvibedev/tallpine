@@ -2895,11 +2895,19 @@ turn and delivers it verbatim in a daemon-stamped block the receiver can
 trust; your --message text stays your own, untrusted words. It is refused
 when the message is not one the owner typed.
 
+A Chat agent that cannot take messages mid-turn (for example Kiro) sees a
+queued message only when its current turn ends, which can be a long time; the
+queued report says how long that turn has been running. --interrupt cancels
+that running turn instead and delivers the queued messages, this one included,
+right away. Work the turn had in flight (a running command, unsaved reasoning)
+is lost, so use it for corrections that cannot wait.
+
 Usage:
   tallpine send [flags]
 
 Flags:
       --client-message-id string     Stable steering delivery handle
+      --interrupt                    If the message would queue behind a running Chat turn, cancel that turn and deliver now
       --message string               Message body (required unless --recover-only)
       --recover-only                 Recover a steering result without contacting the provider
       --relay-owner-message string   Relay an owner message from your own chat, verified by Tallpine (id, or last)

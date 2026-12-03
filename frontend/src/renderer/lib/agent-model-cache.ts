@@ -1,14 +1,14 @@
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { LOCAL_HOST } from "./hosts";
+import { agentModelsSnapshotStoragePrefix } from "./storage-keys";
 
 type AgentModelCatalog = components["schemas"]["AgentModelsResponse"];
 
-const SNAPSHOT_PREFIX = "ao.agentModels.v1:";
 const MAX_SNAPSHOTS = 10;
 const MAX_SNAPSHOT_BYTES = 1024 * 1024;
 
 function cachePrefix(agentId: string, hostId?: string): string {
-	return `${SNAPSHOT_PREFIX}${JSON.stringify([hostId || LOCAL_HOST, agentId])}:`;
+	return `${agentModelsSnapshotStoragePrefix}${JSON.stringify([hostId || LOCAL_HOST, agentId])}:`;
 }
 
 function cacheKey(agentId: string, scope: string, hostId?: string): string {
@@ -54,7 +54,7 @@ export function cacheAgentModels(catalog: AgentModelCatalog, agentId: string, sc
 		const snapshots: { key: string; bytes: number; writtenAt: number }[] = [];
 		for (let index = 0; index < window.localStorage.length; index++) {
 			const savedKey = window.localStorage.key(index);
-			if (!savedKey?.startsWith(SNAPSHOT_PREFIX) || savedKey === key) continue;
+			if (!savedKey?.startsWith(agentModelsSnapshotStoragePrefix) || savedKey === key) continue;
 			const value = window.localStorage.getItem(savedKey) ?? "";
 			let writtenAt = 0; // Legacy or corrupt snapshots are evicted first.
 			try {

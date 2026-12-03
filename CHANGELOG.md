@@ -4,6 +4,29 @@ All notable user-visible changes to Tallpine. Format follows [Keep a Changelog](
 
 Tallpine is a hard fork of Agent Orchestrator (Apache-2.0); history before the fork is upstream's and is not listed here.
 
+## [0.13.26]
+
+### Changed
+- Tallpine is now English only: the other seven languages and the language picker are removed (#1340).
+
+### Added
+- Settings roles have an effort picker for Kiro, and `--effort` works when spawning and reviewing with Kiro (#1333).
+- Kiro sessions show context usage and record chat credits (#1330).
+- Project add has a reviewer row, and a project agent shows its worker harness (#1335).
+- `tallpine send --interrupt` sends to an agent that cannot be steered mid-turn, and a queued message now says clearly how long the running turn has been going (#1332, #1336).
+
+### Fixed
+- Sessions spawned from a moved session keep its account, and the account picker rereads moved bindings (#1329).
+- Chat tool calls now count as session activity, and a very long tool call raises a watchdog warning instead of looking idle (#1331).
+- History lists interrupted and failed turns together with their tool calls (#1334).
+- Worker reports for an exited orchestrator are held instead of going to another lane (#1337).
+- Old artifact subfolders are no longer mistaken for sessions in Chat (#1338).
+- Review feedback is composed by the daemon, and compaction or rollback is withheld while a session is hibernated (#1342).
+- A "changes requested" review verdict is delivered even when the branch moved on while the review ran (#1353).
+
+### Internal
+- Shared typed API client for desktop and mobile, backend and frontend refactors, test-file splits, CI and performance-baseline work (#1339, #1341, #1343-#1352).
+
 ## [0.13.25]
 
 ### Fixed

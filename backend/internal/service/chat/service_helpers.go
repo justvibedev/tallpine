@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"unicode/utf8"
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
@@ -58,17 +57,6 @@ func permissionConfigOptions(harness domain.AgentHarness, options []ports.ChatCo
 // at launch. The catalog filter and SetConfigOption share this one predicate.
 func withheldConfigOption(harness domain.AgentHarness, id, category string) bool {
 	return harness == domain.HarnessKiro && (id == "mode" || category == "mode")
-}
-
-func truncateUTF8Head(text string, limit int) string {
-	if len(text) <= limit {
-		return text
-	}
-	end := limit
-	for end > 0 && !utf8.RuneStart(text[end]) {
-		end--
-	}
-	return text[:end]
 }
 
 // InterruptedAwakeAgents exposes only a positively observed transport loss.

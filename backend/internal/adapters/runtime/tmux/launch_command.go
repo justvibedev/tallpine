@@ -8,6 +8,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/agentlaunch"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/shellquote"
 )
 
 func validateEnvKeys(env map[string]string) error {
@@ -44,10 +45,6 @@ func sortedKeys(m map[string]string) []string {
 	return keys
 }
 
-func shellQuote(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'"
-}
-
 // buildLaunchCommand builds the shell command string passed to `sh -c`. It
 // exports env vars and runs argv. Short-lived command terminals exit with the
 // command; ordinary interactive runtimes keep the tmux session alive. Supervised
@@ -73,10 +70,10 @@ func buildLaunchCommandWithEnvFile(cfg ports.RuntimeConfig, envFile string) stri
 
 	var b strings.Builder
 	b.WriteString("cd ")
-	b.WriteString(shellQuote(cfg.WorkspacePath))
+	b.WriteString(shellquote.Single(cfg.WorkspacePath))
 	if envFile != "" {
 		// A missing workspace must not strand the env file.
-		b.WriteString(" || { rm -f " + shellQuote(envFile) + "; exit 1; }; ")
+		b.WriteString(" || { rm -f " + shellquote.Single(envFile) + "; exit 1; }; ")
 	} else {
 		b.WriteString(" || exit; ")
 	}
@@ -101,12 +98,12 @@ func buildLaunchCommandWithEnvFile(cfg ports.RuntimeConfig, envFile string) stri
 	if envFile == "" {
 		b.WriteString(exportBlock(cfg, path))
 	} else {
-		b.WriteString(". " + shellQuote(envFile) + "; rm -f " + shellQuote(envFile) + "; ")
+		b.WriteString(". " + shellquote.Single(envFile) + "; rm -f " + shellquote.Single(envFile) + "; ")
 	}
 	// Quote each argv word so spaces inside a word are preserved.
 	parts := make([]string, len(cfg.Argv))
 	for i, a := range cfg.Argv {
-		parts[i] = shellQuote(a)
+		parts[i] = shellquote.Single(a)
 	}
 	b.WriteString(strings.Join(parts, " "))
 	if cfg.ExitOnCommandCompletion {
@@ -137,7 +134,7 @@ func exportBlock(cfg ports.RuntimeConfig, path string) string {
 		b.WriteString("export ")
 		b.WriteString(key)
 		b.WriteString("=")
-		b.WriteString(shellQuote(cfg.Env[key]))
+		b.WriteString(shellquote.Single(cfg.Env[key]))
 		b.WriteString("; ")
 	}
 	// The Tallpine web terminal and tmux attach client both support 24-bit SGR color.
@@ -146,7 +143,7 @@ func exportBlock(cfg ports.RuntimeConfig, path string) string {
 	b.WriteString("export COLORTERM='truecolor'; ")
 	if path != "" {
 		b.WriteString("export PATH=")
-		b.WriteString(shellQuote(path))
+		b.WriteString(shellquote.Single(path))
 		b.WriteString("; ")
 	}
 	return b.String()

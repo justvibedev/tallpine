@@ -10,7 +10,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd/apispec"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	sessionsvc "tallpine.eu/tallpine/backend/internal/service/session"
 )
 

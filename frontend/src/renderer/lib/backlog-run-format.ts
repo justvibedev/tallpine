@@ -1,8 +1,5 @@
 import type { BacklogRunItem } from "./backlog-run-api";
 
-/** Statuses in the order the card counts and explains them. */
-export const RUN_ITEM_STATUSES = ["active", "in_review", "needs_you", "queued", "landed", "held", "failed"] as const satisfies readonly BacklogRunItem["displayStatus"][];
-
 /** Cost as dollars ("$1.25"); a lower bound gets a "+" because some usage is unpriced. */
 export function formatRunCost(nanos: number | null | undefined, complete: boolean): string | undefined {
 	if (nanos === null || nanos === undefined) return undefined;

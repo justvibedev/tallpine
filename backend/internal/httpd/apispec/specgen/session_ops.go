@@ -8,13 +8,13 @@ import (
 )
 
 func sessionOperations() []operation {
-	ops := append([]operation{}, sessionOperationsPart1()...)
-	ops = append(ops, sessionOperationsPart2()...)
-	ops = append(ops, sessionOperationsPart3()...)
+	ops := append([]operation{}, sessionCoreOperations()...)
+	ops = append(ops, sessionWorkspaceOperations()...)
+	ops = append(ops, sessionLifecycleOperations()...)
 	return ops
 }
 
-func sessionOperationsPart1() []operation {
+func sessionCoreOperations() []operation {
 	return []operation{
 		{
 			method: http.MethodGet, path: "/api/v1/sessions", id: "listSessions", tag: "sessions",

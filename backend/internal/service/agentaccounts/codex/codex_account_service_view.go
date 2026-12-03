@@ -3,7 +3,7 @@ package codex
 import (
 	"context"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 )
 
 // CachedCodexAccounts returns the current in-memory view without native work.
@@ -12,7 +12,7 @@ func (s *Service) CachedCodexAccounts(ctx context.Context) (Accounts, error) {
 		return Accounts{}, err
 	}
 	if s.codexAccounts == nil {
-		return Accounts{}, apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
+		return Accounts{}, apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
 	}
 	if err := s.WaitCodexAccountStoreReady(ctx); err != nil {
 		return Accounts{}, err
@@ -36,7 +36,7 @@ type AccountEnsureOptions struct {
 // EnsureCodexAccounts rediscovers requested accounts and refreshes eligible observations.
 func (s *Service) EnsureCodexAccounts(ctx context.Context, ids []string, options AccountEnsureOptions) (Accounts, error) {
 	if s.codexAccounts == nil {
-		return Accounts{}, apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
+		return Accounts{}, apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
 	}
 	if s.codexSwitches != nil && s.codexSwitches.CodexAccountSwitchInProgress() {
 		if sw, ok, err := s.codexSwitches.GetActiveCodexAccountSwitch(ctx); err == nil && ok {
@@ -73,10 +73,10 @@ func (s *Service) EnsureCodexAccounts(ctx context.Context, ids []string, options
 // credit; opaque credit identifiers never cross the daemon boundary.
 func (s *Service) ConsumeCodexAccountResetCredit(ctx context.Context, accountID, idempotencyKey string) (Accounts, error) {
 	if s.codexAccounts == nil {
-		return Accounts{}, apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
+		return Accounts{}, apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
 	}
 	if s.codexSwitches != nil && s.codexSwitches.CodexAccountSwitchInProgress() {
-		return Accounts{}, apierr.Conflict("CODEX_ACCOUNT_SWITCH_IN_PROGRESS", "Wait for the Codex account switch to finish before using a reset", nil)
+		return Accounts{}, apperr.Conflict("CODEX_ACCOUNT_SWITCH_IN_PROGRESS", "Wait for the Codex account switch to finish before using a reset", nil)
 	}
 	if err := s.WaitCodexAccountStoreReady(ctx); err != nil {
 		return Accounts{}, err
@@ -90,7 +90,7 @@ func (s *Service) ConsumeCodexAccountResetCredit(ctx context.Context, accountID,
 // SubscribeCodexAccounts returns cached state followed by latest-wins updates.
 func (s *Service) SubscribeCodexAccounts(ctx context.Context) (<-chan Accounts, error) {
 	if s.codexAccounts == nil {
-		return nil, apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
+		return nil, apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
 	}
 	if err := s.WaitCodexAccountStoreReady(ctx); err != nil {
 		return nil, err

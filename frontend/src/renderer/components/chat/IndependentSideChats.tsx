@@ -11,7 +11,7 @@ import {
 } from "../../lib/side-chats-api";
 import { handleTabListKeyDown } from "../../lib/terminal-tabs";
 import { cn } from "../../lib/utils";
-import type { ChatModel, ChatSkill } from "../../types/conversation";
+import type { ChatModel, ChatSkill } from "@tallpine/shared/chat/conversation-snapshot";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { Button } from "../ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "../ui/context-menu";

@@ -2,7 +2,7 @@ import { AppLink } from "./AppLink";
 import { Pencil, Plus, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { cn } from "../lib/utils";
 import { Label } from "./ui/label";
 import { SettingsRow } from "./settings/SettingsRow";

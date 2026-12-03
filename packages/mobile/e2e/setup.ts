@@ -42,7 +42,9 @@ function pinnedFetch(input: string, init: RequestInit): Promise<Response> {
 			{
 				agent: false, // one socket per request, so each connection gets its pin check
 				method: init.method ?? "GET",
-				headers: init.headers as Record<string, string>,
+				// Like any fetch, accept every HeadersInit form: the shared transport
+				// sends a Headers instance, which https.request would read as empty.
+				headers: Object.fromEntries(new Headers(init.headers)),
 				// Without a pin the host must chain to a CA, like the OS default.
 				rejectUnauthorized: !expected,
 			},

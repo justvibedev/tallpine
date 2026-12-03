@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { autoOpensAssistantLinks, useAutoOpenAssistantLinks } from "./useAutoOpenAssistantLinks";
 
 type Item = { id: string; kind: "message"; role: "user" | "assistant"; sequence: number; revision: number; streaming: boolean; text: string };

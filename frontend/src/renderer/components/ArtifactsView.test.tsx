@@ -46,6 +46,7 @@ function session(id: string, title: string, files: Array<{ name: string; updated
 		id,
 		title,
 		workspaceId: "ws",
+		kanbanColumn: "building",
 		workspaceName: "ws",
 		provider: "claude-code",
 		kind: "worker",

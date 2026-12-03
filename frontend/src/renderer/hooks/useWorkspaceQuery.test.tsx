@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider
 } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { appI18n } from "../i18n";
 import type { WorkspaceSummary } from "../types/workspace";
 
 const { getMock, hasTrustedApiBaseUrlMock, listProjectsMock, listSessionsMock, remoteGetMock } = vi.hoisted(
@@ -379,8 +378,7 @@ describe("useWorkspaceQuery", () => {
 		});
 	});
 
-	it("localizes the standalone workspace name", async () => {
-		await appI18n.changeLanguage("zh-CN");
+	it("names the standalone workspace from the catalog", async () => {
 		respondWith({
 			sessions: {
 				data: {
@@ -398,15 +396,11 @@ describe("useWorkspaceQuery", () => {
 			},
 		});
 
-		try {
-			const { result } = renderHook(() => useWorkspaceQuery(), { wrapper });
-			await waitFor(() => expect(result.current.isSuccess).toBe(true));
+		const { result } = renderHook(() => useWorkspaceQuery(), { wrapper });
+		await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-			expect(result.current.data?.[0]).toMatchObject({ name: "草稿区" });
-			expect(result.current.data?.[0].sessions[0]).toMatchObject({ workspaceName: "草稿区" });
-		} finally {
-			await appI18n.changeLanguage("en");
-		}
+		expect(result.current.data?.[0]).toMatchObject({ name: "Scratchpad" });
+		expect(result.current.data?.[0].sessions[0]).toMatchObject({ workspaceName: "Scratchpad" });
 	});
 
 	it("maps each session's prs straight from the session list", async () => {

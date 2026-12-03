@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ConversationActivity } from "../../types/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { actionDetailLines, describeConversationActivity, isOrdinaryActivity, summarizeTallpineActions } from "./activity-action";
 
 function activity(overrides: Partial<ConversationActivity>): ConversationActivity {

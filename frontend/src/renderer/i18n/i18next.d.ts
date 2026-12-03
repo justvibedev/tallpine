@@ -1,7 +1,6 @@
 import "i18next";
 import type { DefaultNamespace, Namespace, TOptions } from "i18next";
-import en from "./en.json";
-import type { MessageKey, PluralMessageKey } from "./messages";
+import type { enMessages, MessageKey, PluralMessageKey } from "./messages";
 
 /** Every key `t()` accepts: catalog keys plus the bases of plural keys. */
 type CatalogKey = MessageKey | PluralMessageKey;
@@ -15,18 +14,18 @@ declare module "i18next" {
 		returnNull: false;
 		keySeparator: false;
 		resources: {
-			translation: typeof en;
+			translation: typeof enMessages;
 		};
 	}
 
 	// Typecheck cost guard. i18next's own signature checks a key by resolving
 	// return and interpolation types over all ~3,250 catalog keys (ParseKeys,
-	// InterpolationMap). That buys nothing here: en.json values all type as
+	// InterpolationMap). That buys nothing here: catalog values all type as
 	// `string`, so there are no placeholder or return types to infer, yet it was
 	// ~40% of the frontend typecheck. These signatures, tried first, keep the
 	// same key checking (and editor completion) with a plain membership test:
 	//  1. a catalog key (or plural base); `unknown` for `returnObjects: true`;
-	//  2-3. a key missing from en.json, only with a string default value.
+	//  2-3. a key missing from the catalog, only with a string default value.
 	// Anything else (a typo without a default, a key prefix) falls through to
 	// i18next's signature, which reports the error. `<Trans>` has the same cost:
 	// use `CatalogTrans` from ../i18n.

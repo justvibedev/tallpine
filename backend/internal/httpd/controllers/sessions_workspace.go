@@ -8,7 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/httpd/apispec"
 	"tallpine.eu/tallpine/backend/internal/httpd/bodylimit"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
@@ -107,12 +107,12 @@ func workspaceView(branch string, prNumber int, sourceURL, expectedTipSHA, expec
 func workspaceViewQuery(query url.Values) (sessionsvc.WorkspaceView, error) {
 	view := workspaceView(query.Get("branch"), 0, query.Get("sourceUrl"), query.Get("expectedTipSha"), query.Get("expectedBaseSha"))
 	if query.Has("branch") && view.Branch == "" {
-		return sessionsvc.WorkspaceView{}, apierr.Invalid("INVALID_WORKSPACE_BRANCH", "branch must not be empty", nil)
+		return sessionsvc.WorkspaceView{}, apperr.Invalid("INVALID_WORKSPACE_BRANCH", "branch must not be empty", nil)
 	}
 	if raw := strings.TrimSpace(query.Get("prNumber")); raw != "" {
 		number, err := strconv.Atoi(raw)
 		if err != nil || number <= 0 {
-			return sessionsvc.WorkspaceView{}, apierr.Invalid("INVALID_WORKSPACE_VIEW", "prNumber must be a positive integer", nil)
+			return sessionsvc.WorkspaceView{}, apperr.Invalid("INVALID_WORKSPACE_VIEW", "prNumber must be a positive integer", nil)
 		}
 		view.PRNumber = number
 	}

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // planAutoApprove makes plans approve themselves, so only a person may turn it

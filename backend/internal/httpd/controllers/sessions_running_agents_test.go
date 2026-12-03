@@ -36,7 +36,7 @@ func (f *runningAgentsFake) StopAllAgents(context.Context) (sessionsvc.StopAllAg
 func TestSessionsAPI_RunningAgentsAndStopAll(t *testing.T) {
 	svc := &runningAgentsFake{fakeSessionService: newFakeSessionService(), running: []domain.SessionID{"tp-1", "tp-2"}}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Sessions: svc}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: svc}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 
 	body, status, _ := doRequest(t, srv, "GET", "/api/v1/sessions/running-agents", "")

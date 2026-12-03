@@ -12,7 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ChatWorkspace } from "./ChatWorkspace";
 import { chatFixture } from "../../lib/chat-fixture";
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { renderChat as render } from "../../test/render-chat";
 
 /** A conversation with nothing in flight, which is when an undo is offered. */

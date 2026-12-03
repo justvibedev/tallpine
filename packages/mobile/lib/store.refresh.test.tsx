@@ -30,6 +30,7 @@ function Harness() { current = useApp(); return null; }
 function board(title: string): SessionsResponse {
 	return { projects: [], orchestrators: [], orchestratorId: null, stats: {}, sessions: [{
 		id: "worker", projectId: "", status: "idle", mode: "chat", branch: null, issueId: null,
+		kanbanColumn: "building",
 		issueTitle: null, userPrompt: null, displayName: title, summary: null,
 		createdAt: "2026-10-11T00:00:00Z", lastActivityAt: "2026-10-11T00:00:00Z",
 	}] };

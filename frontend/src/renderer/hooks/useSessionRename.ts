@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import { renameSession } from "../lib/rename-session";
+import { renameSession } from "@tallpine/shared/client/sessions";
+import { clientForSessionHost } from "../lib/host-clients";
 import type { WorkspaceSession } from "../types/workspace";
 
 export const MAX_SESSION_DISPLAY_NAME_LEN = 100;
@@ -35,8 +36,7 @@ export function useSessionRename(session?: RenameableSession, onRenamed?: () => 
     const name = draft.trim();
     if (!name || name === session.title) return;
 		try {
-			if (session.hostId) await renameSession(session.id, name, session.hostId);
-			else await renameSession(session.id, name);
+			await renameSession(clientForSessionHost(session.hostId), session.id, name);
 			await onRenamed?.();
 		} catch (error) {
       console.error("Failed to rename session:", error);

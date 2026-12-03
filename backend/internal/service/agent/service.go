@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	"tallpine.eu/tallpine/backend/internal/service/agentaccounts/codex"
 )
@@ -328,12 +328,12 @@ func (s *Service) ModelCatalog(ctx context.Context, agentID, projectID string, r
 
 func (s *Service) modelCatalog(ctx context.Context, agentID, scope string, refresh bool) (ports.AgentModelCatalog, error) {
 	if s.discoverer == nil {
-		return ports.AgentModelCatalog{}, apierr.Internal("MODEL_DISCOVERY_UNAVAILABLE", "Model discovery is unavailable")
+		return ports.AgentModelCatalog{}, apperr.Internal("MODEL_DISCOVERY_UNAVAILABLE", "Model discovery is unavailable")
 	}
 	projectID := modelCatalogScope(scope)
 	if !refresh {
 		if _, ok := s.agent(agentID); !ok {
-			return ports.AgentModelCatalog{}, apierr.NotFound("AGENT_NOT_FOUND", "Unknown agent adapter")
+			return ports.AgentModelCatalog{}, apperr.NotFound("AGENT_NOT_FOUND", "Unknown agent adapter")
 		}
 		cached, ok, err := s.cachedCatalog(ctx, agentID, projectID)
 		if err != nil {
@@ -631,7 +631,7 @@ func (s *Service) agent(agentID string) (ports.HarnessAgent, bool) {
 func (s *Service) ResolveAgentBinary(ctx context.Context, agentID string) (string, error) {
 	item, ok := s.agent(agentID)
 	if !ok {
-		return "", apierr.Invalid("AGENT_UNKNOWN", fmt.Sprintf("unknown agent %q", agentID), nil)
+		return "", apperr.Invalid("AGENT_UNKNOWN", fmt.Sprintf("unknown agent %q", agentID), nil)
 	}
 	resolver, ok := item.Agent.(ports.AgentBinaryResolver)
 	if !ok {

@@ -102,7 +102,7 @@ func (c *Coordinator) backoff(ctx context.Context, batch PreparedBatch, cause er
 	c.failures[batch.IdempotencyKey()]++
 	failures := c.failures[batch.IdempotencyKey()]
 	c.statusM.Unlock()
-	_, deferErr := c.store.DeferReportBatch(ctx, batch.ProjectID, batch.Token, c.now().UTC().Add(c.backoffDelay(failures)), cause.Error())
+	_, deferErr := c.store.DeferReportBatch(ctx, batch.ProjectID, batch.Token, batch.capRetry(c.now().UTC().Add(c.backoffDelay(failures))), cause.Error())
 	if deferErr != nil {
 		return errors.Join(cause, deferErr)
 	}

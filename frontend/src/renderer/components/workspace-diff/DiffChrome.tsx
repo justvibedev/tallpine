@@ -3,10 +3,8 @@ import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { type LucideIcon } from "lucide-react";
 import { cn } from "../../lib/utils";
-import { statusLabel, statusTone } from "../../lib/workspace-file-status";
 import type { DiffRun } from "../../lib/diff-highlight";
 import { Button } from "../ui/button";
-import { WorkspaceFileStatus } from "./diff-annotation-types";
 
 export function renderDiffRuns(runs: DiffRun[], add: boolean): ReactNode {
 	return runs.map((run, index) =>
@@ -21,15 +19,6 @@ export function renderDiffRuns(runs: DiffRun[], add: boolean): ReactNode {
 		) : (
 			run.text
 		),
-	);
-}
-
-export function ChangeBadges({ additions, deletions }: { additions: number; deletions: number }) {
-	return (
-		<span className="flex shrink-0 items-center gap-1 font-mono text-caption font-medium">
-			{additions > 0 ? <span className="px-0.5 text-success">+{additions}</span> : null}
-			{deletions > 0 ? <span className="px-0.5 text-error">-{deletions}</span> : null}
-		</span>
 	);
 }
 
@@ -75,18 +64,3 @@ export function RetryButton({ onClick }: { onClick: () => void }) {
 	);
 }
 
-export function StatusMark({ status }: { status: WorkspaceFileStatus }) {
-	const { t } = useTranslation();
-	const label = statusLabel[status];
-	return (
-		<span
-			className={cn(
-				"inline-flex w-5 shrink-0 items-center justify-center font-mono text-caption font-medium",
-				statusTone[status],
-			)}
-			title={t(`files.status.${status}`)}
-		>
-			{label}
-		</span>
-	);
-}

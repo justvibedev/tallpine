@@ -20,7 +20,7 @@ import (
 func newChangesServer(t *testing.T, store controllers.SettingsChangesStore) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{SettingsChanges: store}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{SettingsDeps: httpd.SettingsDeps{SettingsChanges: store}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv
 }

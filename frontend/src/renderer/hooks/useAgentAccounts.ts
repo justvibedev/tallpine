@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient, apiErrorMessage } from "../lib/api-client";
 import type { AgentReadinessSnapshot } from "./useAgentReadinessQuery";
 import { sessionInterfaceTransitionQueryKey } from "./useSessionInterfaceTransition";
@@ -13,7 +13,13 @@ export type AgentAccountUsageRow = components["schemas"]["AgentAccountUsageRow"]
 
 export const agentAccountsQueryKey = ["agent-accounts"] as const;
 const usageQueryKey = ["agent-accounts", "usage"] as const;
-const sessionAccountsKey = (sessionId: string) => ["agent-accounts", "session", sessionId] as const;
+/** Prefix of every session's account query, to refresh them all after a batch move. */
+export const sessionAccountsQueryPrefix = ["agent-accounts", "session"] as const;
+const sessionAccountsKey = (sessionId: string) => [...sessionAccountsQueryPrefix, sessionId] as const;
+/** A session can be moved from elsewhere (Use for all sessions, another
+ * window, a CLI), with no transition this view saw start; the picker reads the
+ * binding again this often so it never keeps showing an account the agent left. */
+export const sessionAccountsRefetchMs = 15_000;
 
 /** The account a harness signs in with, or null when it has none. */
 export function agentAccountProviderFor(harness: string | undefined): AgentAccountProvider | null {
@@ -78,6 +84,7 @@ export function useSessionAgentAccounts(sessionId: string | undefined) {
 	return useQuery({
 		queryKey: sessionAccountsKey(sessionId ?? ""),
 		enabled: Boolean(sessionId),
+		refetchInterval: sessionAccountsRefetchMs,
 		queryFn: async () => unwrap(await apiClient.GET("/api/v1/agents/accounts/sessions/{sessionId}", { params: { path: { sessionId: sessionId ?? "" } } })) ?? {},
 	});
 }

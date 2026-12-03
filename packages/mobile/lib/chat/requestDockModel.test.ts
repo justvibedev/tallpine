@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { requestDockModel } from "./requestDockModel";
-import type { ConversationActivity, ConversationSnapshot, InputProperty } from "./types";
+import type { ConversationActivity, ConversationSnapshot } from "./types";
+import type { InputProperty } from "./elicitationModel";
 
 const activity = (over: Partial<ConversationActivity> = {}): ConversationActivity =>
 	({

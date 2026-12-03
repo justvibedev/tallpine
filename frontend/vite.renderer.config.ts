@@ -136,8 +136,8 @@ const DOM_TS_TESTS: string[] = [
 	"src/renderer/lib/terminal-mux.test.ts",
 	"src/renderer/lib/theme.test.ts",
 	"src/renderer/lib/window-translucency.test.ts",
-	"src/renderer/stores/locale-store.test.ts",
 	"src/renderer/stores/sidebar-order-store.test.ts",
+	"src/renderer/stores/ui-store.persisted.test.ts",
 	"src/renderer/stores/ui-store.test.ts",
 	"src/renderer/test/bridge-parity.test.ts",
 	"src/shared/annotation-trust.test.ts",
@@ -176,6 +176,8 @@ export default defineConfig({
 			"tailwind-merge": fileURLToPath(
 				new URL("./node_modules/tailwind-merge", import.meta.url),
 			),
+			// Same for packages/shared/client: it has no install of its own.
+			"openapi-fetch": fileURLToPath(new URL("./node_modules/openapi-fetch", import.meta.url)),
 		},
 	},
 	// Dev proxy for VITE_NO_ELECTRON=1 browser preview — forwards /api and /mux

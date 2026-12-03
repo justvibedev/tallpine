@@ -7,6 +7,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/session_manager/transition"
 )
 
 // StartAccountTransition moves the session's agent to accountID through the
@@ -35,7 +36,7 @@ func (m *Manager) StartAccountTransition(
 	if m.agentAccounts == nil {
 		return domain.SessionInterfaceTransition{}, ports.ErrAgentAccountUnknown
 	}
-	store, ok := m.store.(interfaceTransitionStore)
+	store, ok := m.store.(transition.Store)
 	if !ok {
 		return domain.SessionInterfaceTransition{}, ErrInterfaceHandoffUnsupported
 	}
@@ -49,7 +50,7 @@ func (m *Manager) StartAccountTransition(
 	if rec.IsTerminated {
 		return domain.SessionInterfaceTransition{}, ErrTerminated
 	}
-	if interfaceWorkspaceUnavailable(rec) {
+	if transition.WorkspaceUnavailable(rec) {
 		return domain.SessionInterfaceTransition{}, fmt.Errorf("%w: session %s", ErrInterfaceWorkspaceUnavailable, id)
 	}
 	current, err := m.agentAccounts.SessionAccountID(ctx, id, rec.Harness)
@@ -73,7 +74,7 @@ func (m *Manager) StartAccountTransition(
 	}
 	mode := domain.NormalizeSessionMode(rec.Mode)
 	now := m.clock()
-	transition, created, err := store.CreateSessionInterfaceTransition(ctx, domain.SessionInterfaceTransition{
+	tr, created, err := store.CreateSessionInterfaceTransition(ctx, domain.SessionInterfaceTransition{
 		ID: m.newLaunchID(), SessionID: id, SourceMode: mode, TargetMode: mode,
 		Policy: policy, HistoryPolicy: domain.SessionInterfaceTransitionHistoryStrict,
 		Phase: domain.SessionInterfaceTransitionRequested, NativeConversationID: nativeID,
@@ -83,12 +84,12 @@ func (m *Manager) StartAccountTransition(
 		return domain.SessionInterfaceTransition{}, err
 	}
 	if !created {
-		return transition, ErrInterfaceTransitionInProgress
+		return tr, ErrInterfaceTransitionInProgress
 	}
-	if err := m.launchInterfaceTransition(ctx, transition); err != nil {
+	if err := m.transition().Launch(ctx, tr); err != nil {
 		return domain.SessionInterfaceTransition{}, err
 	}
-	return transition, nil
+	return tr, nil
 }
 
 // preflightAccountTarget checks, while the source still runs, that the target
@@ -96,9 +97,9 @@ func (m *Manager) StartAccountTransition(
 func (m *Manager) preflightAccountTarget(
 	ctx context.Context,
 	rec domain.SessionRecord,
-	transition domain.SessionInterfaceTransition,
+	tr domain.SessionInterfaceTransition,
 ) error {
-	if err := m.agentAccounts.ValidateAccount(ctx, rec.Harness, transition.TargetAccountID); err != nil {
+	if err := m.agentAccounts.ValidateAccount(ctx, rec.Harness, tr.TargetAccountID); err != nil {
 		return err
 	}
 	agent, ok := m.agents.Agent(rec.Harness)
@@ -109,7 +110,7 @@ func (m *Manager) preflightAccountTarget(
 	if err != nil {
 		return err
 	}
-	env, err := m.runtimeEnvOnAccount(rec, project.Config.Env, transition.TargetAccountID)
+	env, err := m.runtimeEnvOnAccount(rec, project.Config.Env, tr.TargetAccountID)
 	if err != nil {
 		return err
 	}
@@ -122,12 +123,12 @@ func (m *Manager) preflightAccountTarget(
 	}
 	// Account folders link their history to the computer's own, so the target
 	// sees the conversation. Prove it rather than find out after the stop.
-	if transition.NativeConversationID != "" {
+	if tr.NativeConversationID != "" {
 		if probe, ok := agent.(ports.AgentInterfaceHandoffHistoryProbe); ok {
 			exists, probeErr := probe.NativeConversationExists(ctx, ports.SessionRef{
 				ID: string(rec.ID), WorkspacePath: rec.Metadata.WorkspacePath,
-				Metadata: map[string]string{ports.MetadataKeyAgentSessionID: transition.NativeConversationID},
-			}, transition.NativeConversationID, env)
+				Metadata: map[string]string{ports.MetadataKeyAgentSessionID: tr.NativeConversationID},
+			}, tr.NativeConversationID, env)
 			if probeErr != nil {
 				return fmt.Errorf("%w: %w", ErrNativeConversationUnverified, probeErr)
 			}
@@ -142,14 +143,14 @@ func (m *Manager) preflightAccountTarget(
 		}
 		return m.chat.PreflightChat(ctx, rec.Harness, config.Permissions, decision)
 	}
-	return m.preflightTerminalLaunch(ctx, decision, agent, rec, project, transition.NativeConversationID)
+	return m.preflightTerminalLaunch(ctx, decision, agent, rec, project, tr.NativeConversationID)
 }
 
 // markAccountSwitch tells the conversation that a move which stopped the turn
 // in progress is why that turn ended, so the chat shows the switch instead of
 // a failure. Best-effort: the move has already committed.
-func (m *Manager) markAccountSwitch(ctx context.Context, rec domain.SessionRecord, transition domain.SessionInterfaceTransition) {
-	if transition.Policy != domain.SessionInterfaceTransitionInterrupt || domain.NormalizeSessionMode(rec.Mode) != domain.SessionModeChat {
+func (m *Manager) markAccountSwitch(ctx context.Context, rec domain.SessionRecord, tr domain.SessionInterfaceTransition) {
+	if tr.Policy != domain.SessionInterfaceTransitionInterrupt || domain.NormalizeSessionMode(rec.Mode) != domain.SessionModeChat {
 		return
 	}
 	marker, ok := m.chat.(interface {
@@ -158,8 +159,8 @@ func (m *Manager) markAccountSwitch(ctx context.Context, rec domain.SessionRecor
 	if !ok {
 		return
 	}
-	if err := marker.MarkAccountSwitch(ctx, rec.ID, transition.TargetAccountID); err != nil {
-		m.logger.Warn("account transition: stopped turn not marked as switched", "sessionID", rec.ID, "transition", transition.ID, "error", err)
+	if err := marker.MarkAccountSwitch(ctx, rec.ID, tr.TargetAccountID); err != nil {
+		m.logger.Warn("account transition: stopped turn not marked as switched", "sessionID", rec.ID, "transition", tr.ID, "error", err)
 	}
 }
 
@@ -248,4 +249,19 @@ func (m *Manager) accountOverride(id domain.SessionID) string {
 	m.accountOverrideMu.Lock()
 	defer m.accountOverrideMu.Unlock()
 	return m.accountOverrides[id]
+}
+
+// bindSpawnAccount binds a new session's agent account. Without an explicit
+// account it inherits the account of the session it comes from (the
+// orchestrator it replaces, else the one that spawned it), so a session the
+// owner moved to another account keeps everything it starts on that account.
+func (m *Manager) bindSpawnAccount(ctx context.Context, id domain.SessionID, cfg *ports.SpawnConfig) error {
+	source := cfg.AccountSourceSessionID
+	if source == "" {
+		source = cfg.ParentSessionID
+	}
+	if cfg.AgentAccountID != "" || source == "" {
+		return m.agentAccounts.BindSession(ctx, id, cfg.Harness, cfg.AgentAccountID)
+	}
+	return m.agentAccounts.BindSessionLike(ctx, id, cfg.Harness, source)
 }

@@ -1,5 +1,5 @@
 /** Types for workspace file, diff and review queries. */
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 
 export type WorkspaceCompareMode = "base" | "head_fallback";
 export type WorkspaceFileSummary = Omit<components["schemas"]["WorkspaceFileSummary"], "editable" | "fileFingerprint"> & {

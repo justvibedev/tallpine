@@ -96,6 +96,7 @@ type SessionPRUnresolvedReviewer struct {
 
 // SessionPRReviewCommentLink points to one review comment.
 type SessionPRReviewCommentLink struct {
+	ID               string `json:"id,omitempty" description:"Stored provider comment id; send it as commentId to review-feedback."`
 	URL              string `json:"url,omitempty"`
 	ReviewID         string `json:"reviewId,omitempty"`
 	File             string `json:"file,omitempty"`

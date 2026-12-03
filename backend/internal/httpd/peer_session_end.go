@@ -8,7 +8,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // admitAgentPeer runs the peer check for a verified scoped token. A reviewer's

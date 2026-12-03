@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/pathx"
 	"tallpine.eu/tallpine/backend/internal/sessionartifacts"
 )
@@ -45,7 +45,7 @@ func (s *Service) ResolveWorkspacePath(ctx context.Context, id domain.SessionID,
 	}
 	trimmed := strings.TrimSpace(rawPath)
 	if trimmed == "" {
-		return WorkspacePathResolution{}, apierr.Invalid("INVALID_WORKSPACE_PATH", "path is required", nil)
+		return WorkspacePathResolution{}, apperr.Invalid("INVALID_WORKSPACE_PATH", "path is required", nil)
 	}
 	target := expandHomePath(trimmed)
 	if !filepath.IsAbs(target) {

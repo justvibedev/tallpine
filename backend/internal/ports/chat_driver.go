@@ -18,6 +18,14 @@ type ChatPermissionModeChecker interface {
 	SupportsPermissionMode(mode PermissionMode) bool
 }
 
+// ChatTranscriptUsageReader is implemented by chat drivers whose agent keeps its
+// own spend record (Kiro's messages.jsonl). It returns the session's cumulative
+// usage read from that record for a provider conversation id; ok is false when
+// the driver keeps none or no record exists for the id.
+type ChatTranscriptUsageReader interface {
+	TranscriptModelUsage(ctx context.Context, providerConversationID string) (usage []domain.ModelUsage, ok bool, err error)
+}
+
 // ChatDriver opens conversations for one harness.
 type ChatDriver interface {
 	// Harness is the agent this driver serves.

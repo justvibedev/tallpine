@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/size-ratchet: new file over the cap fails, growth of a
-# listed file fails, a shrink passes, generated files are not counted.
+# listed file fails, a shrink passes, generated files are not counted, the
+# 1000-line ceiling holds with no exemptions (debt lines fail), numbered names fail.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 tool="$here/size-ratchet"
@@ -81,6 +82,44 @@ lines 550 >"$repo/mine.go"; lines 540 >"$repo/stale.go"; git -C "$repo" checkout
 printf '600 big.go\n700 stale.go\n600 mine.go\n' >"$repo/scripts/size-ratchet.allow"
 run --write --base basebr >/dev/null
 grep -qx '550 mine.go' "$repo/scripts/size-ratchet.allow" && grep -qx '700 stale.go' "$repo/scripts/size-ratchet.allow" && ok || bad "--write must lock in changed files only: $(cat "$repo/scripts/size-ratchet.allow")"
+
+# Hard ceiling, no exemptions: 1000 lines pass, 1001 fail, and a "ceiling <path>" debt line is rejected.
+cm() { git -C "$repo" add -A; git -C "$repo" -c user.name=t -c user.email=t@t commit -qm "$1"; git -C "$repo" branch -f basebr HEAD; }
+alw() { printf '%s\n' "$@" >"$repo/scripts/size-ratchet.allow"; git -C "$repo" add -A; }
+rm -f "$repo"/*.go; lines 10 >"$repo/keep.go"; alw '# empty'; cm reset
+lines 1000 >"$repo/edge.go"; alw '1000 edge.go'
+run --base basebr >"$tmp/out" 2>&1 && ok || bad "a file of exactly 1000 lines passes: $(cat "$tmp/out")"
+lines 1 >>"$repo/edge.go"; alw '1001 edge.go'
+run --base basebr >"$tmp/out" 2>&1 && bad "appending one line to a 1000-line file should fail" || { grep -q '^CEILING edge.go' "$tmp/out" && ok || bad "CEILING msg: $(cat "$tmp/out")"; }
+run --changed --base basebr >"$tmp/out" 2>&1 && bad "--changed: a file over 1000 lines should fail" || { grep -q '^CEILING edge.go' "$tmp/out" && ok || bad "--changed CEILING msg: $(cat "$tmp/out")"; }
+alw '1001 edge.go' 'ceiling edge.go'
+run --base basebr >"$tmp/out" 2>&1 && bad "a debt line must not exempt a file over the ceiling" || { grep -q '^CEILING edge.go' "$tmp/out" && grep -q '^DEBT  edge.go' "$tmp/out" && ok || bad "debt CEILING/DEBT msg: $(cat "$tmp/out")"; }
+alw '# raise-approved: edge.go needs more' '1001 edge.go'
+run --base basebr >"$tmp/out" 2>&1 && bad "a marker must not admit a file over the ceiling" || { grep -q '^CEILING edge.go' "$tmp/out" && ok || bad "marker CEILING msg: $(cat "$tmp/out")"; }
+lines 1000 >"$repo/edge.go"; alw '1000 edge.go' 'ceiling edge.go'
+run --base basebr >"$tmp/out" 2>&1 && bad "a debt line fails even for a file under the ceiling" || { grep -q '^DEBT  edge.go' "$tmp/out" && ok || bad "DEBT msg: $(cat "$tmp/out")"; }
+run --write --base basebr >/dev/null
+grep -q '^ceiling' "$repo/scripts/size-ratchet.allow" && bad "--write should drop debt lines: $(cat "$repo/scripts/size-ratchet.allow")" || ok
+grep -qx '1000 edge.go' "$repo/scripts/size-ratchet.allow" && ok || bad "--write keeps 1000 edge.go: $(cat "$repo/scripts/size-ratchet.allow")"
+
+# Numbered split names fail; migrations and ordinary digits do not.
+git -C "$repo" reset -q --hard basebr
+for f in a_2.go b_more.go c/Foo-2.tsx d_part1.ts f_3_test.go; do mkdir -p "$repo/$(dirname "$f")"; lines 3 >"$repo/$f"; done
+mkdir -p "$repo/db/migrations"; for f in db/migrations/0001_cap_800.sql oauth2.go e2e.ts sha256.go v2/api.go; do mkdir -p "$repo/$(dirname "$f")"; lines 3 >"$repo/$f"; done
+run --changed --base basebr >"$tmp/out" 2>&1 && bad "numbered names should fail" || ok
+n=0; for f in a_2.go b_more.go c/Foo-2.tsx d_part1.ts f_3_test.go; do grep -q "^NUMBERED $f:" "$tmp/out" && n=$((n + 1)); done
+[ "$n" = 5 ] && ok || bad "every numbered name flagged: $(cat "$tmp/out")"
+grep -qE '^NUMBERED (db/|oauth2|e2e|sha256|v2/)' "$tmp/out" && bad "migrations and plain digits must not be flagged: $(cat "$tmp/out")" || ok
+git -C "$repo" clean -qfd
+
+# .css, hand-written .sql and i18n .json are counted; generated paths and other JSON are not.
+for f in s.css q/x.sql app/i18n/en.json app/i18n/en/settings.json; do mkdir -p "$repo/$(dirname "$f")"; lines 600 >"$repo/$f"; done
+for f in data.json q/gen/x.go routeTree.gen.ts proto/p.gen.go api/schema.ts; do mkdir -p "$repo/$(dirname "$f")"; lines 1500 >"$repo/$f"; done
+run --changed --base basebr >"$tmp/out" 2>&1 && bad "new css/sql/i18n files over the cap should fail" || ok
+n=0; for f in s.css q/x.sql app/i18n/en.json app/i18n/en/settings.json; do grep -q "^NEW   $f:" "$tmp/out" && n=$((n + 1)); done
+[ "$n" = 4 ] && ok || bad "css/sql/i18n counted: $(cat "$tmp/out")"
+grep -qE 'data\.json|gen' "$tmp/out" && bad "generated paths and plain JSON must be skipped: $(cat "$tmp/out")" || ok
+git -C "$repo" clean -qfd
 
 echo "size-ratchet tests: $pass passed, $fails failed"
 [ "$fails" = 0 ]

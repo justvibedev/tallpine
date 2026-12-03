@@ -1,10 +1,9 @@
 import type { AgentLoginsConfirm } from "./agent-partition";
-import type { IpcMain, IpcMainInvokeEvent, Rectangle, Session, View, WebContents, OpenDevToolsOptions } from "electron";
+import type { IpcMain, IpcMainInvokeEvent, Session, View, WebContents, OpenDevToolsOptions } from "electron";
 import type { BrowserCloseFailure } from "../browser-close-diagnostics";
 import type { BrowserAnnotationModeInput, BrowserAnnotationSession } from "../../shared/browser-annotations";
 import type { BrowserProfileId, BrowserProfileViewState, BrowserProfileUsage } from "../../shared/browser-profiles";
 import type { KeybindingOverrides } from "../../shared/shortcuts";
-import type { AppLocale } from "../../shared/ui-locale";
 import type { AgentBrowserRuntime } from "../agent-browser-runtime/runtime";
 import type { BrowserProfileStore } from "../browser-profile-store";
 import type { BrowserHistoryStore } from "../browser-history-store";
@@ -19,28 +18,9 @@ import { BrowserScreencast } from "../browser-screencast";
 import type { BrowserLiveSink, BrowserLiveState, BrowserRemoteInput, BrowserRemoteNavigation, BrowserRemoteTabAction } from "../browser-live-types";
 import type { BrowserSignalEntry, BrowserNetworkCapture } from "./network-types";
 import type { BrowserDevToolsPlacement, BrowserDevToolsState } from "./input-types";
+import type { BrowserFindState, BrowserNavState, BrowserRect, BrowserTabsState } from "../../shared/ipc-types/browser-view";
 
-export type BrowserRect = Pick<Rectangle, "x" | "y" | "width" | "height">;
-
-export type BrowserNavState = {
-  viewId: string;
-  url: string;
-  title: string;
-  canGoBack: boolean;
-  canGoForward: boolean;
-  isLoading: boolean;
-  error?: string;
-  // The page awaits a passkey (navigator.credentials) that Electron gives no UI
-  // for (shared/browser-passkey-watch.ts).
-  passkeyPending?: boolean;
-  // Where the system browser can open this page while passkeyPending is set
-  // (shared/browser-passkey-url.ts).
-  passkeyExternalUrl?: string;
-  // The oldest site permission prompt the page is waiting on (site-permissions.ts).
-  sitePermissionPrompt?: BrowserSitePermissionPrompt;
-  // What the person decided for this page's origin, for the Site settings menu.
-  sitePermissions?: BrowserSitePermissionEntry[];
-};
+export type { BrowserAgentActivityState, BrowserFindState, BrowserNavState, BrowserRect, BrowserRuntimeState, BrowserTabState, BrowserTabsState } from "../../shared/ipc-types/browser-view";
 
 // A permission request waiting on the person's Allow / Block answer.
 export type PendingSitePrompt = {
@@ -48,37 +28,6 @@ export type PendingSitePrompt = {
   // Where the answer is remembered: the profile ID, or a temporary partition.
   scope: string;
   resolve: (allow: boolean) => void;
-};
-
-export type BrowserTabState = {
-  id: string;
-  url: string;
-  title: string;
-  active: boolean;
-  favicon?: string;
-  // Set when the tab shows the agent's own browser: the agent browser tab it
-  // shows ("" until its viewer first reports).
-  remote?: { tabId: string };
-};
-
-export type BrowserTabsState = {
-  viewId: string;
-  activeTabId: string;
-  tabs: BrowserTabState[];
-  change?: {
-    kind: "opened" | "popup" | "selected" | "closed";
-    tabId: string;
-    tab?: BrowserTabState;
-  };
-};
-
-export type BrowserFindState = {
-  viewId: string;
-  tabId: string;
-  query: string;
-  activeMatchOrdinal: number;
-  matches: number;
-  finalUpdate: boolean;
 };
 
 export type BrowserFindInput = {
@@ -91,26 +40,6 @@ export type BrowserFindInput = {
 export type BrowserFindStopInput = {
   viewId: string;
   focusPage?: boolean;
-};
-
-export type BrowserAgentActivityState = {
-  viewId: string;
-  active: boolean;
-  action: string;
-  phase?: "started" | "finished";
-  commandId?: string;
-};
-
-export type BrowserRuntimeState = {
-	/** The daemon answered this app's hello with hello-ok. */
-	connected: boolean;
-	/** A handshake that should settle soon is in flight: the link just started, or an
-	 *  accepted link dropped and is redialing. Not yet a disconnect worth showing. */
-	connecting: boolean;
-	/** The daemon refused this app's hello. Reconnecting with the same token can't help. */
-	rejected: boolean;
-	/** The daemon's reason for the refusal (a BROWSER_RUNTIME_* code), when it gave one. */
-	rejectionCode?: string;
 };
 
 export type BrowserWebContents = Pick<
@@ -260,8 +189,6 @@ export type BrowserViewHostOptions = {
   // Builds the native right-click menu of a person's tab (context-menu.ts);
   // omitted (tests), tabs get no menu.
   buildPageMenu?: (items: Electron.MenuItemConstructorOptions[]) => { popup(): void };
-  // The UI locale for that menu's labels.
-  getLocale?: () => AppLocale;
   // Called after a page view is appended to the window so the composition can
   // keep a raised shell (open dialog/notice) above the new view.
   onNativeViewAdded?: () => void;

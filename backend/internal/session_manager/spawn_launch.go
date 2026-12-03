@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/session_manager/spawn"
 )
 
 // spawnCreateWorkspace adopts the prepared worktree or creates one.
@@ -72,7 +73,7 @@ func (m *Manager) spawnProvision(ctx context.Context, st *spawnState) *spawnExit
 			m.rollbackSeedSpawnWorkspace(ctx, st.rec, ws, st.workspaceProject, false, false)
 			return spawnFail(wrapSpawnStage(id, ErrSpawnAttachments, err))
 		}
-		st.prompt = appendAttachmentReferences(st.prompt, refs)
+		st.prompt = spawn.AppendAttachmentReferences(st.prompt, refs)
 	}
 	return nil
 }

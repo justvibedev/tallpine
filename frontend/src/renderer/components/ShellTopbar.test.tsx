@@ -96,6 +96,7 @@ vi.mock("./NotificationCenter", () => ({
 const worker: WorkspaceSession = {
 	id: "sess-1",
 	workspaceId: "proj-1",
+	kanbanColumn: "building",
 	workspaceName: "my-app",
 	title: "do the thing",
 	provider: "claude-code",
@@ -114,16 +115,11 @@ const secondWorker: WorkspaceSession = {
 };
 
 const orchestrator: WorkspaceSession = {
+	...worker,
 	id: "orch-1",
-	workspaceId: "proj-1",
-	workspaceName: "my-app",
 	title: "orchestrator",
-	provider: "claude-code",
 	kind: "orchestrator",
 	branch: "main",
-	status: "working",
-	updatedAt: "2026-06-10T00:00:00Z",
-	prs: [],
 };
 
 function sessionWith(overrides: Partial<WorkspaceSession> = {}): WorkspaceSession {
@@ -610,6 +606,7 @@ describe("ShellTopbar orchestrator actions", () => {
 			[
 				sessionWith({
 					workspaceId: STANDALONE_WORKSPACE_ID,
+					kanbanColumn: "building",
 					workspaceName: "Scratchpad",
 					branch: undefined,
 				}),

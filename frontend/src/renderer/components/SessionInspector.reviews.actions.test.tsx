@@ -63,19 +63,13 @@ describe("SessionInspector summary reviews", () => {
     expect(useUiStore.getState().inspectorSessions["sess-1"]?.isOpen).toBe(true);
 
     await userEvent.click(screen.getByRole("button", { name: "Send to worker agent" }));
+    // The daemon composes the text; the card sends a reference to the run.
     await waitFor(() =>
-      expect(postMock).toHaveBeenCalledWith("/api/v1/sessions/{sessionId}/send", {
+      expect(postMock).toHaveBeenCalledWith("/api/v1/sessions/{sessionId}/review-feedback", {
         params: { path: { sessionId: "sess-1" } },
-        body: {
-          userAuthored: true,
-          message: expect.stringContaining("Review summary:\nPlease tighten validation and add a regression test."),
-        },
+        body: { kind: "review_run", reviewRunId: approvedReview.id },
       }),
     );
-    expect(postMock).toHaveBeenCalledWith("/api/v1/sessions/{sessionId}/send", {
-      params: { path: { sessionId: "sess-1" } },
-      body: { message: expect.stringContaining(`Review URL: ${reviewUrl}`), userAuthored: true },
-    });
     expect(onWorkerMessageSent).toHaveBeenCalledOnce();
   });
 
@@ -152,9 +146,9 @@ describe("SessionInspector summary reviews", () => {
 
     await userEvent.click(screen.getAllByRole("button", { name: "Comment actions" })[0]!);
     await userEvent.click(screen.getByRole("button", { name: "Send to worker agent" }));
-    expect(postMock).toHaveBeenCalledWith("/api/v1/sessions/{sessionId}/send", expect.objectContaining({
+    await waitFor(() => expect(postMock).toHaveBeenCalledWith("/api/v1/sessions/{sessionId}/review-feedback", {
       params: { path: { sessionId: "sess-1" } },
-      body: { message: expect.stringContaining("Current-pass comment."), userAuthored: true },
+      body: expect.objectContaining({ kind: "inline_comment", commentUrl: "https://example.com/current" }),
     }));
     await userEvent.click(screen.getAllByRole("button", { name: "Comment actions" })[0]!);
     await userEvent.click(screen.getByRole("button", { name: "View in file" }));
@@ -605,32 +599,16 @@ describe("SessionInspector summary reviews", () => {
     await userEvent.click(sendButton);
     await waitFor(() =>
       expect(postMock).toHaveBeenCalledWith(
-        "/api/v1/sessions/{sessionId}/send",
+        "/api/v1/sessions/{sessionId}/review-feedback",
         {
           params: { path: { sessionId: "sess-1" } },
-          body: {
-            userAuthored: true,
-            message: expect.stringContaining("Location: a.ts:9"),
-          },
+          body: expect.objectContaining({
+            kind: "inline_comment",
+            commentUrl: "https://example.com/comment-9",
+          }),
         },
       ),
     );
-    expect(postMock).toHaveBeenCalledWith("/api/v1/sessions/{sessionId}/send", {
-      params: { path: { sessionId: "sess-1" } },
-      body: {
-        userAuthored: true,
-        message: expect.stringContaining(
-          "commit the fix, and push the branch to GitHub",
-        ),
-      },
-    });
-    expect(postMock).toHaveBeenCalledWith("/api/v1/sessions/{sessionId}/send", {
-      params: { path: { sessionId: "sess-1" } },
-      body: {
-        userAuthored: true,
-        message: expect.stringContaining("Reviewer: @maya"),
-      },
-    });
     expect(
       screen.queryByRole("button", { name: "Resolve comment" }),
     ).not.toBeInTheDocument();

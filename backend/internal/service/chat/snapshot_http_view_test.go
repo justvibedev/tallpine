@@ -64,7 +64,7 @@ func TestConversationEndpointCarriesTheResolvedCompactionView(t *testing.T) {
 				t.Fatalf("Start: %v", err)
 			}
 			handler := httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil,
-				httpd.APIDeps{Sessions: controllers.SessionService(nil), Conversations: svc}, httpd.ControlDeps{})
+				httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: controllers.SessionService(nil)}, ConversationsDeps: httpd.ConversationsDeps{Conversations: svc}}, httpd.ControlDeps{})
 			req := httptest.NewRequest(http.MethodGet, "/api/v1/sessions/"+string(testSession)+"/conversation", nil)
 			req.Host = "127.0.0.1:3101"
 			rec := httptest.NewRecorder()

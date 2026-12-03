@@ -8,7 +8,7 @@ import type { WorkspaceSession } from "../types/workspace";
 import { TooltipProvider } from "./ui/tooltip";
 import { projectQueryKey } from "../lib/project-settings-api";
 import type { BrowserAnnotationSubmitPayload } from "../../shared/browser-annotations";
-import type { BrowserRuntimeState } from "../../main/browser-view-host";
+import type { BrowserRuntimeState } from "../../shared/ipc-types/browser-view";
 
 // BrowserPanel reads the session's project (Chrome mode); the app always provides a query client.
 // Its project is seeded (in-app browser) so the panel never spends a test's mocked fetch on it.
@@ -148,6 +148,7 @@ vi.mock("../hooks/useBrowserView", () => ({
 export const session: WorkspaceSession = {
 	id: "sess-1",
 	workspaceId: "ws-1",
+	kanbanColumn: "building",
 	workspaceName: "my-app",
 	title: "do the thing",
 	provider: "claude-code",

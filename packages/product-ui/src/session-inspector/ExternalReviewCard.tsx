@@ -123,7 +123,7 @@ export function ExternalReviewCard({
 						{headerContent}
 					</div>
 				)}
-				<ReviewSummaryActions body={body ?? ""} externalLink={externalLink} labels={labels} onOpenInTallpineBrowser={onOpenInTallpineBrowser} onRequestRereview={entry.canRequestRereview ? () => onRequestRereview?.(entry) : undefined} onSendReviewSummary={onSendReviewSummary} pullRequestUrl={entry.pullRequestUrl} reviewerId={entry.reviewerId} source="external" url={entry.reviewUrl || entry.pullRequestUrl} />
+				<ReviewSummaryActions body={body ?? ""} externalLink={externalLink} labels={labels} onOpenInTallpineBrowser={onOpenInTallpineBrowser} onRequestRereview={entry.canRequestRereview ? () => onRequestRereview?.(entry) : undefined} onSendReviewSummary={onSendReviewSummary} pullRequestUrl={entry.pullRequestUrl} reviewerId={entry.reviewerId} reviewUrl={entry.reviewUrl} source="external" url={entry.reviewUrl || entry.pullRequestUrl} />
 			</div>
 			<div className="flex min-w-0 flex-col gap-3 px-1 pt-2 text-left">
 				{body ? (

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 func TestSnapshotBrowsesUnchangedFilesWithoutTouchingWorkspace(t *testing.T) {
@@ -119,7 +119,7 @@ func TestSnapshotRejectsMovedSourcesAndEscapingPaths(t *testing.T) {
 	}
 	runGit(t, repo, "update-ref", "refs/heads/feature", base)
 	_, err = svc.GetWorkspaceSnapshotFile(context.Background(), "tp-1", input)
-	requireAPIError(t, err, apierr.KindConflict, "WORKSPACE_REF_MOVED")
+	requireAPIError(t, err, apperr.KindConflict, "WORKSPACE_REF_MOVED")
 	_, err = svc.GetWorkspaceSnapshotFile(context.Background(), "tp-1", WorkspaceSelectionRevisionInput{Path: "../outside", View: WorkspaceView{Branch: "feature"}})
 	if err == nil {
 		t.Fatal("accepted an escaping path")

@@ -90,7 +90,7 @@ func TestAgentInstallRoutes(t *testing.T) {
 		verifyJob: systeminstall.Job{Target: systeminstall.TargetCodex, Status: systeminstall.StatusVerifying},
 	}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Installer: installer,
+		MiscDeps: httpd.MiscDeps{Installer: installer},
 	}, httpd.ControlDeps{}))
 	defer srv.Close()
 
@@ -123,7 +123,7 @@ func TestAgentInstallRoutes(t *testing.T) {
 func TestAgentUpdateAdvisoryRoute(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	installer := &fakeInstaller{advisory: systeminstall.UpdateAdvisory{AgentID: "codex", Status: systeminstall.UpdateStatusBehindLatest, CurrentVersion: "1.2.3", LatestVersion: "1.3.0", Source: "npm"}}
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Installer: installer}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{MiscDeps: httpd.MiscDeps{Installer: installer}}, httpd.ControlDeps{}))
 	defer srv.Close()
 	body, status, _ := doRequest(t, srv, http.MethodGet, "/api/v1/agents/codex/update-advisory", "")
 	if status != http.StatusOK || installer.lastTarget != systeminstall.TargetCodex || !strings.Contains(string(body), `"status":"behind_latest"`) || !strings.Contains(string(body), `"latestVersion":"1.3.0"`) || strings.Contains(string(body), `"reason"`) {
@@ -151,7 +151,7 @@ func TestAgentUpdateAdvisoryRoute(t *testing.T) {
 func TestAgentInstallRejectsUnknownOperation(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	installer := &fakeInstaller{}
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Installer: installer}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{MiscDeps: httpd.MiscDeps{Installer: installer}}, httpd.ControlDeps{}))
 	defer srv.Close()
 
 	body, status, _ := doRequest(t, srv, http.MethodPost, "/api/v1/agents/codex/install", `{"method":"npm","operation":"repair"}`)
@@ -163,7 +163,7 @@ func TestAgentInstallRejectsUnknownOperation(t *testing.T) {
 func TestAgentInstallDefaultsOmittedOperationToInstall(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	installer := &fakeInstaller{startJob: systeminstall.Job{Target: systeminstall.TargetCodex, Status: systeminstall.StatusInstalling}}
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Installer: installer}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{MiscDeps: httpd.MiscDeps{Installer: installer}}, httpd.ControlDeps{}))
 	defer srv.Close()
 
 	_, status, _ := doRequest(t, srv, http.MethodPost, "/api/v1/agents/codex/install", `{"method":"npm"}`)
@@ -192,7 +192,7 @@ func TestAgentInstallHarnessActiveDetails(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			installer := &fakeInstaller{startErr: tt.err}
-			srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Installer: installer}, httpd.ControlDeps{}))
+			srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{MiscDeps: httpd.MiscDeps{Installer: installer}}, httpd.ControlDeps{}))
 			defer srv.Close()
 			body, status, _ := doRequest(t, srv, http.MethodPost, "/api/v1/agents/claude-code/install", `{"operation":"update"}`)
 			if status != http.StatusConflict || !strings.Contains(string(body), `"code":"HARNESS_ACTIVE"`) {
@@ -215,7 +215,7 @@ func TestPostSystemInstall(t *testing.T) {
 		Command: "brew install gh",
 	}}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Installer: installer,
+		MiscDeps: httpd.MiscDeps{Installer: installer},
 	}, httpd.ControlDeps{}))
 	defer srv.Close()
 
@@ -236,7 +236,7 @@ func TestPostSystemInstall(t *testing.T) {
 func TestPostSystemInstallMapsActiveAgentConflict(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	installer := &fakeInstaller{startErr: systeminstall.ErrInstallActive}
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Installer: installer}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{MiscDeps: httpd.MiscDeps{Installer: installer}}, httpd.ControlDeps{}))
 	defer srv.Close()
 
 	body, status, _ := doRequest(t, srv, http.MethodPost, "/api/v1/system/install/codex", "")
@@ -249,7 +249,7 @@ func TestPostSystemInstall_UnknownTarget(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	installer := &fakeInstaller{}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Installer: installer,
+		MiscDeps: httpd.MiscDeps{Installer: installer},
 	}, httpd.ControlDeps{}))
 	defer srv.Close()
 
@@ -293,7 +293,7 @@ func TestGetSystemInstallStatus_UnknownTarget(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	installer := &fakeInstaller{}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Installer: installer,
+		MiscDeps: httpd.MiscDeps{Installer: installer},
 	}, httpd.ControlDeps{}))
 	defer srv.Close()
 
@@ -318,7 +318,7 @@ func TestSystemInstallController_ServiceError(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	installer := &fakeInstaller{startErr: errors.New("boom")}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Installer: installer,
+		MiscDeps: httpd.MiscDeps{Installer: installer},
 	}, httpd.ControlDeps{}))
 	defer srv.Close()
 

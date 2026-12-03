@@ -114,8 +114,18 @@ func newCrossFixture(t *testing.T) crossFixture {
 	creator := &creatorScope{scopeSessions: scopeSessions{svc: svc}, creators: map[domain.ProjectID]domain.ProjectID{"lab": "app"}}
 	projects := &crossProjects{creator: creator, list: []projectsvc.Summary{{ID: "app", Name: "App", Path: "/p/app"}, {ID: "web", Name: "Web", Path: "/p/web"}, {ID: "lab", Name: "Lab", Path: "/p/lab"}}}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil,
-		httpd.APIDeps{Sessions: svc, Projects: projects, AgentPolicy: engine, AgentScopes: creator, PRScope: scopeSessions{svc: svc},
-			Reports: &fakeReportService{}, PRs: &fakePRService{}, Reviews: &fakeReviewService{}},
+		httpd.APIDeps{
+			SessionsDeps: httpd.SessionsDeps{
+				Sessions:    svc,
+				AgentScopes: creator,
+				PRScope:     scopeSessions{svc: svc},
+				Reports:     &fakeReportService{},
+				PRs:         &fakePRService{},
+				Reviews:     &fakeReviewService{},
+			},
+			SettingsDeps: httpd.SettingsDeps{AgentPolicy: engine},
+			MiscDeps:     httpd.MiscDeps{Projects: projects},
+		},
 		httpd.ControlDeps{DaemonToken: scopeInstallToken}))
 	t.Cleanup(srv.Close)
 	f := scopeFixture{t: t, srv: srv, svc: svc, tokens: sessiontoken.New(scopeInstallToken)}

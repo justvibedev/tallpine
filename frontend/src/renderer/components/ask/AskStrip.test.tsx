@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { OwnerAsk } from "../../lib/ask-api";
+import type { OwnerAsk } from "@tallpine/shared/client/asks";
 import { renderWithClient } from "../../test/backlog-run-harness";
 import { useUiStore } from "../../stores/ui-store";
 import { AskCard } from "./AskCard";
@@ -9,7 +9,7 @@ import { AskInlineRow } from "./AskInlineRow";
 import { AskStrip } from "./AskStrip";
 
 const api = vi.hoisted(() => ({ listProjectAsks: vi.fn(), answerAsk: vi.fn() }));
-vi.mock("../../lib/ask-api", async (importActual) => ({ ...(await importActual<typeof import("../../lib/ask-api")>()), ...api }));
+vi.mock("@tallpine/shared/client/asks", async (importActual) => ({ ...(await importActual<typeof import("@tallpine/shared/client/asks")>()), ...api }));
 
 export function askFixture(over: Partial<OwnerAsk> = {}): OwnerAsk {
 	return {
@@ -78,7 +78,7 @@ describe("AskStrip", () => {
 		api.listProjectAsks.mockResolvedValue([askFixture()]);
 		renderWithClient(<AskStrip projectId="p1" />);
 		await userEvent.click(await screen.findByRole("button", { name: /No, wait/ }));
-		await waitFor(() => expect(api.answerAsk).toHaveBeenCalledWith("p1", "Q1", { option: "n" }));
+		await waitFor(() => expect(api.answerAsk).toHaveBeenCalledWith(expect.anything(), "p1", "Q1", { option: "n" }));
 		await waitFor(() => expect(api.listProjectAsks).toHaveBeenCalledTimes(2));
 	});
 
@@ -96,7 +96,7 @@ describe("AskStrip", () => {
 		renderWithClient(<AskStrip projectId="p1" />);
 		await userEvent.type(await screen.findByRole("textbox", { name: "Another answer" }), "Only Friday");
 		await userEvent.click(screen.getByRole("button", { name: "Send" }));
-		await waitFor(() => expect(api.answerAsk).toHaveBeenCalledWith("p1", "Q1", { other: "Only Friday" }));
+		await waitFor(() => expect(api.answerAsk).toHaveBeenCalledWith(expect.anything(), "p1", "Q1", { other: "Only Friday" }));
 	});
 
 	it("shows why an ask was repeated with the earlier answer", async () => {

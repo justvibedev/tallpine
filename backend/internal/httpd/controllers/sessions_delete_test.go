@@ -10,8 +10,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
 )
 
@@ -38,8 +38,8 @@ func TestDeleteSessionRoute(t *testing.T) {
 		{name: "ok", wantCode: 200, wantBody: `"sessionId":"mer-1"`},
 		{name: "cleanup", query: "?cleanup=true", wantCode: 200, wantCleanup: true},
 		{name: "cleanup other value", query: "?cleanup=1", wantCode: 200},
-		{name: "conflict", err: apierr.Conflict("WORKSPACE_NOT_RELEASED", "not released", nil), wantCode: 409, wantBody: "WORKSPACE_NOT_RELEASED"},
-		{name: "not found", err: apierr.NotFound("SESSION_NOT_FOUND", "Unknown session"), wantCode: 404},
+		{name: "conflict", err: apperr.Conflict("WORKSPACE_NOT_RELEASED", "not released", nil), wantCode: 409, wantBody: "WORKSPACE_NOT_RELEASED"},
+		{name: "not found", err: apperr.NotFound("SESSION_NOT_FOUND", "Unknown session"), wantCode: 404},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &deleteService{fakeSessionService: newFakeSessionService(), err: tc.err}

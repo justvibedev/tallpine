@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -155,7 +155,7 @@ func (s *Service) dispatch(ctx context.Context, store schedulerStore, run domain
 		Prompt: definition.Prompt, DisplayName: definition.DisplayName, AutomationRunID: &run.ID,
 	})
 	if spawnErr != nil {
-		var apiError *apierr.Error
+		var apiError *apperr.Error
 		if session, ok, lookupErr := store.GetSessionByAutomationRunID(context.WithoutCancel(ctx), run.ID); lookupErr != nil {
 			return errors.Join(spawnErr, lookupErr)
 		} else if ok {
@@ -172,7 +172,7 @@ func (s *Service) dispatch(ctx context.Context, store schedulerStore, run domain
 			_, markErr := store.FailAutomationRun(context.WithoutCancel(ctx), run.ID, runError(spawnErr), now)
 			return errors.Join(spawnErr, markErr)
 		}
-		permanent := errors.As(spawnErr, &apiError) && (apiError.Kind == apierr.KindInvalid || apiError.Kind == apierr.KindNotFound)
+		permanent := errors.As(spawnErr, &apiError) && (apiError.Kind == apperr.KindInvalid || apiError.Kind == apperr.KindNotFound)
 		if permanent {
 			_, markErr := store.FailAutomationRun(context.WithoutCancel(ctx), run.ID, runError(spawnErr), now)
 			return errors.Join(spawnErr, markErr)

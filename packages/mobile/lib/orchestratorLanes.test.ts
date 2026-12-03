@@ -52,13 +52,15 @@ describe("lane requests", () => {
 
 describe("end lane and handoff requests", () => {
 	it("dry-runs the end, and posts a handoff to the orchestrator", async () => {
-		const { endLane, handoffOrchestrator } = await import("./api");
+		const { handoffOrchestrator } = await import("./api");
+		const { endLane } = await import("@tallpine/shared/client/sessions");
+		const { apiClient } = await import("./api/http");
 		const fetchMock = vi.fn(async (url: string) =>
 			new Response(JSON.stringify(String(url).endsWith("/end") ? { orchestrator: "def", workers: ["w1", "w2"] } : { orchestrator: { id: "next" } }), { status: 200 }),
 		);
 		vi.stubGlobal("fetch", fetchMock);
 		const cfg = { host: "t.test", secure: true, httpPort: "3011", muxPort: "3011", password: "x" };
-		const dry = await endLane(cfg, "lane-orch", { dryRun: true });
+		const dry = await endLane(apiClient(cfg), "lane-orch", { dryRun: true });
 		const next = await handoffOrchestrator(cfg, "lane-orch");
 		const calls = fetchMock.mock.calls as unknown as [string, { body: string }][];
 		expect(calls[0][0]).toMatch(/\/api\/v1\/orchestrators\/end$/);

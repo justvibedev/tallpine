@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // Plan arms of `tallpine spawn --backlog <ref> --plan <arm>` (B335).
@@ -85,7 +85,7 @@ func (p *PlanService) ReserveInPlace(ctx context.Context, item domain.BacklogIte
 }
 
 func planOpenErr(ref string) error {
-	return apierr.Conflict("PLAN_OPEN", fmt.Sprintf("%s already has an open plan: answer or approve it, or run `tallpine plan replan %s`", ref, ref), nil)
+	return apperr.Conflict("PLAN_OPEN", fmt.Sprintf("%s already has an open plan: answer or approve it, or run `tallpine plan replan %s`", ref, ref), nil)
 }
 
 // AttachAuthor records the implementer session as the plan's author.
@@ -121,7 +121,7 @@ func (p *PlanService) authorHasPR(ctx context.Context, plan domain.BacklogPlan) 
 		return err
 	}
 	if sessionHasPR(facts, string(plan.PlannerSessionID), "merged", "open", "draft", "closed") {
-		return apierr.Conflict("PLAN_AUTHOR_HAS_PR", "This session has a pull request: it plans read-only until the plan is approved", nil)
+		return apperr.Conflict("PLAN_AUTHOR_HAS_PR", "This session has a pull request: it plans read-only until the plan is approved", nil)
 	}
 	return nil
 }

@@ -5,7 +5,7 @@ import { setEventsConnectionState } from "../events-connection";
 import { computeSseRetryDelayMs } from "../sse-backoff";
 import { workspaceQueryKey } from "../../hooks/useWorkspaceQuery";
 import { codexAccountsQueryKey, writeCodexAccounts } from "../../hooks/codex-accounts-state";
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { CDC_EVENT_TYPES, EVENTSOURCE_CLOSED, STATUS_READINESS_EVENT } from "./constants";
 
 export type SourceConnector = {

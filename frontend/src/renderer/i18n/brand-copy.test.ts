@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createAppI18n } from "./instance";
-import { APP_LOCALES } from "./locales";
+import { enMessages } from "./messages";
 import { PRODUCT_NAME } from "../../shared/brand";
 
 const LEGACY_NAME = /\bAO\b|Agent Orchestrator/;
@@ -10,41 +10,33 @@ const LEGACY_NAME = /\bAO\b|Agent Orchestrator/;
 const INTENTIONAL_UPSTREAM_KEY = /(^|\.)importAo\./;
 const QUIT_CLOSE_PREFIXES = ["quitConfirm.", "tray."];
 
-// Lowercase `ao` naming the CLI or the state folder (any language). Portuguese "ao" is an ordinary
-// word ("ao lado"), so only a command/folder context matches: a command word next to it, or a leading dot.
-const LEGACY_CLI_OR_FOLDER = /(?:\b(?:command|commande|comando|Befehl|命令|명령|コマンド)\s+ao\b|\bao\s+(?:command|commande|comando|Befehl|命令|명령|コマンド)|\bao(?=\s*(?:コマンド|명령|命令))|(?<![\w/])\.ao\b)/;
+// Lowercase `ao` naming the CLI or the state folder: a command word next to it, or a leading dot.
+const LEGACY_CLI_OR_FOLDER = /(?:\bcommand\s+ao\b|\bao\s+command\b|(?<![\w/])\.ao\b)/;
 
-function catalog(locale: string): Record<string, string | string[]> {
-	return JSON.parse(readFileSync(join(__dirname, `${locale}.json`), "utf8"));
-}
+const catalog = enMessages as Record<string, string | string[]>;
 
-describe("product naming in locale copy", () => {
-	for (const locale of APP_LOCALES) {
-		it(`${locale}: no value names the CLI or state folder as ao`, () => {
-			const offenders = Object.entries(catalog(locale))
-				.filter(([k, v]) => !INTENTIONAL_UPSTREAM_KEY.test(k) && [v].flat().some((s) => LEGACY_CLI_OR_FOLDER.test(s)))
-				.map(([k]) => k);
-			expect(offenders).toEqual([]);
-		});
-	}
+describe("product naming in the English catalog", () => {
+	it("no value names the CLI or state folder as ao", () => {
+		const offenders = Object.entries(catalog)
+			.filter(([k, v]) => !INTENTIONAL_UPSTREAM_KEY.test(k) && [v].flat().some((s) => LEGACY_CLI_OR_FOLDER.test(s)))
+			.map(([k]) => k);
+		expect(offenders).toEqual([]);
+	});
 
-	for (const locale of APP_LOCALES) {
-		it(`${locale}: no catalog string carries the legacy AO / Agent Orchestrator name`, () => {
-			const offenders = Object.entries(catalog(locale))
-				.filter(([k, v]) => !INTENTIONAL_UPSTREAM_KEY.test(k) && [v].flat().some((s) => LEGACY_NAME.test(s)))
-				.map(([k]) => k);
-			expect(offenders).toEqual([]);
-		});
+	it("no catalog string carries the legacy AO / Agent Orchestrator name", () => {
+		const offenders = Object.entries(catalog)
+			.filter(([k, v]) => !INTENTIONAL_UPSTREAM_KEY.test(k) && [v].flat().some((s) => LEGACY_NAME.test(s)))
+			.map(([k]) => k);
+		expect(offenders).toEqual([]);
+	});
 
-		it(`${locale}: quit and tray copy renders the brand constant`, () => {
-			const raw = catalog(locale);
-			const i18n = createAppI18n(locale, { [locale]: raw } as never);
-			for (const key of Object.keys(raw).filter((k) => QUIT_CLOSE_PREFIXES.some((p) => k.startsWith(p)))) {
-				expect((i18n.t as (k: string, o: object) => string)(key, { count: 2 })).not.toMatch(LEGACY_NAME);
-			}
-			expect(i18n.t("quitConfirm.title")).toContain(PRODUCT_NAME);
-		});
-	}
+	it("quit and tray copy renders the brand constant", () => {
+		const i18n = createAppI18n();
+		for (const key of Object.keys(catalog).filter((k) => QUIT_CLOSE_PREFIXES.some((p) => k.startsWith(p)))) {
+			expect((i18n.t as (k: string, o: object) => string)(key, { count: 2 })).not.toMatch(LEGACY_NAME);
+		}
+		expect(i18n.t("quitConfirm.title")).toContain(PRODUCT_NAME);
+	});
 });
 
 // Files whose "AO" is deliberate: wire/protocol text matched against backend or agent

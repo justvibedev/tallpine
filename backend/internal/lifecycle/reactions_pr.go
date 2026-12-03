@@ -8,6 +8,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/reviewfeedback"
 )
 
 // ApplyPRObservation reacts to a fetched PR observation after the PR service has
@@ -204,7 +205,7 @@ func (m *Manager) queueAgentNudges(ctx context.Context, o *ports.PRObservation, 
 			if review.State != domain.ReviewChangesRequest || !review.AutoInjectReview {
 				continue
 			}
-			msg := formatReviewChangesRequestedMessage(review)
+			msg := reviewfeedback.ChangesRequested(review)
 			if ident != "your PR" {
 				msg = strings.Replace(msg, "your PR", ident, 1)
 			}

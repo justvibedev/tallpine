@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 func TestListBatchesKanbanReads(t *testing.T) {
@@ -86,7 +86,7 @@ func TestTaskPreparationsStayOutOfSessionReads(t *testing.T) {
 		t.Fatalf("list = %+v, want no preparations", list)
 	}
 	_, err = svc.Get(context.Background(), "mer-1")
-	var apiError *apierr.Error
+	var apiError *apperr.Error
 	if !errors.As(err, &apiError) || apiError.Code != "SESSION_NOT_FOUND" {
 		t.Fatalf("get preparation error = %v", err)
 	}
@@ -109,7 +109,7 @@ func TestGetRecordReadsOnlyTheStoredRow(t *testing.T) {
 	}
 	for _, id := range []domain.SessionID{"mer-2", "missing"} {
 		_, err = svc.GetRecord(context.Background(), id)
-		var apiError *apierr.Error
+		var apiError *apperr.Error
 		if !errors.As(err, &apiError) || apiError.Code != "SESSION_NOT_FOUND" {
 			t.Fatalf("GetRecord(%s) error = %v, want SESSION_NOT_FOUND", id, err)
 		}
@@ -166,8 +166,8 @@ func TestSessionRenameRejectsOrchestrator(t *testing.T) {
 		st.sessions["mer-1"] = domain.SessionRecord{ID: "mer-1", ProjectID: "mer", Kind: domain.KindOrchestrator, IsTerminated: terminated}
 
 		err := (&Service{store: st}).Rename(context.Background(), "mer-1", "My orchestrator")
-		var e *apierr.Error
-		if !errors.As(err, &e) || e.Kind != apierr.KindInvalid || e.Code != "ORCHESTRATOR_RENAME_UNSUPPORTED" {
+		var e *apperr.Error
+		if !errors.As(err, &e) || e.Kind != apperr.KindInvalid || e.Code != "ORCHESTRATOR_RENAME_UNSUPPORTED" {
 			t.Fatalf("terminated=%v: err = %v, want apierr Invalid ORCHESTRATOR_RENAME_UNSUPPORTED", terminated, err)
 		}
 		if got := st.sessions["mer-1"].DisplayName; got != "" {
@@ -187,7 +187,7 @@ func TestSessionRenameRejectsOverlongDisplayName(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error for overlong display name, got nil")
 	}
-	var e *apierr.Error
+	var e *apperr.Error
 	if !errors.As(err, &e) || e.Code != "DISPLAY_NAME_TOO_LONG" {
 		t.Fatalf("err = %v, want DISPLAY_NAME_TOO_LONG", err)
 	}
@@ -405,8 +405,8 @@ func TestSessionRenameMissingSessionReturnsNotFound(t *testing.T) {
 	st := newFakeStore()
 
 	err := (&Service{store: st}).Rename(context.Background(), "mer-404", "Missing")
-	var e *apierr.Error
-	if !errors.As(err, &e) || e.Kind != apierr.KindNotFound || e.Code != "SESSION_NOT_FOUND" {
+	var e *apperr.Error
+	if !errors.As(err, &e) || e.Kind != apperr.KindNotFound || e.Code != "SESSION_NOT_FOUND" {
 		t.Fatalf("err = %v, want apierr NotFound SESSION_NOT_FOUND", err)
 	}
 }
@@ -703,7 +703,7 @@ func TestDeleteArtifactsRefusesLiveSession(t *testing.T) {
 	svc := NewWithDeps(Deps{Store: st, DataDir: t.TempDir(), ArtifactDeleter: deleter})
 
 	err := svc.DeleteArtifacts(context.Background(), "mer-1")
-	var apiErr *apierr.Error
+	var apiErr *apperr.Error
 	if !errors.As(err, &apiErr) || apiErr.Code != "SESSION_NOT_TERMINATED" {
 		t.Fatalf("err = %v, want SESSION_NOT_TERMINATED", err)
 	}

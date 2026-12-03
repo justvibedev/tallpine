@@ -122,6 +122,7 @@ func (d *Driver) initialize(
 	conv.turnUsage = d.cfg.TurnUsage
 	conv.usageRateLimits = d.cfg.UsageRateLimits
 	conv.infoContextUsage = d.cfg.InfoContextUsage
+	conv.infoTurnUsage = d.cfg.InfoTurnUsage
 	conv.sessionPromptResponseFailure = d.cfg.SessionPromptResponseFailure
 	conv.sessionUsage = d.cfg.SessionUsage
 	conv.hibernationCheck = d.cfg.CanHibernate

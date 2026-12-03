@@ -1,0 +1,254 @@
+/* One compact, responsive action contract for Board, Orchestrator, and
+ * Session topbars. Labels collapse in priority order while their icons and
+ * accessible names remain available. */
+.workspace-topbar-actions {
+	display: flex;
+	min-width: 0;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: var(--space-1);
+}
+
+.workspace-topbar__identity-separator {
+	width: 1px;
+	flex: 0 0 1px;
+	background: color-mix(in srgb, var(--color-text-topbar) 28%, transparent);
+}
+
+.workspace-topbar__identity-separator {
+	height: var(--space-4);
+}
+
+.workspace-topbar-actions .topbar-control {
+	-webkit-app-region: no-drag;
+	height: var(--size-topbar-control);
+	min-width: var(--size-topbar-control);
+	flex: 0 0 auto;
+	justify-content: center;
+	border-radius: var(--radius-topbar-control);
+	font-size: var(--font-size-sm-md);
+	transition:
+		transform var(--duration-fast) ease-out,
+		background-color var(--duration-fast) ease,
+		border-color var(--duration-fast) ease,
+		color var(--duration-fast) ease,
+		filter var(--duration-fast) ease,
+		gap var(--duration-normal) ease,
+		padding-inline var(--duration-normal) ease;
+}
+
+.workspace-topbar-actions .topbar-control:active:not(:disabled) {
+	transform: scale(0.96);
+}
+
+/* A control that anchors a popover must not transform while pressed. The menu is
+   positioned from the trigger's rect, so scaling the trigger drags the open menu
+   along with it. Press feedback moves to the glyph, which the menu does not
+   measure. */
+.workspace-topbar-actions .topbar-control--static-press:active:not(:disabled) {
+	transform: none;
+}
+
+.workspace-topbar-actions .topbar-control--static-press > svg {
+	transition: transform var(--duration-fast) ease-out;
+}
+
+.workspace-topbar-actions .topbar-control--static-press:active:not(:disabled) > svg {
+	transform: scale(0.96);
+}
+
+.workspace-topbar-actions .topbar-control--labeled,
+.workspace-topbar-actions .topbar-control--feature {
+	padding-inline: var(--space-2_5);
+}
+
+.topbar-control--disabled-affordance:disabled {
+	cursor: not-allowed;
+	opacity: var(--opacity-control-disabled);
+}
+
+/* The editor handoff stays one joined split control. All measurements use the
+   shared spacing/control tokens; only gaps between separate controls use the
+   workspace toolbar gap. */
+.workspace-topbar-actions .topbar-control--split-main {
+	padding-inline: var(--space-2_5);
+	gap: var(--space-1_5);
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+}
+
+.workspace-topbar-actions .topbar-control--split-trigger {
+	min-width: var(--space-5_5);
+	width: var(--space-5_5);
+	padding-inline: 0;
+	border-start-start-radius: 0;
+	border-end-start-radius: 0;
+}
+
+.workspace-topbar-actions [data-compact-label] {
+	display: inline-block;
+	inline-size: max-content;
+	max-inline-size: 12rem;
+	overflow: hidden;
+	opacity: 1;
+	transform: translateX(0);
+	white-space: nowrap;
+	interpolate-size: allow-keywords;
+	transition:
+		inline-size var(--duration-normal) ease,
+		opacity var(--duration-fast) ease,
+		transform var(--duration-normal) ease;
+}
+
+.workspace-topbar-actions .topbar-control--feature {
+	border-color: color-mix(in srgb, var(--color-accent) 24%, var(--color-border-topbar));
+	background: color-mix(in srgb, var(--color-accent) 10%, var(--color-bg-topbar-raised));
+	color: color-mix(in srgb, var(--color-accent) 58%, var(--color-text-topbar));
+}
+
+.workspace-topbar-actions .topbar-control--feature:hover:not(:disabled) {
+	border-color: color-mix(in srgb, var(--color-accent) 42%, var(--color-border-topbar-strong));
+	background: color-mix(in srgb, var(--color-accent) 18%, var(--color-bg-topbar-raised));
+	color: var(--color-text-topbar);
+}
+
+.session-pinned-actions-reserve {
+	display: flex;
+	width: 0;
+	min-width: 0;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: flex-end;
+	margin-left: calc(-1 * var(--space-2));
+	transition:
+		width var(--session-inspector-motion-duration, 400ms)
+			var(--session-inspector-motion-easing, linear(0, 0.333 12.5%, 0.642 25%, 0.813 37.5%, 0.902 50%, 0.949 62.5%, 0.974 75%, 0.986 87.5%, 1)),
+		margin-left var(--session-inspector-motion-duration, 400ms)
+			var(--session-inspector-motion-easing, linear(0, 0.333 12.5%, 0.642 25%, 0.813 37.5%, 0.902 50%, 0.949 62.5%, 0.974 75%, 0.986 87.5%, 1));
+}
+
+.session-pinned-actions-reserve[data-state="expanded"] {
+	width: var(--session-pinned-actions-w, calc(var(--size-topbar-control) + var(--space-1)));
+	margin-left: 0;
+}
+
+/* Session switches restore the destination's topbar in its first frame; these
+ * transitions are only for changes inside a session (useSessionSwitchSnap). */
+:root[data-session-switching] .session-pinned-actions-reserve,
+:root[data-session-switching] .workspace-topbar-actions .topbar-control,
+:root[data-session-switching] .workspace-topbar-actions [data-compact-label] {
+	transition: none !important;
+}
+
+.session-pinned-actions {
+	-webkit-app-region: no-drag;
+	position: absolute;
+	top: 0;
+	right: var(--space-1);
+	z-index: var(--z-index-chrome);
+	display: flex;
+	height: var(--size-inspector-tabs);
+	align-items: center;
+	gap: var(--space-1);
+}
+
+.session-inspector-actions-spacer {
+	width: calc(var(--session-pinned-actions-w, 0px) + var(--space-3));
+	flex: 0 0 auto;
+}
+
+/* A button the Files view adds here (maximize) joins the pinned pair, so it
+   sits the same 4px from them as they sit from each other. */
+.session-inspector__files-actions:not(:empty) + .session-inspector-actions-spacer {
+	width: calc(var(--session-pinned-actions-w, 0px) + var(--space-1));
+}
+
+@container workspace-topbar (max-width: 759px) {
+	.workspace-topbar-actions [data-priority="secondary"] [data-compact-label] {
+		inline-size: 0;
+		opacity: 0;
+		transform: translateX(-2px);
+	}
+
+	.workspace-topbar-actions [data-priority="secondary"].topbar-control {
+		gap: 0;
+		padding-inline: 0;
+	}
+}
+
+@container workspace-topbar (max-width: 639px) {
+	.workspace-topbar-actions [data-priority] [data-compact-label] {
+		inline-size: 0;
+		opacity: 0;
+		transform: translateX(-2px);
+	}
+
+	.workspace-topbar-actions [data-priority].topbar-control {
+		gap: 0;
+		padding-inline: 0;
+	}
+}
+
+/* The session topbar lives inside the panel that grows while the inspector
+ * moves. Lock the Orchestrator button's final responsive state for that motion
+ * so its label starts changing with the panel instead of at a late breakpoint. */
+.session-split[data-terminal-live-resize="true"]
+	.workspace-topbar-actions
+	[data-priority="secondary"]
+	[data-compact-label],
+.session-split[data-terminal-live-resize="true"]
+	.workspace-topbar-actions
+	[data-priority="secondary"].topbar-control {
+	transition-duration: var(--session-inspector-motion-duration);
+	transition-timing-function: var(
+		--session-inspector-motion-easing,
+		linear(0, 0.333 12.5%, 0.642 25%, 0.813 37.5%, 0.902 50%, 0.949 62.5%, 0.974 75%, 0.986 87.5%, 1)
+	);
+}
+
+.session-split[data-terminal-live-resize="true"][data-topbar-secondary-label-mode="expanded"]
+	.workspace-topbar-actions
+	[data-priority="secondary"]
+	[data-compact-label] {
+	inline-size: max-content;
+	opacity: 1;
+	transform: translateX(0);
+}
+
+.session-split[data-terminal-live-resize="true"][data-topbar-secondary-label-mode="expanded"]
+	.workspace-topbar-actions
+	[data-priority="secondary"].topbar-control {
+	gap: var(--space-1_5);
+	padding-inline: var(--space-2_5);
+}
+
+.session-split[data-terminal-live-resize="true"][data-topbar-secondary-label-mode="compact"]
+	.workspace-topbar-actions
+	[data-priority="secondary"]
+	[data-compact-label] {
+	inline-size: 0;
+	opacity: 0;
+	transform: translateX(-2px);
+}
+
+.session-split[data-terminal-live-resize="true"][data-topbar-secondary-label-mode="compact"]
+	.workspace-topbar-actions
+	[data-priority="secondary"].topbar-control {
+	gap: 0;
+	padding-inline: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.workspace-topbar-actions .topbar-control,
+	.workspace-topbar-actions [data-compact-label],
+	.session-pinned-actions-reserve,
+	.session-split[data-terminal-live-resize="true"]
+		.workspace-topbar-actions
+		[data-priority="secondary"].topbar-control,
+	.session-split[data-terminal-live-resize="true"]
+		.workspace-topbar-actions
+		[data-priority="secondary"]
+		[data-compact-label] {
+		transition: none;
+	}
+}

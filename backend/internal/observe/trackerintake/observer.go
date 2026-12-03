@@ -14,6 +14,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/observe"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/textutil"
 )
 
 const (
@@ -304,23 +305,9 @@ func capIntakePrompt(prompt string) string {
 	prefix := strings.TrimSuffix(prompt, intakePromptFooter)
 	prefixBudget := maxIntakePromptLen - len(intakePromptTruncationNotice) - len(intakePromptFooter)
 	if prefixBudget <= 0 {
-		return truncateUTF8(prompt, maxIntakePromptLen)
+		return textutil.TruncateUTF8(prompt, maxIntakePromptLen)
 	}
-	return truncateUTF8(prefix, prefixBudget) + intakePromptTruncationNotice + intakePromptFooter
-}
-
-func truncateUTF8(s string, maxBytes int) string {
-	if len(s) <= maxBytes {
-		return s
-	}
-	cut := 0
-	for i := range s {
-		if i > maxBytes {
-			break
-		}
-		cut = i
-	}
-	return s[:cut]
+	return textutil.TruncateUTF8(prefix, prefixBudget) + intakePromptTruncationNotice + intakePromptFooter
 }
 
 func trackerRepo(project domain.ProjectRecord, cfg domain.TrackerIntakeConfig) (domain.TrackerRepo, bool) {

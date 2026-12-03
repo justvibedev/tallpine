@@ -20,12 +20,12 @@ import { HarnessSessionsDialog, IdleUpdateStatus } from "./settings/harness/Harn
 import { Button } from "./ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { Spinner } from "./ui/spinner";
+import { harnessUpdateDismissalsStorageKey } from "../lib/storage-keys";
 
-const DISMISSED_KEY = "ao.harness-update-dismissals.v1";
 
 function readDismissals(): Set<string> {
 	try {
-		const saved: unknown = JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? "[]");
+		const saved: unknown = JSON.parse(localStorage.getItem(harnessUpdateDismissalsStorageKey) ?? "[]");
 		return new Set(Array.isArray(saved) ? saved.filter((entry): entry is string => typeof entry === "string").slice(-100) : []);
 	} catch { return new Set(); }
 }
@@ -176,7 +176,7 @@ export function HarnessUpdateNotice({ enabled }: { enabled: boolean }) {
 	const dismiss = (...keys: string[]) => {
 		setDismissed((current) => {
 			const next = new Set([...current, ...keys].slice(-100));
-			try { localStorage.setItem(DISMISSED_KEY, JSON.stringify([...next])); } catch { /* In-memory dismissal still works. */ }
+			try { localStorage.setItem(harnessUpdateDismissalsStorageKey, JSON.stringify([...next])); } catch { /* In-memory dismissal still works. */ }
 			return next;
 		});
 		if (updates.length <= 2) setExpanded(false);

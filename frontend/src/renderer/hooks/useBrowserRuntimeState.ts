@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { BrowserRuntimeState } from "../../main/browser-view-host";
+import type { BrowserRuntimeState } from "../../shared/ipc-types/browser-view";
 
 // null until the main process answers, so a panel never flashes "disconnected"
 // before the first read.

@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 func (s *Service) sessionWorkspaceRecord(ctx context.Context, id domain.SessionID) (domain.SessionRecord, error) {
@@ -17,14 +17,14 @@ func (s *Service) sessionWorkspaceRecord(ctx context.Context, id domain.SessionI
 		return domain.SessionRecord{}, fmt.Errorf("get %s: %w", id, err)
 	}
 	if !ok {
-		return domain.SessionRecord{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.SessionRecord{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if strings.TrimSpace(rec.Metadata.WorkspacePath) == "" {
-		return domain.SessionRecord{}, apierr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
+		return domain.SessionRecord{}, apperr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
 	}
 	info, err := os.Stat(rec.Metadata.WorkspacePath)
 	if err != nil || !info.IsDir() {
-		return domain.SessionRecord{}, apierr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
+		return domain.SessionRecord{}, apperr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
 	}
 	return rec, nil
 }

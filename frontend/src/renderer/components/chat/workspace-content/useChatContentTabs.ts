@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTerminalZoomFullscreen } from "../useTerminalZoomFullscreen";
 import { useChatTabKeyboard } from "../useChatTabKeyboard";
 import { useUiStore } from "../../../stores/ui-store";
-import { brokenMcpServers } from "../../../types/conversation";
+import { brokenMcpServers } from "@tallpine/shared/chat/selectors";
 import { useChatContentData } from "./useChatContentData";
 import { ChatWorkspaceContentProps } from "./chat-content-props";
 

@@ -1,4 +1,4 @@
-import { fileChangeFiles, type ConversationItem } from "../types/conversation";
+import { fileChangeFiles, type ConversationItem } from "@tallpine/shared/chat/conversation-activity";
 
 /**
  * Absolute paths and a worktree cwd gathered from the same turn's activities, so a

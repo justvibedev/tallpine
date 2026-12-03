@@ -9,7 +9,7 @@ import { HumanMessageEditor } from "../HumanMessageEditor";
 import { ConversationBranchNavigator } from "../ConversationBranchNavigator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip";
 import { ChatAnnotationSummary } from "../ChatAnnotationSummary";
-import { type ConversationBranchPoint, type ConversationMessage } from "../../../types/conversation";
+import { type ConversationBranchPoint, type ConversationMessage } from "@tallpine/shared/chat/conversation";
 import { ProseWithInlineImages, StagedAttachmentItems, MessageTimestamp, QueuedNote, DeliveryNote } from "./MessageParts";
 
 /** The user's bubble. A queued one reads as not-yet-sent rather than as sent-and-ignored. */

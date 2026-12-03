@@ -8,8 +8,8 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	previewutil "tallpine.eu/tallpine/backend/internal/preview"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // inlineArtifactOrigin serves the session's artifact directory on its inline

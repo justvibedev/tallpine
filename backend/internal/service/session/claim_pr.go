@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/observe/scm"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
@@ -105,7 +105,7 @@ func (s *Service) ListPRs(ctx context.Context, id domain.SessionID) ([]domain.PR
 		return nil, fmt.Errorf("get %s: %w", id, err)
 	}
 	if !ok {
-		return nil, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return nil, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return s.listPRFacts(ctx, id)
 }
@@ -117,7 +117,7 @@ func (s *Service) ClaimPR(ctx context.Context, id domain.SessionID, ref string, 
 		return ClaimPRResult{}, fmt.Errorf("get %s: %w", id, err)
 	}
 	if !ok {
-		return ClaimPRResult{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return ClaimPRResult{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if rec.IsTerminated {
 		return ClaimPRResult{}, sessionmanagerAPIError("SESSION_TERMINATED", "Session is terminated")
@@ -133,13 +133,13 @@ func (s *Service) ClaimPR(ctx context.Context, id domain.SessionID, ref string, 
 		return ClaimPRResult{}, fmt.Errorf("project %s: %w", rec.ProjectID, err)
 	}
 	if !ok {
-		return ClaimPRResult{}, apierr.Invalid("PROJECT_NOT_RESOLVABLE", "Project is not registered or has no repo — register it with `tallpine project add`", nil)
+		return ClaimPRResult{}, apperr.Invalid("PROJECT_NOT_RESOLVABLE", "Project is not registered or has no repo — register it with `tallpine project add`", nil)
 	}
 	if project.Kind.WithDefault() == domain.ProjectKindScratch {
 		return ClaimPRResult{}, ErrSessionNotClaimable
 	}
 	if err := project.Config.ValidateCanonicalRepository(project.RepoOriginURL); err != nil {
-		return ClaimPRResult{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+		return ClaimPRResult{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 	}
 	claimOrigin := cmp.Or(project.Config.CanonicalRepoURL, project.RepoOriginURL)
 	prURL, number, err := normalizePRRef(ref, claimOrigin)
@@ -407,7 +407,7 @@ func claimRowsFromSCM(sessionID domain.SessionID, obs ports.SCMObservation, revi
 }
 
 func sessionmanagerAPIError(code, message string) error {
-	return apierr.Conflict(code, message, nil)
+	return apperr.Conflict(code, message, nil)
 }
 
 func (s *Service) listPRFacts(ctx context.Context, id domain.SessionID) ([]domain.PRFacts, error) {

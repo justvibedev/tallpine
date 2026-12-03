@@ -106,6 +106,7 @@ export function ReviewRunHistory({
 					onViewInlineCommentInFile={onViewInlineCommentInFile}
 					inlineComments={run.inlineComments}
 					resolvedComments={run.resolvedComments}
+					reviewRunId={run.id}
 					source="agent"
 					testId="review-run-summary"
 					timestamp={run.createdAtLabel}

@@ -65,6 +65,26 @@ type HandoffTurn struct {
 	AgentResponse string       `json:"agentResponse"`
 	At            time.Time    `json:"at"`
 	Harness       AgentHarness `json:"harness,omitempty"`
+	// State is the Chat turn's state. Empty for a Terminal UI turn. A turn that
+	// did not complete (interrupted, failed, still queued or running) is listed
+	// too: its AgentResponse is the partial output it left, and its work is in
+	// ToolCalls.
+	State TurnState `json:"state,omitempty"`
+	// Error is why a failed turn failed.
+	Error string `json:"error,omitempty"`
+	// ToolCalls are the turn's tool calls in order, each with its input and
+	// output cut short. ToolCallsOmitted counts the earliest ones left out.
+	ToolCalls        []HandoffToolCall `json:"toolCalls,omitempty"`
+	ToolCallsOmitted int               `json:"toolCallsOmitted,omitempty"`
+}
+
+// HandoffToolCall is one tool call of a turn as the history command prints it.
+type HandoffToolCall struct {
+	Kind    ActivityKind   `json:"kind"`
+	Status  ActivityStatus `json:"status"`
+	Summary string         `json:"summary"`
+	Input   string         `json:"input,omitempty"`
+	Output  string         `json:"output,omitempty"`
 }
 
 // HandoffNoteInput is everything a handoff note is rendered from. Turns holds
@@ -265,12 +285,21 @@ func handoffTaskShownInFull(task string, recent []HandoffTurn) bool {
 }
 
 // handoffAssistantLabel names the agent that answered a turn when Tallpine knows it;
-// without it the reader credits every answer to the agent it took over from.
+// without it the reader credits every answer to the agent it took over from. A
+// turn that did not complete says so, so its partial output is not read as an
+// answer.
 func handoffAssistantLabel(turn HandoffTurn) string {
+	var notes []string
 	if harness := strings.TrimSpace(string(turn.Harness)); harness != "" {
-		return "Assistant (" + harness + ")"
+		notes = append(notes, harness)
 	}
-	return "Assistant"
+	if turn.State != "" && !turn.State.Answered() {
+		notes = append(notes, string(turn.State))
+	}
+	if len(notes) == 0 {
+		return "Assistant"
+	}
+	return "Assistant (" + strings.Join(notes, ", ") + ")"
 }
 
 func handoffHarnessLabel(harness AgentHarness) string {

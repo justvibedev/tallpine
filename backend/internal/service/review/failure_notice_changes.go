@@ -2,6 +2,7 @@ package review
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -9,24 +10,26 @@ import (
 	"tallpine.eu/tallpine/backend/internal/brand"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	reviewcore "tallpine.eu/tallpine/backend/internal/review"
+	reportsvc "tallpine.eu/tallpine/backend/internal/service/report"
 	"tallpine.eu/tallpine/backend/internal/textutil"
 )
 
 // noticeChangesRequested wakes the worker once for a pass that asked for
-// changes. The inline comments reach it through the SCM observer on its own
-// poll; this is the direct path, so an idle worker learns of the verdict the
-// moment the sweep sees it instead of whenever the provider poll lands, and a
-// daemon restart between the verdict and the poll loses nothing: the run stays
+// changes, and files the orchestrator's review_changes_requested report. The
+// inline comments reach the worker through the SCM observer on its own poll;
+// this is the direct path, so an idle worker learns of the verdict the moment
+// the sweep sees it instead of whenever the provider poll lands, and a daemon
+// restart between the verdict and the poll loses nothing: the run stays
 // unclaimed until a nudge is actually written. A nudge the guard refuses (the
 // worker awaits its user) is retried by the next sweep for a day, then dropped.
-// Runs whose worker opted out of review injection, whose PR is no longer open
-// whose head has moved on, or whose worker is gone are claimed without a nudge.
+// A verdict for a head the branch has since moved past is still delivered,
+// marked as for the older head (B899): the worker may be waiting on it, and a
+// branch review has no other channel for its findings. Runs whose PR is no
+// longer open or whose worker is gone are claimed without a notice; a worker
+// that opted out of review injection gets only the orchestrator report.
 func (s *Service) noticeChangesRequested(ctx context.Context, notice *failureNotice, run domain.ReviewRun) (bool, error) {
 	claim := func() (bool, error) {
 		return notice.store.MarkReviewRunFailureNotified(ctx, run.ID, s.clock())
-	}
-	if !run.AutoInjectReview || notice.nudger == nil {
-		return claim()
 	}
 	worker, ok, err := s.store.GetSession(ctx, run.SessionID)
 	if err != nil {
@@ -49,12 +52,18 @@ func (s *Service) noticeChangesRequested(ctx context.Context, notice *failureNot
 	if !found || pr.Merged || pr.Closed {
 		return claim()
 	}
-	if pr.HeadSHA != "" && run.TargetSHA != "" && pr.HeadSHA != run.TargetSHA {
-		return claim() // the worker has pushed since; this feedback is for an old head
-	}
 	age := s.clock().Sub(run.CreatedAt)
 	if age >= endedRunNoticeRetryWindow {
 		return claim() // a backlog from before this notice existed, or a worker that never became nudgeable
+	}
+	headMoved := pr.HeadSHA != "" && run.TargetSHA != "" && pr.HeadSHA != run.TargetSHA
+	inject := run.AutoInjectReview && notice.nudger != nil
+	if err := s.fileChangesRequestedReport(ctx, notice, run, pr, inject, headMoved); err != nil {
+		slog.Default().WarnContext(ctx, "review changes-requested report failed; will retry", "session", worker.ID, "run", run.ID, "err", err)
+		return false, nil
+	}
+	if !inject {
+		return claim()
 	}
 	// The observer caches comments on its own poll, which can trail this sweep
 	// by seconds, so list only the comments of this run's own GitHub review:
@@ -76,6 +85,9 @@ func (s *Service) noticeChangesRequested(ctx context.Context, notice *failureNot
 	if reviewcore.IsLocalTarget(run.PRURL) {
 		message = localChangesRequestedMessage(run)
 	}
+	if headMoved {
+		message = olderHeadLine(run, pr) + "\n" + message
+	}
 	sent, err := notice.nudger.Nudge(ctx, worker.ID, message)
 	if err != nil {
 		slog.Default().WarnContext(ctx, "review changes-requested nudge failed; will retry", "session", worker.ID, "run", run.ID, "err", err)
@@ -85,6 +97,50 @@ func (s *Service) noticeChangesRequested(ctx context.Context, notice *failureNot
 		return false, nil
 	}
 	return claim()
+}
+
+// olderHeadLine marks a changes_requested wake-up for a head the branch has
+// moved past, so the worker checks each finding against its current code.
+func olderHeadLine(run domain.ReviewRun, pr domain.PullRequest) string {
+	return fmt.Sprintf("This review covers an older head (%s); your branch is now at %s. Check each finding against your current code.", shortSHA(run.TargetSHA), shortSHA(pr.HeadSHA))
+}
+
+// changesRequestedReportIDPrefix starts the stable ID of the orchestrator's
+// review_changes_requested report for one run, so a retried sweep files it once.
+const changesRequestedReportIDPrefix = "rpt_review_changes_requested_"
+
+// fileChangesRequestedReport tells the orchestrator a pass asked for changes.
+// When the worker was sent the findings on its current head the report is an
+// FYI; when the head moved past the reviewed one, or the worker opted out of
+// injection, it wakes the orchestrator, since the verdict needs its attention.
+func (s *Service) fileChangesRequestedReport(ctx context.Context, notice *failureNotice, run domain.ReviewRun, pr domain.PullRequest, injected, headMoved bool) error {
+	if notice.reports == nil {
+		return nil
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "[auto] review_changes_requested: %s requested changes.", failureSubject(run, pr.Number))
+	if injected {
+		b.WriteString(" The worker is sent the findings.")
+	} else {
+		b.WriteString(" The worker opted out of review injection, so it is not sent the findings.")
+	}
+	if note := headMovedNote([]domain.PullRequest{pr}, run); headMoved && note != "" {
+		b.WriteString(" ")
+		b.WriteString(note)
+	}
+	if body := strings.TrimSpace(run.Body); body != "" {
+		b.WriteString("\nSummary: ")
+		b.WriteString(truncateNotice(domain.SanitizeControlChars(body), 600))
+	}
+	_, err := notice.reports.Create(ctx, reportsvc.CreateInput{
+		ID: changesRequestedReportIDPrefix + run.ID, SessionID: run.SessionID,
+		Message: truncateNotice(b.String(), domain.MaxReportTextCharacters), Synthesized: true,
+		Quiet: injected && !headMoved,
+	})
+	if errors.Is(err, domain.ErrDuplicateReport) {
+		return nil
+	}
+	return err
 }
 
 // changesRequestedMessage is the short wake-up for a worker whose PR got a

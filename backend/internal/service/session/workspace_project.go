@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -133,7 +133,7 @@ func (s *Service) resolveWorkspaceProjectFileTarget(ctx context.Context, rec dom
 	}
 	row, prefix, repoRel, ok := workspaceProjectFileTarget(rec.Metadata.WorkspacePath, rows, rel)
 	if !ok {
-		return workspaceFileTarget{}, apierr.NotFound("WORKSPACE_FILE_NOT_FOUND", "Workspace file not found")
+		return workspaceFileTarget{}, apperr.NotFound("WORKSPACE_FILE_NOT_FOUND", "Workspace file not found")
 	}
 	if !withCompare {
 		return workspaceFileTarget{root: row.WorktreePath, prefix: prefix, rel: repoRel}, nil

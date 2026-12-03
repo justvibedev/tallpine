@@ -4,19 +4,9 @@ import { isSubstantialAnswer, quietWorkerReply } from "./WorkerUpdates";
 import { spawnedSessionIds } from "./SpawnedAgents";
 import { isOrdinaryActivity } from "./activity-action";
 import { planUpdateSince, type PlanUpdate } from "../../lib/session-plan";
-import {
-	isCompaction,
-	isSteer,
-	type ConversationPlan,
-	type ConversationSnapshot,
-	type ConversationActivity,
-	type ConversationItem,
-	type ConversationMessage,
-	type ConversationTurn,
-	type ConversationTurnAutoRetry,
-	type ConversationUsageLimit,
-	type TurnDiff,
-} from "../../types/conversation";
+import { type ConversationPlan, type ConversationMessage, type ConversationTurn, type ConversationTurnAutoRetry, type ConversationUsageLimit, type TurnDiff } from "@tallpine/shared/chat/conversation";
+import { isCompaction, isSteer, type ConversationActivity, type ConversationItem } from "@tallpine/shared/chat/conversation-activity";
+import { type ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { itemKey } from "./timeline-echoes";
 import { timelineTurnOwner } from "./timeline-turn-owner";
 

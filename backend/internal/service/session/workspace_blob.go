@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // WorkspaceFileBlobSide selects which revision of a workspace file to read.
@@ -36,7 +36,7 @@ type WorkspaceFileBlob struct {
 // diff viewer is this route's only consumer.
 func (s *Service) GetWorkspaceFileBlob(ctx context.Context, id domain.SessionID, rawPath string, side WorkspaceFileBlobSide) (WorkspaceFileBlob, error) {
 	if side != WorkspaceBlobBefore && side != WorkspaceBlobAfter {
-		return WorkspaceFileBlob{}, apierr.Invalid("INVALID_WORKSPACE_BLOB_SIDE", "side must be before or after", nil)
+		return WorkspaceFileBlob{}, apperr.Invalid("INVALID_WORKSPACE_BLOB_SIDE", "side must be before or after", nil)
 	}
 	target, err := s.resolveWorkspaceFileTarget(ctx, id, rawPath)
 	if err != nil {
@@ -44,7 +44,7 @@ func (s *Service) GetWorkspaceFileBlob(ctx context.Context, id domain.SessionID,
 	}
 	mediaType := workspaceImageMediaType(target.rel)
 	if mediaType == "" {
-		return WorkspaceFileBlob{}, apierr.Invalid("UNSUPPORTED_WORKSPACE_BLOB", "workspace blobs are only served for image files", nil)
+		return WorkspaceFileBlob{}, apperr.Invalid("UNSUPPORTED_WORKSPACE_BLOB", "workspace blobs are only served for image files", nil)
 	}
 	blob := WorkspaceFileBlob{
 		Path:      joinWorkspaceRelative(target.prefix, target.rel),
@@ -54,7 +54,7 @@ func (s *Service) GetWorkspaceFileBlob(ctx context.Context, id domain.SessionID,
 	status := target.changes.statuses[target.rel]
 	if side == WorkspaceBlobAfter {
 		if status == WorkspaceFileDeleted {
-			return WorkspaceFileBlob{}, apierr.NotFound("WORKSPACE_BLOB_NOT_FOUND", "File does not exist in the session worktree")
+			return WorkspaceFileBlob{}, apperr.NotFound("WORKSPACE_BLOB_NOT_FOUND", "File does not exist in the session worktree")
 		}
 		data, err := readWorkspaceFileBytes(target.root, target.rel, maxWorkspaceImageBytes)
 		if err != nil {
@@ -64,7 +64,7 @@ func (s *Service) GetWorkspaceFileBlob(ctx context.Context, id domain.SessionID,
 		return blob, nil
 	}
 	if target.scratch || status == WorkspaceFileAdded {
-		return WorkspaceFileBlob{}, apierr.NotFound("WORKSPACE_BLOB_NOT_FOUND", "File does not exist in the compare base")
+		return WorkspaceFileBlob{}, apperr.NotFound("WORKSPACE_BLOB_NOT_FOUND", "File does not exist in the compare base")
 	}
 	basePath := target.rel
 	if status == WorkspaceFileRenamed {
@@ -77,7 +77,7 @@ func (s *Service) GetWorkspaceFileBlob(ctx context.Context, id domain.SessionID,
 	// nosniff, so a mismatched media type makes the browser refuse to render.
 	baseMediaType := workspaceImageMediaType(basePath)
 	if baseMediaType == "" {
-		return WorkspaceFileBlob{}, apierr.Invalid("UNSUPPORTED_WORKSPACE_BLOB", "workspace blobs are only served for image files", nil)
+		return WorkspaceFileBlob{}, apperr.Invalid("UNSUPPORTED_WORKSPACE_BLOB", "workspace blobs are only served for image files", nil)
 	}
 	blob.MediaType = baseMediaType
 	data, err := gitWorkspaceBlob(ctx, target.root, target.compare.gitBase(), basePath, maxWorkspaceImageBytes)
@@ -127,11 +127,11 @@ func readWorkspaceFileBytes(root, rel string, limit int64) ([]byte, error) {
 	}
 	defer func() { _ = handle.Close() }()
 	if info.Size() > limit {
-		return nil, apierr.Invalid("WORKSPACE_BLOB_TOO_LARGE", "File is too large to preview", map[string]any{"limitBytes": limit})
+		return nil, apperr.Invalid("WORKSPACE_BLOB_TOO_LARGE", "File is too large to preview", map[string]any{"limitBytes": limit})
 	}
 	data, err := io.ReadAll(handle)
 	if err != nil {
-		return nil, apierr.NotFound("WORKSPACE_FILE_NOT_FOUND", "Workspace file not found")
+		return nil, apperr.NotFound("WORKSPACE_FILE_NOT_FOUND", "Workspace file not found")
 	}
 	return data, nil
 }
@@ -143,18 +143,18 @@ func gitWorkspaceBlob(ctx context.Context, root, rev, rel string, limit int64) (
 	spec := rev + ":" + rel
 	sizeOut, err := gitWorkspaceOutput(ctx, root, "cat-file", "-s", spec)
 	if err != nil {
-		return nil, apierr.NotFound("WORKSPACE_BLOB_NOT_FOUND", "File does not exist in the compare base")
+		return nil, apperr.NotFound("WORKSPACE_BLOB_NOT_FOUND", "File does not exist in the compare base")
 	}
 	size, err := strconv.ParseInt(strings.TrimSpace(sizeOut), 10, 64)
 	if err != nil {
-		return nil, apierr.NotFound("WORKSPACE_BLOB_NOT_FOUND", "File does not exist in the compare base")
+		return nil, apperr.NotFound("WORKSPACE_BLOB_NOT_FOUND", "File does not exist in the compare base")
 	}
 	if size > limit {
-		return nil, apierr.Invalid("WORKSPACE_BLOB_TOO_LARGE", "File is too large to preview", map[string]any{"limitBytes": limit})
+		return nil, apperr.Invalid("WORKSPACE_BLOB_TOO_LARGE", "File is too large to preview", map[string]any{"limitBytes": limit})
 	}
 	out, err := gitWorkspaceOutput(ctx, root, "cat-file", "blob", spec)
 	if err != nil {
-		return nil, apierr.NotFound("WORKSPACE_BLOB_NOT_FOUND", "File does not exist in the compare base")
+		return nil, apperr.NotFound("WORKSPACE_BLOB_NOT_FOUND", "File does not exist in the compare base")
 	}
 	return []byte(out), nil
 }

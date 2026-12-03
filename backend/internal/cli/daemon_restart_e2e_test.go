@@ -315,7 +315,8 @@ func runDaemonRestartScenario(t *testing.T, manualResume bool, stall ...bool) {
 	tallpine(nil, "send", "--session", w1, "--message", "HOLD-fail provoke")
 	waitFor("w1's failing turn to start", func() bool { return count("HOLD-fail provoke") == 1 })
 	out := tallpine(nil, "send", "--session", w1, "--message", "QUEUED-behind-fail")
-	if !strings.Contains(out, "queued for next turn") {
+	// The turn is running, so the receipt is the loud one (B867).
+	if !strings.Contains(out, "QUEUED, NOT delivered") {
 		t.Fatalf("(5) send during the parked turn was not queued behind it:\n%s", out)
 	}
 	release("fail", "fail")

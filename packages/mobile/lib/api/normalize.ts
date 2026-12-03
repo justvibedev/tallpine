@@ -3,13 +3,6 @@ import { CI_STATES, MERGEABILITY_STATES, PULL_REQUEST_STATES, REVIEW_DECISIONS }
 import type { components } from "@tallpine/shared/api/schema";
 import type { DashboardPR, DashboardSession, OrchestratorLink, ProjectInfo } from "./sessions";
 
-export const KANBAN_COLUMNS = ["building", "validating", "needs_review", "ready", "archive"] as const;
-export type KanbanColumn = (typeof KANBAN_COLUMNS)[number];
-
-export function isKanbanColumn(value: string | null | undefined): value is KanbanColumn {
-	return !!value && (KANBAN_COLUMNS as readonly string[]).includes(value);
-}
-
 // ---- Wire types (this repo's Go daemon, /api/v1/*) --------------------------
 //
 // The app UI speaks Tallpine's OG "DashboardSession" shape; this daemon speaks a
@@ -18,11 +11,17 @@ export function isKanbanColumn(value: string | null | undefined): value is Kanba
 
 type Schema = components["schemas"];
 
+/** The board lane the daemon places a session in. */
+export type KanbanColumn = Schema["SessionView"]["kanbanColumn"];
+
 /** The daemon's PR facts on a session. Fields are optional because an older daemon omits some. */
 export type WirePR = Partial<Omit<Schema["SessionPRFacts"], "url" | "number">> & Pick<Schema["SessionPRFacts"], "url" | "number">;
 
-/** The daemon's session read model, as the phone tolerates it (every field but `id` may be absent). */
-export type WireSession = Partial<Omit<Schema["SessionView"], "id" | "prs">> & { id: string; prs?: WirePR[] };
+/**
+ * The daemon's session read model, as the phone tolerates it. Every field but
+ * `id` and the daemon-owned `kanbanColumn` may be absent.
+ */
+export type WireSession = Partial<Omit<Schema["SessionView"], "id" | "prs" | "kanbanColumn">> & Pick<Schema["SessionView"], "kanbanColumn"> & { id: string; prs?: WirePR[] };
 
 export type WireProject = Pick<Schema["Project"], "id" | "name"> & Partial<Pick<Schema["Project"], "kind">> & { sessionPrefix?: string };
 
@@ -86,7 +85,7 @@ export function mapSession(s: WireSession): DashboardSession {
 		projectId: s.projectId ?? "",
 		terminalHandleId: s.terminalHandleId,
 		status: s.status ?? null,
-		kanbanColumn: isKanbanColumn(s.kanbanColumn) ? s.kanbanColumn : null,
+		kanbanColumn: s.kanbanColumn,
 		...(s.needsInputAudience === "orchestrator" || s.needsInputAudience === "human" ? { needsInputAudience: s.needsInputAudience } : {}),
 		displayStatus: s.displayStatus?.trim() || null,
 		activity: activityString(s.activity),

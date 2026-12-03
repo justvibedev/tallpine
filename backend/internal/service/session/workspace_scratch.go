@@ -8,9 +8,9 @@ import (
 	"sort"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/hookutil"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/pathx"
 )
 
@@ -235,15 +235,15 @@ func scratchWorkspaceFile(root string, id domain.SessionID, rel string) (Workspa
 func resolvedWorkspaceRoot(root string) (string, error) {
 	rootAbs, err := filepath.Abs(root)
 	if err != nil {
-		return "", apierr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
+		return "", apperr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
 	}
 	rootResolved, err := resolvedFilesystemPath(rootAbs)
 	if err != nil {
-		return "", apierr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
+		return "", apperr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
 	}
 	info, err := os.Stat(rootResolved)
 	if err != nil || !info.IsDir() {
-		return "", apierr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
+		return "", apperr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
 	}
 	return rootResolved, nil
 }

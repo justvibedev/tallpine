@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { ConversationPlan } from "../types/conversation";
+import type { ConversationPlan } from "@tallpine/shared/chat/conversation";
 import { PlanView } from "./PlanView";
 
 const plan: ConversationPlan = {

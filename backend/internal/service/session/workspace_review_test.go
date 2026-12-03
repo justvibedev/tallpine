@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 func TestWorkspaceManifestMatchesReviewSnapshotWithoutUnchangedInventory(t *testing.T) {
@@ -291,7 +291,7 @@ func TestCommitReviewRejectsCommitOutsideComparison(t *testing.T) {
 	_, err := svc.GetWorkspaceDiffs(context.Background(), "tp-1", WorkspaceDiffInput{
 		Scope: WorkspaceDiffCommitted, CommitSHA: strings.Repeat("a", 40), Paths: []string{"README.md"}, ContextLines: 3,
 	})
-	var apiError *apierr.Error
+	var apiError *apperr.Error
 	if !errors.As(err, &apiError) || apiError.Code != "WORKSPACE_COMMIT_NOT_FOUND" {
 		t.Fatalf("error = %#v, want WORKSPACE_COMMIT_NOT_FOUND", err)
 	}
@@ -305,7 +305,7 @@ func TestGetWorkspaceDiffsRejectsStaleWorkspaceVersion(t *testing.T) {
 	_, err := svc.GetWorkspaceDiffs(context.Background(), "tp-1", WorkspaceDiffInput{
 		Scope: WorkspaceDiffCombined, Paths: []string{"README.md"}, ContextLines: 3, WorkspaceVersion: "stale",
 	})
-	var apiError *apierr.Error
+	var apiError *apperr.Error
 	if !strings.Contains(err.Error(), "Workspace changed") || !errors.As(err, &apiError) || apiError.Code != "WORKSPACE_SNAPSHOT_STALE" {
 		t.Fatalf("error = %#v, want WORKSPACE_SNAPSHOT_STALE", err)
 	}
@@ -318,7 +318,7 @@ func TestWorkspaceFileRevisionRejectsStaleWorkspaceVersion(t *testing.T) {
 	svc := workspaceReviewService(t, repo)
 
 	_, err := svc.GetWorkspaceFileRevision(context.Background(), "tp-1", "README.md", WorkspaceDiffCombined, WorkspaceBlobAfter, "stale", "")
-	var apiError *apierr.Error
+	var apiError *apperr.Error
 	if !errors.As(err, &apiError) || apiError.Code != "WORKSPACE_SNAPSHOT_STALE" {
 		t.Fatalf("error = %#v, want WORKSPACE_SNAPSHOT_STALE", err)
 	}

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/managedcfg"
 	"tallpine.eu/tallpine/backend/internal/service/project"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite/sqlitetest"
@@ -45,7 +45,7 @@ func TestManagedProjectSettingsApplyToEveryProjectAndRefuseChanges(t *testing.T)
 	changed := rec.Config
 	changed.Models.CodexDefault = "other"
 	_, err = svc.SetConfig(ctx, "one", project.SetConfigInput{Config: changed})
-	var api *apierr.Error
+	var api *apperr.Error
 	if !errors.As(err, &api) || api.Code != managedcfg.CodeLocked {
 		t.Fatalf("SetConfig(models changed) err = %v, want SETTING_LOCKED", err)
 	}

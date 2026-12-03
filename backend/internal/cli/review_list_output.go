@@ -47,6 +47,13 @@ func writeReviewList(cmd *cobra.Command, session string, res apitypes.ListReview
 				return err
 			}
 		}
+		// A verdict for a head the branch has moved past is still the last
+		// word until the new head is reviewed (B899), so it is never hidden.
+		if run := review.PreviousRun; run != nil && !headHasVerdict(review) {
+			if _, err := fmt.Fprintf(out, "%s: last verdict %s by %s was for older head %s, head is now %s (run %s)\n", reviewTargetLabel(review), run.Verdict, reviewerLabel(*run), shortReviewSHA(run.TargetSHA), shortReviewSHA(review.TargetSHA), run.ID); err != nil {
+				return err
+			}
+		}
 	}
 	if !hasRuns {
 		return nil
@@ -137,6 +144,12 @@ func reviewHeadVerdict(review domain.PRReviewState) string {
 		return string(runs[0].Status)
 	}
 	return "-"
+}
+
+// headHasVerdict reports whether any pass on the current head has a verdict.
+func headHasVerdict(review domain.PRReviewState) bool {
+	v := reviewHeadVerdict(review)
+	return v == "approved" || v == "changes_requested"
 }
 
 func reviewerLabel(run domain.ReviewRun) string {

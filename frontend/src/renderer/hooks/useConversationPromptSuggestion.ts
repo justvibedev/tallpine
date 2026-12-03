@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { clientForSessionHost } from "../lib/host-clients";
-import type { ConversationMessage, ConversationSnapshot } from "../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 
 const inactiveQueryKey = ["conversation-prompt-suggestion", "inactive"] as const;
 const busyError = new Error("Prompt suggestion capacity is busy");

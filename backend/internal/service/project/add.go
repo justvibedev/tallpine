@@ -15,8 +15,8 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // Add registers a local git repository as a project.
@@ -50,7 +50,7 @@ func (m *Service) Add(ctx context.Context, in AddInput) (Project, error) {
 	if in.Name != nil {
 		name = strings.TrimSpace(*in.Name)
 		if utf8.RuneCountInString(name) > maxDisplayNameLen {
-			return Project{}, apierr.Invalid("DISPLAY_NAME_TOO_LONG", fmt.Sprintf("Display name must be %d characters or fewer", maxDisplayNameLen), nil)
+			return Project{}, apperr.Invalid("DISPLAY_NAME_TOO_LONG", fmt.Sprintf("Display name must be %d characters or fewer", maxDisplayNameLen), nil)
 		}
 	}
 	if name == "" {
@@ -88,7 +88,7 @@ func (m *Service) Add(ctx context.Context, in AddInput) (Project, error) {
 		}
 	}
 	if registered {
-		return Project{}, apierr.Conflict("PATH_ALREADY_REGISTERED", "A project at this path is already registered", map[string]any{
+		return Project{}, apperr.Conflict("PATH_ALREADY_REGISTERED", "A project at this path is already registered", map[string]any{
 			"existingProjectId":  existing.ID,
 			"suggestedProjectId": string(m.suggestID(ctx, id)),
 		})
@@ -97,10 +97,10 @@ func (m *Service) Add(ctx context.Context, in AddInput) (Project, error) {
 	if in.ClonePreparationID != "" {
 		markerID, exists, markerErr := readClonePreparationID(path)
 		if markerErr != nil {
-			return Project{}, apierr.Invalid("CLONE_PREPARATION_FAILED", "The prepared clone could not be inspected.", map[string]any{"path": path})
+			return Project{}, apperr.Invalid("CLONE_PREPARATION_FAILED", "The prepared clone could not be inspected.", map[string]any{"path": path})
 		}
 		if !exists || !sameClonePreparationID(markerID, in.ClonePreparationID) {
-			return Project{}, apierr.Conflict("CLONE_PREPARATION_MISMATCH", "This checkout belongs to a different clone preparation.", map[string]any{"path": path})
+			return Project{}, apperr.Conflict("CLONE_PREPARATION_MISMATCH", "This checkout belongs to a different clone preparation.", map[string]any{"path": path})
 		}
 	}
 
@@ -108,7 +108,7 @@ func (m *Service) Add(ctx context.Context, in AddInput) (Project, error) {
 		return Project{}, projectStoreError(err, "PROJECT_LOAD_FAILED", "Failed to load project")
 	} else if ok && existing.ArchivedAt.IsZero() && existing.Path != path {
 		if in.ProjectID != nil {
-			return Project{}, apierr.Conflict("ID_ALREADY_REGISTERED", "A project with this id is already registered for a different path", map[string]any{
+			return Project{}, apperr.Conflict("ID_ALREADY_REGISTERED", "A project with this id is already registered for a different path", map[string]any{
 				"existingProjectId":  existing.ID,
 				"suggestedProjectId": string(m.suggestID(ctx, id)),
 			})
@@ -122,10 +122,10 @@ func (m *Service) Add(ctx context.Context, in AddInput) (Project, error) {
 	var projectConfig domain.ProjectConfig
 	if in.Config != nil {
 		if err := in.Config.Validate(); err != nil {
-			return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+			return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 		}
 		if err := in.Config.ValidateAgentRulesCap(""); err != nil {
-			return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+			return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 		}
 		projectConfig = *in.Config
 	}
@@ -148,7 +148,7 @@ func (m *Service) Add(ctx context.Context, in AddInput) (Project, error) {
 		row.Kind = domain.ProjectKindWorkspace
 		row.RepoOriginURL = resolveGitOriginURL(path)
 		if err := row.Config.ValidateCanonicalRepository(row.RepoOriginURL); err != nil {
-			return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+			return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 		}
 		if err := m.store.UpsertWorkspaceProject(ctx, row, repos); err != nil {
 			return Project{}, projectStoreError(err, "PROJECT_ADD_FAILED", "Failed to register workspace project")
@@ -192,14 +192,14 @@ func (m *Service) Add(ctx context.Context, in AddInput) (Project, error) {
 		return Project{}, notAGitRepoError(path, repoErr)
 	}
 	if !hasCommit {
-		return Project{}, apierr.Invalid("PROJECT_UNBORN", "Tallpine needs a Git repository with an initial commit before it can create agent workspaces.", map[string]any{
+		return Project{}, apperr.Invalid("PROJECT_UNBORN", "Tallpine needs a Git repository with an initial commit before it can create agent workspaces.", map[string]any{
 			"path":         path,
 			"suggestedFix": "Run `git commit --allow-empty -m \"initial commit\"` in this folder, then try again.",
 		})
 	}
 	row.RepoOriginURL = originURL
 	if err := row.Config.ValidateCanonicalRepository(row.RepoOriginURL); err != nil {
-		return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+		return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 	}
 	if err := m.store.UpsertProject(ctx, row); err != nil {
 		return Project{}, projectStoreError(err, "PROJECT_ADD_FAILED", "Failed to register project")
@@ -267,7 +267,7 @@ func validateProjectID(id domain.ProjectID) error {
 	// (e.g. "a..b") passes it yet yields a branch like "tp/a..b-1" that git's
 	// check-ref-format rejects — surfacing as an opaque 500 at spawn time.
 	if raw == "" || raw == "." || strings.Contains(raw, "..") || strings.ContainsAny(raw, `/\`) || !projectIDPattern.MatchString(raw) {
-		return apierr.Invalid("INVALID_PROJECT_ID", "Project id failed storage-path validation", nil)
+		return apperr.Invalid("INVALID_PROJECT_ID", "Project id failed storage-path validation", nil)
 	}
 	return nil
 }

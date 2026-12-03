@@ -45,6 +45,7 @@ import { TrayRuntime } from "./TrayRuntime";
 function worker(overrides: Partial<WorkspaceSession> & { id: string }): WorkspaceSession {
 	return {
 		workspaceId: "proj-1",
+		kanbanColumn: "building",
 		workspaceName: "note-tauri",
 		title: overrides.id,
 		provider: "codex",

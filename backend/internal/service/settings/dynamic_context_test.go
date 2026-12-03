@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/managedcfg"
 )
 
@@ -65,7 +65,7 @@ func TestManagedDynamicOrchestratorContextRefusesChanges(t *testing.T) {
 		return map[string]json.RawMessage{"app.dynamicOrchestratorContext": json.RawMessage("true")}
 	}))
 	_, err := svc.SetDynamicOrchestratorContext(context.Background(), false)
-	var api *apierr.Error
+	var api *apperr.Error
 	if !errors.As(err, &api) || api.Code != managedcfg.CodeLocked || !store.on {
 		t.Fatalf("err=%v on=%v, want a locked refusal and the stored value kept", err, store.on)
 	}

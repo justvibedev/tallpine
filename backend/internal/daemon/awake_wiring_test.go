@@ -51,7 +51,7 @@ func TestAwakeStartupFailureDisablesOnlyOptionalService(t *testing.T) {
 			if !strings.Contains(logs.String(), "its API will report unimplemented") || !strings.Contains(logs.String(), "error=") {
 				t.Fatal("startup failure not logged")
 			}
-			router := httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(&logs, nil)), nil, httpd.APIDeps{Awake: svc}, httpd.ControlDeps{})
+			router := httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(&logs, nil)), nil, httpd.APIDeps{SettingsDeps: httpd.SettingsDeps{Awake: svc}}, httpd.ControlDeps{})
 			for _, probe := range []struct {
 				path   string
 				status int

@@ -3,7 +3,17 @@ import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { cancelSessionReview, getSessionPR, getSessionReviews, killSessionReviewer, mergeSessionPR, restoreSessionReviewer, sendMessage, triggerSessionReview, type ReviewRun, type SessionPRSummary, type SessionReviews } from "../../lib/api";
+import { getSessionPR, mergeSessionPR, type ReviewRun, type SessionPRSummary } from "../../lib/api";
+import { apiClient } from "../../lib/api/http";
+import {
+	cancelSessionReview,
+	getSessionReviews,
+	killSessionReviewer,
+	restoreSessionReviewer,
+	sendReviewFeedback,
+	triggerSessionReview,
+	type ReviewsResponse,
+} from "@tallpine/shared/client/reviews";
 import { ChatMarkdown } from "../../lib/chat/ChatMarkdown";
 import { haptics } from "../../lib/haptics";
 import { hostRouteMatches } from "../../lib/hostRoute";
@@ -12,7 +22,7 @@ import type { ItemAction } from "../../lib/item-actions-menu.types";
 import { openGitHub } from "../../lib/openGitHub";
 import { useOpenPage } from "../../lib/pageNavigation";
 import { mergeReadiness, type MergeTone } from "../../lib/prMerge";
-import { formatReviewSummaryMessage, reviewRunsForPullRequest, reviewRunUrl } from "../../lib/reviewFeedback";
+import { reviewRunFeedbackRef, reviewRunsForPullRequest, reviewRunUrl } from "../../lib/reviewFeedback";
 import { latestAutoReviewFailure, pullRequestSummaryForURL, reviewBatchAction, reviewerControls, reviewerDestination, reviewForPullRequest, reviewPrimaryActionLabel, reviewRunMeta, reviewRunSendable, reviewStatusLabel, reviewVerdictLabel, shortCommit } from "../../lib/reviewView";
 import { HostScope, useApp } from "../../lib/store";
 import { statusVisual, type Theme } from "../../lib/theme";
@@ -41,7 +51,7 @@ function ReviewDetailContent() {
 	const { config, sessions, currentHostId } = useApp();
 	const hostMatches = hostRouteMatches(routeHostId, currentHostId);
 	const autoReviewEnabled = sessions.find((session) => session.id === sessionId)?.autoReviewEnabled === true;
-	const [data, setData] = useState<SessionReviews>();
+	const [data, setData] = useState<ReviewsResponse>();
 	const [prs, setPRs] = useState<SessionPRSummary[]>([]);
 	const [sentRuns, setSentRuns] = useState<ReadonlySet<string>>(new Set());
 	// The daemon learns a merge from its next GitHub observation, seconds after
@@ -59,7 +69,7 @@ function ReviewDetailContent() {
 		const request = ++latestLoad.current;
 		if (!quiet) setError("");
 		try {
-			const [next, nextPRs] = await Promise.all([getSessionReviews(config, sessionId), getSessionPR(config, sessionId).catch(() => undefined)]);
+			const [next, nextPRs] = await Promise.all([getSessionReviews(apiClient(config), sessionId), getSessionPR(config, sessionId).catch(() => undefined)]);
 			if (request === latestLoad.current) {
 				setData(next);
 				if (nextPRs) setPRs(nextPRs);
@@ -128,7 +138,7 @@ function ReviewDetailContent() {
 		setMutation("restore");
 		setError("");
 		try {
-			await restoreSessionReviewer(config, sessionId);
+			await restoreSessionReviewer(apiClient(config), sessionId);
 			await load();
 		} catch (value) {
 			setError(value instanceof Error ? value.message : "Could not restore the reviewer.");
@@ -142,7 +152,7 @@ function ReviewDetailContent() {
 			{ text: "Keep reviewer", style: "cancel" },
 			{ text: "Stop reviewer", style: "destructive", onPress: () => void (async () => {
 				setMutation("kill"); setError("");
-				try { setData(await killSessionReviewer(config, sessionId)); haptics.success(); }
+				try { await killSessionReviewer(apiClient(config), sessionId); await load(); haptics.success(); }
 				catch (value) { setError(value instanceof Error ? value.message : "Could not stop the reviewer session."); }
 				finally { setMutation(undefined); }
 			})() },
@@ -155,10 +165,10 @@ function ReviewDetailContent() {
 		setError("");
 		setReviewNotice("");
 		try {
-			if (primaryAction === "cancel") await cancelSessionReview(config, sessionId);
+			if (primaryAction === "cancel") await cancelSessionReview(apiClient(config), sessionId);
 			else {
-				const result = await triggerSessionReview(config, sessionId);
-				if (!result.created) setReviewNotice("This commit has already been reviewed. Push a new commit to run another review.");
+				const result = await triggerSessionReview(apiClient(config), sessionId);
+				if (result.data?.created === false) setReviewNotice("This commit has already been reviewed. Push a new commit to run another review.");
 			}
 			await load();
 		} catch (value) {
@@ -172,7 +182,7 @@ function ReviewDetailContent() {
 		setMutation(`send:${run.id}`);
 		setError("");
 		try {
-			await sendMessage(config, sessionId, formatReviewSummaryMessage(run));
+			await sendReviewFeedback(apiClient(config), sessionId, reviewRunFeedbackRef(run));
 			setSentRuns((current) => new Set(current).add(run.id));
 			haptics.success();
 		} catch (value) {

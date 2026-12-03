@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite/store"
 )
 
@@ -50,7 +50,7 @@ func Verify(ctx context.Context, src Source, c Check) (string, error) {
 	code := func(s string) string { return c.CodePrefix + "_OWNER_MESSAGE_" + s }
 	id := strings.TrimSpace(c.ID)
 	if id == "" {
-		return "", apierr.Forbidden(code("REQUIRED"), "An orchestrator needs --owner-message: the owner's chat message that "+c.Verb+"; never "+strings.TrimSuffix(c.Verb, "s")+" on your own")
+		return "", apperr.Forbidden(code("REQUIRED"), "An orchestrator needs --owner-message: the owner's chat message that "+c.Verb+"; never "+strings.TrimSuffix(c.Verb, "s")+" on your own")
 	}
 	if id == "last" {
 		mid, at, ok, err := src.LatestHumanProjectMessage(ctx, c.ProjectID)
@@ -58,7 +58,7 @@ func Verify(ctx context.Context, src Source, c Check) (string, error) {
 			return "", err
 		}
 		if !ok || !at.After(c.Since) {
-			return "", apierr.Forbidden(code("STALE"), "The owner has not written since "+c.Changed+": ask them first"+c.hint())
+			return "", apperr.Forbidden(code("STALE"), "The owner has not written since "+c.Changed+": ask them first"+c.hint())
 		}
 		return mid, nil
 	}
@@ -68,11 +68,11 @@ func Verify(ctx context.Context, src Source, c Check) (string, error) {
 	}
 	switch {
 	case !ok:
-		return "", apierr.Forbidden(code("INVALID"), "That message does not exist")
+		return "", apperr.Forbidden(code("INVALID"), "That message does not exist")
 	case !m.Human || m.ProjectID != c.ProjectID:
-		return "", apierr.Forbidden(code("INVALID"), "That message is not the owner's message in this project")
+		return "", apperr.Forbidden(code("INVALID"), "That message is not the owner's message in this project")
 	case !m.At.After(c.Since):
-		return "", apierr.Forbidden(code("STALE"), "That message is older than "+c.Older+": ask the owner again"+c.hint())
+		return "", apperr.Forbidden(code("STALE"), "That message is older than "+c.Older+": ask the owner again"+c.hint())
 	}
 	return id, nil
 }

@@ -3,15 +3,16 @@ import { ChevronLeft, Folder, Link2, LoaderCircle, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiErrorMessage } from "../lib/api-client";
 import { tallpineBridge } from "../lib/bridge";
-import { isMacPlatform, isWindowsPlatform } from "../lib/platform";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { RemoteImg } from "./RemoteImg";
 import { Spinner } from "./ui/spinner";
+import { LAST_CLONE_DESTINATION_KEY } from "../lib/storage-keys";
+import { isProviderSubpage, repositoryAvatarFromGitUrl, sameProjectPath } from "./create-project/repository-remote";
 
 export type CloneRepositoryDetails = {
 	remoteUrl: string;
@@ -28,8 +29,6 @@ type DestinationCheck =
 	| { kind: "checking"; key: string }
 	| { kind: "ready"; key: string; destination: CloneDestination }
 	| { kind: "error"; key: string; message: string };
-
-export const LAST_CLONE_DESTINATION_KEY = "ao.clone.lastDestinationParent";
 
 export default function CloneRepositoryDialog({
 	cloning = false,
@@ -508,82 +507,8 @@ export function repositoryNameFromGitUrl(raw: string): string | null {
 	return name;
 }
 
-export function repositoryAvatarFromGitUrl(raw: string): { owner: string; url: string } | null {
-	const remote = repositoryRemoteParts(raw);
-	if (!remote) return null;
-	const encodedOwner = encodeURIComponent(remote.owner);
-	switch (remote.host) {
-		case "github.com":
-			return { owner: remote.owner, url: `https://github.com/${encodedOwner}.png?size=64` };
-		case "gitlab.com":
-			return { owner: remote.owner, url: `https://gitlab.com/-/avatar?username=${encodedOwner}` };
-		case "bitbucket.org":
-			return { owner: remote.owner, url: `https://bitbucket.org/account/${encodedOwner}/avatar/64/` };
-		default:
-			// Azure DevOps and self-hosted providers do not share one public avatar
-			// endpoint. Unavatar knows the common provider URL shapes and the
-			// initials fallback keeps this non-blocking when it cannot resolve one.
-			return { owner: remote.owner, url: `https://unavatar.io/${encodeURIComponent(remote.host)}/${encodedOwner}` };
-	}
-}
-
-type RepositoryRemoteParts = {
-	host: string;
-	owner: string;
-};
-
-function repositoryRemoteParts(raw: string): RepositoryRemoteParts | null {
-	const value = raw.trim();
-	if (!value || /\s/.test(value) || value.startsWith("-")) return null;
-
-	let host = "";
-	let remotePath = "";
-	const scpMatch = value.match(/^[^/@:\s]+@([^/:\s]+):(.+)$/);
-	if (scpMatch?.[1] && scpMatch[2]) {
-		host = scpMatch[1].toLowerCase();
-		remotePath = scpMatch[2];
-	} else {
-		try {
-			const parsed = new URL(value);
-			if (!["git:", "http:", "https:", "ssh:"].includes(parsed.protocol)) return null;
-			if (parsed.username || parsed.password || parsed.search) return null;
-			host = parsed.hostname.toLowerCase();
-			remotePath = decodeURIComponent(parsed.pathname);
-		} catch {
-			return null;
-		}
-	}
-
-	const segments = remotePath.replace(/[\\/]+$/, "").split(/[\\/]/).filter(Boolean);
-	if (segments.length < 2) return null;
-	if (isProviderSubpage(host, segments)) return null;
-	const repository = segments[segments.length - 1]?.replace(/\.git$/, "");
-	const owner = segments[0];
-	if (!repository || !owner || repository === "." || repository === ".." || /[\\/<>:"|?*]/.test(repository)) return null;
-	return { host, owner };
-}
-
-function isProviderSubpage(host: string, segments: string[]): boolean {
-	const subpage = segments[2] ?? "";
-	return (host === "github.com" && ["actions", "blob", "commit", "commits", "compare", "issues", "pull", "releases", "settings", "tree", "wiki"].includes(subpage)) ||
-		(host === "bitbucket.org" && subpage === "pull-requests") ||
-		(host === "gitlab.com" && segments.includes("merge_requests"));
-}
-
 export function joinCloneDestination(parent: string, repositoryName: string): string {
 	const separator = parent.includes("\\") && !parent.includes("/") ? "\\" : "/";
 	return `${parent.replace(/[\\/]+$/, "")}${separator}${repositoryName}`;
 }
 
-export function sameProjectPath(
-	left: string,
-	right: string,
-	caseInsensitive = isMacPlatform() || isWindowsPlatform(),
-): boolean {
-	const normalize = (path: string) => path.replace(/[\\/]+$/, "").replaceAll("\\", "/");
-	const normalizedLeft = normalize(left);
-	const normalizedRight = normalize(right);
-	return caseInsensitive
-		? normalizedLeft.toLowerCase() === normalizedRight.toLowerCase()
-		: normalizedLeft === normalizedRight;
-}

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"sync"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/browserruntime"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 var actions = map[string]struct{}{
@@ -94,7 +94,7 @@ func (s *Service) Execute(
 		return browserruntime.Result{}, action, err
 	}
 	if _, ok := actions[action]; !ok {
-		return browserruntime.Result{}, action, apierr.Invalid(
+		return browserruntime.Result{}, action, apperr.Invalid(
 			"BROWSER_ACTION_UNSUPPORTED",
 			"Unsupported browser action",
 			nil,
@@ -147,14 +147,14 @@ func (s *Service) authorize(ctx context.Context, sessionID domain.SessionID, cap
 		return domain.Session{}, err
 	}
 	if session.IsTerminated {
-		return domain.Session{}, apierr.Conflict("SESSION_TERMINATED", "Session is terminated", nil)
+		return domain.Session{}, apperr.Conflict("SESSION_TERMINATED", "Session is terminated", nil)
 	}
 	if s.authority == nil || !s.authority.Valid(
 		sessionID,
 		strings.TrimSpace(capability),
 		session.Metadata.BrowserCapabilityVerifier,
 	) {
-		return domain.Session{}, apierr.Forbidden("BROWSER_CAPABILITY_INVALID", "Browser capability is invalid")
+		return domain.Session{}, apperr.Forbidden("BROWSER_CAPABILITY_INVALID", "Browser capability is invalid")
 	}
 	return session, nil
 }

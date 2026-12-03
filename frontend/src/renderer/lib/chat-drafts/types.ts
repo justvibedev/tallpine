@@ -1,5 +1,5 @@
 /** Chat draft types and schema versions. */
-import type { ConversationContentSummary } from "../../types/conversation";
+import type { ConversationContentSummary } from "@tallpine/shared/chat/conversation";
 
 export const CHAT_DRAFT_SCHEMA_VERSION = 2 as const;
 export const CHAT_DRAFT_SCOPE_SCHEMA_VERSION = 1 as const;

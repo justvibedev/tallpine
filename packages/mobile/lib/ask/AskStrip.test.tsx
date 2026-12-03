@@ -21,17 +21,20 @@ vi.mock("../tokens", () => ({ space: {}, radius: {}, type: new Proxy({}, { get: 
 vi.mock("../plan/planPolling", () => ({ startPlanPolling: (fn: () => void) => { fn(); return () => {}; } }));
 const listProjectAsks = vi.fn();
 const answerAsk = vi.fn();
-vi.mock("./askApi", () => ({
+vi.mock("@tallpine/shared/client/asks", () => ({
 	listProjectAsks: (...a: unknown[]) => listProjectAsks(...a),
 	answerAsk: (...a: unknown[]) => answerAsk(...a),
 }));
 
+// The client a call went through, tagged with the pairing it was built for.
+vi.mock("../api/http", () => ({ apiClient: (cfg: unknown) => ({ cfg }) }));
+
 import { AskStrip } from "./AskStrip";
-import type { OwnerAsk } from "./askModel";
+import type { OwnerAsk } from "@tallpine/shared/client/asks";
 
 const cfg = {} as never;
 const ask = (o: Partial<OwnerAsk> & { ref: string }): OwnerAsk => ({
-	id: o.ref, text: `Question ${o.ref}`, options: [{ id: "a", label: "Yes" }, { id: "b", label: "No" }], recommended: "a", state: "open", ...o,
+	id: o.ref, anchored: false, projectId: "p1", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", text: `Question ${o.ref}`, options: [{ id: "a", label: "Yes" }, { id: "b", label: "No" }], recommended: "a", state: "open", ...o,
 });
 
 async function mount(lane?: string) {
@@ -69,7 +72,7 @@ describe("AskStrip", () => {
 		const r = await mount();
 		listProjectAsks.mockClear();
 		await press(byLabel(r, "No"));
-		expect(answerAsk).toHaveBeenCalledWith(cfg, "p1", "Q1", { option: "b" });
+		expect(answerAsk).toHaveBeenCalledWith({ cfg }, "p1", "Q1", { option: "b" });
 		expect(listProjectAsks).toHaveBeenCalledTimes(1);
 	});
 
@@ -82,7 +85,7 @@ describe("AskStrip", () => {
 		listProjectAsks.mockClear();
 		const send = r.root.findAll((n) => n.props.title === "Send")[0];
 		await act(async () => { await send.props.onPress(); });
-		expect(answerAsk).toHaveBeenCalledWith(cfg, "p1", "Q1", { other: "something else" });
+		expect(answerAsk).toHaveBeenCalledWith({ cfg }, "p1", "Q1", { other: "something else" });
 		expect(listProjectAsks).toHaveBeenCalledTimes(1);
 	});
 

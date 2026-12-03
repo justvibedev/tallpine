@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({
 	acceptPlanDefaults: vi.fn(),
 	approvePlan: vi.fn(),
 }));
-vi.mock("../../lib/plan-api", async (importActual) => ({ ...(await importActual<typeof import("../../lib/plan-api")>()), ...api }));
+vi.mock("@tallpine/shared/client/plans", async (importActual) => ({ ...(await importActual<typeof import("@tallpine/shared/client/plans")>()), ...api }));
 
 beforeEach(() => {
 	for (const fn of Object.values(api)) fn.mockReset().mockResolvedValue(planFixture());
@@ -31,7 +31,7 @@ describe("BacklogPlanSection", () => {
 		const item = backlogItem({ ref: "B7" });
 		render(item);
 		await userEvent.click(await screen.findByRole("button", { name: "Plan now" }));
-		await waitFor(() => expect(api.startPlan).toHaveBeenCalledWith(item.projectId, "B7"));
+		await waitFor(() => expect(api.startPlan).toHaveBeenCalledWith(expect.anything(), item.projectId, "B7"));
 	});
 
 	it("does not offer Plan now on a child made from a plan", async () => {
@@ -77,9 +77,9 @@ describe("BacklogPlanSection", () => {
 		render(item);
 		expect(await screen.findByText(/changed on the default branch/)).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Build anyway" }));
-		await waitFor(() => expect(api.buildPlanAnyway).toHaveBeenCalledWith(item.projectId, "B9"));
+		await waitFor(() => expect(api.buildPlanAnyway).toHaveBeenCalledWith(expect.anything(), item.projectId, "B9"));
 		await userEvent.click(screen.getByRole("button", { name: "Re-plan" }));
-		await waitFor(() => expect(api.replanItem).toHaveBeenCalledWith(item.projectId, "B9"));
+		await waitFor(() => expect(api.replanItem).toHaveBeenCalledWith(expect.anything(), item.projectId, "B9"));
 	});
 
 	it("flags an item edited after planning began", async () => {

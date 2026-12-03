@@ -18,8 +18,8 @@ import (
 
 	"github.com/go-chi/chi/v5/middleware"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
@@ -74,8 +74,8 @@ func TestCodexDeviceReconciliationReportsMalformedCredentialSafely(t *testing.T)
 		t.Fatal(err)
 	}
 	err := service.EnsureCodexDeviceAccountReconciled(context.Background())
-	var apiError *apierr.Error
-	if !errors.As(err, &apiError) || apiError.Kind != apierr.KindUnavailable || apiError.Code != "CODEX_DEVICE_ACCOUNT_UNVERIFIED" || apiError.Message != "The device Codex account could not be verified" || apiError.Details["reasonCode"] != "global_credential_invalid" || apiError.Details["retryable"] != false {
+	var apiError *apperr.Error
+	if !errors.As(err, &apiError) || apiError.Kind != apperr.KindUnavailable || apiError.Code != "CODEX_DEVICE_ACCOUNT_UNVERIFIED" || apiError.Message != "The device Codex account could not be verified" || apiError.Details["reasonCode"] != "global_credential_invalid" || apiError.Details["retryable"] != false {
 		t.Fatalf("unsafe or incorrect envelope: %#v", err)
 	}
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/orchestrators/delegate", nil)
@@ -157,7 +157,7 @@ func TestCodexBootstrapPermanentSafetyFailure(t *testing.T) {
 	service := &Service{codexAccounts: manager}
 	for i := range 2 {
 		err := service.WaitCodexAccountStoreReady(context.Background())
-		var apiError *apierr.Error
+		var apiError *apperr.Error
 		if !errors.As(err, &apiError) || apiError.Details["reasonCode"] != "account_storage_unsafe" || apiError.Details["retryable"] != false {
 			t.Fatalf("failure %d = %#v", i, err)
 		}

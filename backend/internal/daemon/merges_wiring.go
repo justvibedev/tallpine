@@ -2,11 +2,14 @@ package daemon
 
 import (
 	"context"
+	"time"
 
 	"tallpine.eu/tallpine/backend/internal/process"
 
 	"tallpine.eu/tallpine/backend/internal/domain"
+	"tallpine.eu/tallpine/backend/internal/ports"
 	mergessvc "tallpine.eu/tallpine/backend/internal/service/merges"
+	reportsvc "tallpine.eu/tallpine/backend/internal/service/report"
 	sessionsvc "tallpine.eu/tallpine/backend/internal/service/session"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite"
 )
@@ -35,7 +38,7 @@ func newMergesService(store *sqlite.Store) *mergessvc.Service {
 
 // newMergeNotifier tells lane and main orchestrators about merges. A lane
 // without its own orchestrator falls back to the project's main one.
-func newMergeNotifier(store *sqlite.Store, sessions *sessionsvc.Service) *mergessvc.Notifier {
+func newMergeNotifier(store *sqlite.Store, sessions *sessionsvc.Service, inbox reportsvc.Notifier) *mergessvc.Notifier {
 	return &mergessvc.Notifier{
 		Service: newMergesService(store),
 		// The one routing rule, domain.PickOrchestrator, as worker reports use it.
@@ -43,6 +46,20 @@ func newMergeNotifier(store *sqlite.Store, sessions *sessionsvc.Service) *merges
 		Owner:        mergeOwner(store),
 		Send: func(ctx context.Context, to domain.SessionID, msg string) error {
 			return sessions.Send(ctx, to, msg, nil)
+		},
+		// Held like worker reports (B878): same grace, same Inbox.
+		Held: &mergessvc.HeldPolicy{
+			Held: func(ctx context.Context, to domain.SessionID) bool {
+				rec, ok, err := store.GetSession(ctx, to)
+				return err == nil && ok && rec.Kind == domain.KindOrchestrator && !rec.IsTerminated && rec.Activity.State == domain.ActivityExited
+			},
+			Inbox: func(ctx context.Context, project domain.ProjectID, to domain.SessionID, sourceKey, body string) error {
+				return inbox.Notify(ctx, ports.NotificationIntent{
+					Type: domain.NotificationNeedsInput, SessionID: to, ProjectID: project,
+					CreatedAt: time.Now().UTC(), SourceKey: sourceKey, Body: body,
+				})
+			},
+			Grace: reportsvc.NoOrchestratorGrace,
 		},
 	}
 }
@@ -64,7 +81,8 @@ func orchestratorPicker(store *sqlite.Store) func(context.Context, domain.Projec
 }
 
 // mergeOwner resolves a worker's owning orchestrator: its spawning parent, when
-// that is a live orchestrator of the project.
+// that is a non-terminated orchestrator of the project. An exited one is still
+// the owner: its notice is held for it (B878).
 func mergeOwner(store *sqlite.Store) func(context.Context, domain.ProjectID, domain.SessionID) (domain.SessionID, bool) {
 	return func(ctx context.Context, project domain.ProjectID, worker domain.SessionID) (domain.SessionID, bool) {
 		lane, err := store.SessionLane(ctx, worker)
@@ -76,7 +94,7 @@ func mergeOwner(store *sqlite.Store) func(context.Context, domain.ProjectID, dom
 			return "", false
 		}
 		for _, rec := range recs {
-			if rec.ID == lane.ParentSessionID && rec.Kind == domain.KindOrchestrator && !rec.IsTerminated && rec.Activity.State != domain.ActivityExited {
+			if rec.ID == lane.ParentSessionID && rec.Kind == domain.KindOrchestrator && !rec.IsTerminated {
 				return rec.ID, true
 			}
 		}

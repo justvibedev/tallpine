@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { clientForSessionHost } from "../lib/host-clients";
 
 export type ContextBreakdownData = components["schemas"]["ControllersContextBreakdownResponse"];

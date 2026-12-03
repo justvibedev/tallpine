@@ -6,6 +6,7 @@ import { useSideChatsAvailable } from "./side-chats";
 
 const session: WorkspaceSession = {
 	id: "chat", workspaceId: "project", workspaceName: "Project", title: "Chat",
+	kanbanColumn: "building",
 	provider: "claude-code", mode: "chat", status: "working", updatedAt: "", prs: [],
 };
 

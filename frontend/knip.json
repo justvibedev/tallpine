@@ -1,0 +1,16 @@
+{
+	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"entry": [
+		"src/main.ts",
+		"src/preload.ts",
+		"src/preload-browser.ts",
+		"src/annotate-preload.ts",
+		"src/renderer/main.tsx",
+		"src/renderer/workers/*.worker.ts",
+		"scripts/**/*.{mjs,ts}",
+		"e2e/**/*.{ts,tsx}"
+	],
+	"project": ["src/**/*.{ts,tsx}", "!src/docs/**", "e2e/**/*.{ts,tsx}", "scripts/**/*.{mjs,ts}"],
+	"ignore": ["src/renderer/components/ui/**", "src/renderer/routeTree.gen.ts"],
+	"ignoreExportsUsedInFile": true
+}

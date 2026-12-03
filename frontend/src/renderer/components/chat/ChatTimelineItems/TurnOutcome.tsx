@@ -1,6 +1,6 @@
 import { cn } from "../../../lib/utils";
 import { UsageLimitNotice } from "../UsageLimitNotice";
-import { type ConversationTurnAutoRetry, type ConversationUsageLimit } from "../../../types/conversation";
+import { type ConversationTurnAutoRetry, type ConversationUsageLimit } from "@tallpine/shared/chat/conversation";
 import { linkifiedProviderErrorText } from "./ErrorActivityRow";
 import { formatDuration } from "./format";
 import { TwoRowTimelineMarker } from "./markers";

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { planCommentState } from "@tallpine/shared/plan/plan-comments";
-import type { PlanView } from "../../lib/plan-api";
+import type { PlanView } from "@tallpine/shared/client/plans";
 import { ACCENT_ACTION_PILL, QUIET_ACTION_PILL } from "../chat/action-pill";
 import { PlanReader } from "./PlanReader";
 

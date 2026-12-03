@@ -8,8 +8,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/apispec"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
 	"tallpine.eu/tallpine/backend/internal/procmem"
@@ -96,7 +96,7 @@ func (c *UsageController) listMemory(w http.ResponseWriter, r *http.Request) {
 	items, err := c.Memory.ListMemory(r.Context(), domain.ProjectID(r.URL.Query().Get("projectId")))
 	if err != nil {
 		if errors.Is(err, procmem.ErrUnsupported) {
-			err = apierr.NotImplemented("MEMORY_UNSUPPORTED", err.Error())
+			err = apperr.NotImplemented("MEMORY_UNSUPPORTED", err.Error())
 		}
 		envelope.WriteError(w, r, err)
 		return
@@ -143,7 +143,7 @@ func (c *UsageController) getPressure(w http.ResponseWriter, r *http.Request) {
 	p, err := c.Pressure.Pressure(r.Context())
 	if err != nil {
 		if errors.Is(err, procmem.ErrUnsupported) {
-			err = apierr.NotImplemented("MEMORY_UNSUPPORTED", err.Error())
+			err = apperr.NotImplemented("MEMORY_UNSUPPORTED", err.Error())
 		}
 		envelope.WriteError(w, r, err)
 		return

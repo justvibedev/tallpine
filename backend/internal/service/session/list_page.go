@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // MaxListLimit bounds one page of a session list.
@@ -159,5 +159,5 @@ func decodeSessionCursor(raw string) (listPageKey, error) {
 }
 
 func invalidSessionCursor() error {
-	return apierr.Invalid("INVALID_SESSION_CURSOR", "Session cursor is invalid", nil)
+	return apperr.Invalid("INVALID_SESSION_CURSOR", "Session cursor is invalid", nil)
 }

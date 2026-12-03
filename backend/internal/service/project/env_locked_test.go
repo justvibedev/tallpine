@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	"tallpine.eu/tallpine/backend/internal/service/project"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite/sqlitetest"
@@ -46,8 +46,8 @@ func TestProjectEnvLockedMapsToConflict(t *testing.T) {
 	svc := project.New(store)
 
 	_, getErr := svc.Get(ctx, "p")
-	var e *apierr.Error
-	if !errors.As(getErr, &e) || e.Kind != apierr.KindConflict || e.Code != ports.CodeProjectEnvLocked {
+	var e *apperr.Error
+	if !errors.As(getErr, &e) || e.Kind != apperr.KindConflict || e.Code != ports.CodeProjectEnvLocked {
 		t.Fatalf("get: err = %#v, want 409 %s", getErr, ports.CodeProjectEnvLocked)
 	}
 	// Removing is the way out: it clears the encrypted values and archives.
@@ -76,7 +76,7 @@ func TestProjectEnvLegacyPlaintextLockedRemovable(t *testing.T) {
 	store.SetEnvCodec(sqlitestore.NewEnvCodec(keys, func() bool { return true }))
 	svc := project.New(store)
 
-	var e *apierr.Error
+	var e *apperr.Error
 	if _, getErr := svc.Get(ctx, "p"); !errors.As(getErr, &e) || e.Code != ports.CodeProjectEnvLocked {
 		t.Fatalf("get: err = %#v, want %s", getErr, ports.CodeProjectEnvLocked)
 	}

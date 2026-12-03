@@ -1,9 +1,10 @@
+import { apiClient } from "../../lib/api-client";
 import { useQuery } from "@tanstack/react-query";
-import { listProjectAsks, projectAsksKey } from "../../lib/ask-api";
-import { listProjectPlans, projectPlansKey } from "../../lib/plan-api";
+import { listProjectAsks, projectAsksKey } from "@tallpine/shared/client/asks";
+import { listProjectPlans, projectPlansKey } from "@tallpine/shared/client/plans";
 import { waitingCount } from "../ask/askModel";
 import { fetchConversationPage } from "../../hooks/conversation/useConversationQuery";
-import type { ConversationItem } from "../../types/conversation";
+import type { ConversationItem } from "@tallpine/shared/chat/conversation-activity";
 import type { WorkspaceSession } from "../../types/workspace";
 import { asksOwnerAtEnd } from "../chat/WorkerUpdates";
 
@@ -48,8 +49,8 @@ export function useOrchestratorNeedsYou(session: WorkspaceSession | undefined, e
  * on backlog events, with the strip and the plan cards. 0 while disabled.
  */
 export function useWaitingOnYouCount(projectId: string, chat: { lane?: string; sessionId?: string }, enabled: boolean): number {
-	const asks = useQuery({ queryKey: projectAsksKey(projectId), queryFn: () => listProjectAsks(projectId), enabled, retry: false });
-	const plans = useQuery({ queryKey: projectPlansKey(projectId), queryFn: () => listProjectPlans(projectId), enabled, retry: false });
+	const asks = useQuery({ queryKey: projectAsksKey(projectId), queryFn: () => listProjectAsks(apiClient, projectId), enabled, retry: false });
+	const plans = useQuery({ queryKey: projectPlansKey(projectId), queryFn: () => listProjectPlans(apiClient, projectId), enabled, retry: false });
 	if (!enabled) return 0;
 	return waitingCount(asks.data ?? [], plans.data ?? [], chat);
 }

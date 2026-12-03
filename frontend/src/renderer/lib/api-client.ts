@@ -1,5 +1,4 @@
-import createClient from "openapi-fetch";
-import type { paths } from "../../api/schema";
+import { createApiClient } from "@tallpine/shared/client/api-client";
 import type { DaemonStatus } from "../../shared/daemon-status";
 import { daemonFailureMessage } from "./daemon-failure";
 
@@ -256,81 +255,23 @@ async function runtimeFetch(input: Request): Promise<Response> {
 	return send();
 }
 
-export const apiClient = createClient<paths>({
-	baseUrl: initialApiBaseUrl,
-	fetch: runtimeFetch,
-});
-
-// Build each request against the daemon's current address, so runtimeFetch
-// passes it straight to fetch. Rebasing a request built against the
-// placeholder base has to buffer its body asynchronously, which held every
+// Each request is built against the daemon's current address (resolveBaseUrl),
+// so runtimeFetch passes it straight to fetch. Rebasing a request built against
+// the placeholder base has to buffer its body asynchronously, which held every
 // POST back behind whatever React rendered in the same click (a new terminal
 // waited ~20 ms for its own tab to render). runtimeFetch still rebases a
 // request built before the daemon's address changed.
-type RequestInit = { baseUrl?: string } | undefined;
-const withRuntimeBase = (init: RequestInit): RequestInit =>
-	runtimeApiBaseUrl && !init?.baseUrl ? { ...init, baseUrl: runtimeApiBaseUrl } : init;
-const HTTP_METHODS = ["GET", "PUT", "POST", "DELETE", "OPTIONS", "HEAD", "PATCH", "TRACE"] as const;
-// The client's methods are generic over every path; this untyped view only
-// forwards their arguments, so callers keep the client's own signatures.
-const clientMethods = apiClient as unknown as Record<
-	(typeof HTTP_METHODS)[number],
-	(url: unknown, init?: RequestInit) => unknown
-> & { request: (method: unknown, url: unknown, init?: RequestInit) => unknown };
-for (const method of HTTP_METHODS) {
-	const send = clientMethods[method];
-	clientMethods[method] = (url, init) => send(url, withRuntimeBase(init));
-}
-const sendRequest = clientMethods.request;
-clientMethods.request = (method, url, init) => sendRequest(method, url, withRuntimeBase(init));
+export const apiClient = createApiClient({
+	baseUrl: initialApiBaseUrl,
+	resolveBaseUrl: () => runtimeApiBaseUrl,
+	fetch: runtimeFetch,
+});
 
-/**
- * Human-readable message from an openapi-fetch `error` value. The daemon's
- * error body is `{ error, code, message, requestId }` (backend apierr) — a
- * plain object, so `String(error)` renders "[object Object]". Falls back
- * through Error instances and strings.
- */
-export function apiErrorCode(error: unknown): string | undefined {
-	if (typeof error === "object" && error !== null) {
-		const body = error as { code?: unknown };
-		if (typeof body.code === "string" && body.code !== "") return body.code;
-	}
-	return undefined;
-}
-
-/** Structured recovery metadata from the daemon's stable error envelope. */
-export function apiErrorDetails(error: unknown): Record<string, unknown> | undefined {
-	if (typeof error !== "object" || error === null) return undefined;
-	const details = (error as { details?: unknown }).details;
-	return typeof details === "object" && details !== null && !Array.isArray(details)
-		? (details as Record<string, unknown>)
-		: undefined;
-}
-
-/** Correlation id from the daemon's stable error envelope. */
-export function apiErrorRequestId(error: unknown): string | undefined {
-	if (typeof error === "object" && error !== null) {
-		const body = error as { requestId?: unknown };
-		if (typeof body.requestId === "string" && body.requestId !== "") return body.requestId;
-	}
-	return undefined;
-}
-
-export function apiErrorMessage(error: unknown, fallback = "Request failed"): string {
-	if (error instanceof Error) return error.message;
-	if (typeof error === "string" && error !== "") return error;
-	if (typeof error === "object" && error !== null) {
-		const body = error as { code?: unknown; message?: unknown; error?: unknown };
-		if (typeof body.error === "object" && body.error !== null) {
-			return apiErrorMessage(body.error, fallback);
-		}
-		if (typeof body.message === "string" && body.message !== "") {
-			// The daemon's recovery hint (details.suggestedFix) is part of what the
-			// user needs to act on the error, so every surface shows it (B729).
-			const fix = apiErrorDetails(error)?.suggestedFix;
-			return typeof fix === "string" && fix.trim() !== "" ? `${body.message} ${fix.trim()}` : body.message;
-		}
-		if (typeof body.error === "string" && body.error !== "") return body.error;
-	}
-	return fallback;
-}
+// The daemon error helpers live with the shared client; re-exported here because
+// most renderer modules already import them from this file.
+export {
+	apiErrorCode,
+	apiErrorDetails,
+	apiErrorMessage,
+	apiErrorRequestId,
+} from "@tallpine/shared/client/errors";

@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
+import { AGENT_EFFORTS } from "../../../shared/effort";
 import { EffortPicker } from "./EffortPicker";
 import { ModelTuningControls } from "./ModelTuningControls";
 
@@ -40,6 +41,21 @@ describe("ModelTuningControls", () => {
 		expect(screen.queryByRole("menuitem", { name: "default" })).not.toBeInTheDocument();
 		await userEvent.click(await screen.findByRole("menuitemradio", { name: "High" }));
 		expect(onEffortChange).toHaveBeenCalledWith("high");
+	});
+
+	it("offers Kiro's effort levels for a role that keeps the agent's default model (B872)", async () => {
+		// The daemon's Kiro catalog: default_model marked default, every model with Kiro's levels.
+		const kiro: Model[] = [
+			{ id: "auto", label: "auto", isDefault: true, efforts: [...AGENT_EFFORTS.kiro] },
+			{ id: "claude-sonnet-5.5", label: "claude-sonnet-5.5", efforts: [...AGENT_EFFORTS.kiro] },
+		];
+		const onEffortChange = vi.fn();
+		render(<ModelTuningControls models={kiro} model="" effort="" onEffortChange={onEffortChange} variant="settings" roleLabel="Worker" />);
+
+		await userEvent.click(screen.getByRole("button", { name: "Worker Effort" }));
+		expect(screen.getAllByRole("menuitemradio").map((item) => item.textContent)).toEqual(["Low", "Medium", "High", "Extra high", "Max"]);
+		await userEvent.click(screen.getByRole("menuitemradio", { name: "Extra high" }));
+		expect(onEffortChange).toHaveBeenCalledWith("xhigh");
 	});
 
 	it("clears incompatible dependent selections when the model changes", () => {

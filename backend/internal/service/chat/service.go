@@ -78,6 +78,7 @@ type Service struct {
 	onModelChanged   func(domain.SessionID, string)
 	stopProviderHost func(context.Context, domain.SessionID) error
 	reports          atomic.Pointer[reportsvc.Coordinator]
+	undeliveredSend  atomic.Pointer[UndeliveredSender]
 	renders          RenderFiles
 	dataDir          string
 	reconcileOutput  func(context.Context, domain.SessionID) error

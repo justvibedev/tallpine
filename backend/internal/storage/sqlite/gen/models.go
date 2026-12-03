@@ -71,6 +71,7 @@ type AgentAccount struct {
 type AgentAccountDefault struct {
 	Provider  string
 	AccountID string
+	SetAt     sql.NullTime
 }
 
 type AgentInstallJob struct {

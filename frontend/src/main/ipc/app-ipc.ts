@@ -247,8 +247,6 @@ export function registerAppIpc(): void {
 		ipcMain.handle("uiSettings:set", async (_event, settings: Partial<UiSettings>): Promise<UiSettings> => {
 			const runFile = runFilePath();
 		const result = !runFile ? coerceUiSettings(settings) : await writeUiSettings(path.dirname(runFile), settings);
-		ctx.trayController?.setLocale(result.locale);
-		ctx.uiLocale = result.locale;
 		ctx.soundNotificationsEnabled = result.soundNotificationsEnabled;
 		ctx.terminalShellPreference = result.terminalShell;
 		ctx.shellEnvPromise = null;

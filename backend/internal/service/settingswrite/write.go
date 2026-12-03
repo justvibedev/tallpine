@@ -19,7 +19,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/agentpolicy"
 	"tallpine.eu/tallpine/backend/internal/agentpolicy/rules/agentsettings"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	"tallpine.eu/tallpine/backend/internal/service/cleanup"
 	projectsvc "tallpine.eu/tallpine/backend/internal/service/project"
 	settingssvc "tallpine.eu/tallpine/backend/internal/service/settings"

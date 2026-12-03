@@ -1,4 +1,4 @@
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient, apiErrorMessage } from "./api-client";
 
 export type CustomSkill = components["schemas"]["ProjectCustomSkill"];

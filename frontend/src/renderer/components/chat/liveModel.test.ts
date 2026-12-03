@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ChatConfigOption } from "../../types/conversation";
+import type { ChatConfigOption } from "@tallpine/shared/chat/conversation-snapshot";
 import { liveModel } from "./liveModel";
 
 const option = (currentValue: string): ChatConfigOption => ({

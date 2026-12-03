@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { tallpineBridge } from "../../lib/bridge";
 import { ChatImageSourceProvider } from "./chat-image-source";
 import { ActivityRow } from "./ChatTimelineItems/ActivityRow";
-import type { ConversationActivity } from "../../types/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 
 const BASE = "http://127.0.0.1:3101";
 

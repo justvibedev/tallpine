@@ -25,7 +25,7 @@ func (f fakeInstructions) WorkerInstructions(_ context.Context, id domain.Sessio
 func TestSessionDetailCarriesWorkerInstructions(t *testing.T) {
 	svc := newFakeSessionService()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	deps := httpd.APIDeps{Sessions: svc, Instructions: fakeInstructions{"tp-1": "Run the tests."}}
+	deps := httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: svc, Instructions: fakeInstructions{"tp-1": "Run the tests."}}}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, deps, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 

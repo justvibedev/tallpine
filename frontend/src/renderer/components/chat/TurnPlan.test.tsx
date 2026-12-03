@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { TurnPlan } from "./TurnPlan";
-import type { ConversationPlan } from "../../types/conversation";
+import type { ConversationPlan } from "@tallpine/shared/chat/conversation";
 
 // The plan is the one panel that changes while the reader is looking at it, so the
 // things worth pinning are: every step's state is available to assistive tech rather

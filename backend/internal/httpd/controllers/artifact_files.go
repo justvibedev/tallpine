@@ -21,9 +21,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/attachmentstore"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/apispec"
 	"tallpine.eu/tallpine/backend/internal/httpd/bodylimit"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
@@ -224,15 +224,15 @@ func (c *SessionsController) updateArtifactFile(w http.ResponseWriter, r *http.R
 	}
 	expected := strings.TrimSpace(in.ExpectedFileFingerprint)
 	if expected == "" {
-		envelope.WriteError(w, r, apierr.Invalid("ARTIFACT_FILE_FINGERPRINT_REQUIRED", "expectedFileFingerprint is required", nil))
+		envelope.WriteError(w, r, apperr.Invalid("ARTIFACT_FILE_FINGERPRINT_REQUIRED", "expectedFileFingerprint is required", nil))
 		return
 	}
 	if len(in.Content) > attachmentstore.MaxFileBytes {
-		envelope.WriteError(w, r, apierr.Invalid("ARTIFACT_FILE_TOO_LARGE", "File is too large to edit", map[string]any{"limitBytes": attachmentstore.MaxFileBytes}))
+		envelope.WriteError(w, r, apperr.Invalid("ARTIFACT_FILE_TOO_LARGE", "File is too large to edit", map[string]any{"limitBytes": attachmentstore.MaxFileBytes}))
 		return
 	}
 	if !utf8.ValidString(in.Content) || strings.ContainsRune(in.Content, 0) {
-		envelope.WriteError(w, r, apierr.Invalid("ARTIFACT_FILE_BINARY", "Only UTF-8 text files can be edited", nil))
+		envelope.WriteError(w, r, apperr.Invalid("ARTIFACT_FILE_BINARY", "Only UTF-8 text files can be edited", nil))
 		return
 	}
 	sess, err := c.Svc.Get(r.Context(), sessionID(r))
@@ -293,7 +293,7 @@ func writeArtifactFile(dir, relPath, expected string, content []byte) error {
 		return fmt.Errorf("read artifact file: %w", err)
 	}
 	if artifactFingerprint(current) != expected {
-		return apierr.Conflict("ARTIFACT_FILE_STALE", "File changed while it was being edited", map[string]any{"fileFingerprint": artifactFingerprint(current)})
+		return apperr.Conflict("ARTIFACT_FILE_STALE", "File changed while it was being edited", map[string]any{"fileFingerprint": artifactFingerprint(current)})
 	}
 	if bytes.Equal(current, content) {
 		return nil

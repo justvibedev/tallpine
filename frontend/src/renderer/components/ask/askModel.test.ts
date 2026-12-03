@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { OwnerAsk } from "../../lib/ask-api";
-import type { ProjectPlan } from "../../lib/plan-api";
+import type { OwnerAsk } from "@tallpine/shared/client/asks";
+import type { ProjectPlan } from "@tallpine/shared/client/plans";
 import { planFixture } from "../../test/plan-fixtures";
 import { waitingCount } from "./askModel";
 

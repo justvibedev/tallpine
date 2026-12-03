@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { buildRankedAgentOptions, defaultAuthorizedAgentForRole, isLaunchableAgent, preferredRoleAgent, type RoleSession } from "./agent-select-options";
 
 type Agent = components["schemas"]["AgentReadinessSnapshot"];

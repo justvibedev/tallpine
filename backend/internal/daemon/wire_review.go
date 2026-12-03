@@ -83,6 +83,11 @@ func (b *boot) wireReview() error {
 		Notifier: b.notificationWriter,
 	})
 	b.chatSvc.SetReportCoordinator(b.reportCoordinator)
+	// A queued message a worker's ended controller never delivered is reported
+	// back to the session that sent it (B867).
+	b.chatSvc.SetUndeliveredSender(func(ctx context.Context, to domain.SessionID, msg string) error {
+		return b.sessionSvc.Send(ctx, to, msg, nil)
+	})
 	b.lcStack.LCM.SetOrchestratorIdleObserver(func(rec domain.SessionRecord) {
 		b.reportCoordinator.Available(rec.ID, rec.Metadata.ControllerGeneration)
 	})

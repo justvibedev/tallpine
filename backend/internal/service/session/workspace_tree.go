@@ -10,8 +10,8 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/pathx"
 )
 
@@ -222,7 +222,7 @@ func (s *Service) listWorkspaceProjectTree(ctx context.Context, rec domain.Sessi
 
 	row, prefix, repoDir, ok := workspaceProjectDirTarget(rec.Metadata.WorkspacePath, rows, dir)
 	if !ok {
-		return WorkspaceTree{}, apierr.NotFound("WORKSPACE_PATH_NOT_FOUND", "Workspace path not found")
+		return WorkspaceTree{}, apperr.NotFound("WORKSPACE_PATH_NOT_FOUND", "Workspace path not found")
 	}
 	exclude := []string(nil)
 	if prefix == "" {

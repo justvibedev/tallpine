@@ -49,7 +49,7 @@ func (f *fakePushRegistry) UnregisterToken(token string) error {
 func newPushTestServer(t *testing.T, reg *fakePushRegistry) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Push: reg}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{MobileDeps: httpd.MobileDeps{Push: reg}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv
 }

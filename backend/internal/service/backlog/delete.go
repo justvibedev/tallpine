@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite/store"
 )
 
@@ -48,15 +48,15 @@ func (s *Service) Purge(ctx context.Context, projectID domain.ProjectID, in Purg
 		case domain.BacklogDropped:
 			sp.Dropped = true
 		default:
-			return DeleteResult{}, apierr.Invalid("INVALID_BACKLOG_STATE", "Purge states must be done and/or dropped", nil)
+			return DeleteResult{}, apperr.Invalid("INVALID_BACKLOG_STATE", "Purge states must be done and/or dropped", nil)
 		}
 	}
 	if !sp.Done && !sp.Dropped {
-		return DeleteResult{}, apierr.Invalid("INVALID_BACKLOG_STATE", "Give at least one state to purge: done or dropped", nil)
+		return DeleteResult{}, apperr.Invalid("INVALID_BACKLOG_STATE", "Give at least one state to purge: done or dropped", nil)
 	}
 	if in.OlderThanDays != nil {
 		if *in.OlderThanDays < 0 {
-			return DeleteResult{}, apierr.Invalid("INVALID_BACKLOG_REQUEST", "olderThanDays cannot be negative", nil)
+			return DeleteResult{}, apperr.Invalid("INVALID_BACKLOG_REQUEST", "olderThanDays cannot be negative", nil)
 		}
 		cutoff := s.now().UTC().Add(-time.Duration(*in.OlderThanDays) * 24 * time.Hour)
 		sp.ClosedBefore = &cutoff

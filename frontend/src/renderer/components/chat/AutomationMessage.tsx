@@ -37,7 +37,7 @@ import { forgeURL } from "@tallpine/shared/chat/automation/pr-nudges";
 import type { ParsedBrowserAnnotationMessage } from "@tallpine/shared/chat/automation/browser-feedback";
 import type { MessageKey } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
-import type { ConversationMessage } from "../../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
 import { ChatMarkdown, FileReference, SessionLabelLink } from "./ChatMarkdown";
 import { formatTime, humanBubbleClass, MessageTimestamp, QueuedNote } from "./ChatTimelineItems";
 import { cachedBy, Folded } from "./WorkerUpdates";

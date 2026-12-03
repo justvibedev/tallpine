@@ -9,8 +9,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -79,10 +79,10 @@ func (s *Service) DelegateTask(ctx context.Context, in DelegateTaskInput) (Deleg
 		return DelegateTaskOutcome{}, err
 	}
 	if in.RequestedAgent != "" && !in.RequestedAgent.IsKnown() {
-		return DelegateTaskOutcome{}, apierr.Invalid("UNKNOWN_HARNESS", "Unknown requested agent", nil)
+		return DelegateTaskOutcome{}, apperr.Invalid("UNKNOWN_HARNESS", "Unknown requested agent", nil)
 	}
 	if in.RequestedMode != "" && !in.RequestedMode.Valid() {
-		return DelegateTaskOutcome{}, apierr.Invalid("INVALID_SESSION_MODE", "mode must be chat or tui", nil)
+		return DelegateTaskOutcome{}, apperr.Invalid("INVALID_SESSION_MODE", "mode must be chat or tui", nil)
 	}
 	prompt := in.Brief
 	if strings.TrimSpace(prompt) == "" {

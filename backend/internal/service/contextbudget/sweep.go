@@ -13,8 +13,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	asksvc "tallpine.eu/tallpine/backend/internal/service/ask"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite/store"
 )
@@ -341,7 +341,7 @@ func withdrawReason(f domain.ContextHealthFinding) string {
 func isNotOpen(err error) bool { return isCode(err, "ASK_NOT_OPEN") }
 
 func isCode(err error, code string) bool {
-	var ae *apierr.Error
+	var ae *apperr.Error
 	return errors.As(err, &ae) && ae.Code == code
 }
 
@@ -386,7 +386,7 @@ func (s *Sweeper) file(ctx context.Context, proj domain.ProjectRecord, f domain.
 	switch {
 	case isCode(err, "ASK_ALREADY_OPEN"):
 		// An earlier run filed this card and stopped before linking it: adopt it.
-		var ae *apierr.Error
+		var ae *apperr.Error
 		errors.As(err, &ae)
 		ref, _ := ae.Details["ref"].(string)
 		if a, err = s.deps.Asks.Get(ctx, f.ProjectID, ref); err != nil {

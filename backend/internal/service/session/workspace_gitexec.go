@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -66,13 +66,13 @@ func classifyWorkspaceGitError(ctx context.Context, err error, detail string) er
 		"another git process",
 	} {
 		if strings.Contains(lower, marker) {
-			return apierr.Unavailable("WORKSPACE_GIT_BUSY", "Workspace Git state is temporarily unavailable")
+			return apperr.Unavailable("WORKSPACE_GIT_BUSY", "Workspace Git state is temporarily unavailable")
 		}
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return context.DeadlineExceeded
 	}
-	return apierr.Internal("WORKSPACE_GIT_READ_FAILED", "Unable to read workspace Git state")
+	return apperr.Internal("WORKSPACE_GIT_READ_FAILED", "Unable to read workspace Git state")
 }
 
 // cappedWorkspaceOutput bounds the stderr kept from a piped git process.

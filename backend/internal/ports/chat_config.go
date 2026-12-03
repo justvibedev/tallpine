@@ -223,6 +223,11 @@ type MessageDeliveryOptions struct {
 	// SenderSessionID is cooperative local identity, resolved from stored metadata.
 	SenderSessionID string
 	AuthoredByUser  bool
+	// InterruptRunningTurn asks a Chat session whose running turn cannot take the
+	// message to cancel that turn and deliver the queue now (B867). The queue is
+	// kept, unlike the Stop button. Ignored when the message reaches the agent
+	// without it.
+	InterruptRunningTurn bool
 }
 
 // MessageOutcome says what happened to a message Tallpine accepted for a session.
@@ -263,6 +268,13 @@ type MessageReceipt struct {
 	// HeldUntil is set on a queued message that the target's usage-limit pause
 	// keeps back until that time (or until its account completes a turn).
 	HeldUntil time.Time
+	// TurnRunningSince is set on a queued Chat message that waits behind a
+	// running turn: when that turn started, so the sender sees how long it may
+	// wait (B867).
+	TurnRunningSince time.Time
+	// InterruptedTurn reports that the running turn was cancelled at the
+	// sender's request so the queued message is delivered next.
+	InterruptedTurn bool
 }
 
 // ChatTurnSettings are the per-turn choices a provider accepts alongside the

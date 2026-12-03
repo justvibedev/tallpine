@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { AGENT_LABELS, AGENT_OPTIONS, type AgentId } from "@tallpine/product-ui";
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";

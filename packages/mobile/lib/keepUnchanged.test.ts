@@ -9,6 +9,7 @@ import { keepUnchanged, sameJson } from "./keepUnchanged";
 const session = (over: Partial<DashboardSession> = {}): DashboardSession => ({
 	id: "tallpine-1",
 	projectId: "ao",
+	kanbanColumn: "building",
 	status: "running",
 	mode: "chat",
 	branch: "ao/tallpine-1/root",

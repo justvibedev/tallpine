@@ -12,7 +12,7 @@ import { AgentModelPicker, ToggleRow, type PickerSource } from "./AgentSwitchPic
 import { AutoCompactRow } from "./AutoCompactRow";
 import { supportsAutoCompact } from "../../lib/auto-compact";
 import { providerQualifiedChoice } from "../../lib/model-variants";
-import type { ApprovalMode, ChatConfigOption, ChatConfigOptionValue } from "../../types/conversation";
+import type { ApprovalMode, ChatConfigOption, ChatConfigOptionValue } from "@tallpine/shared/chat/conversation-snapshot";
 import { claudeChoiceLabels, dedupeChoicesByName, acpFallbackEffort, EffortOptionSubmenu, ModelEffortPicker, ClubbedConfigPicker } from "./turn-settings/model-pickers";
 import { isModelOption, partitionConfigOptions, isPlanBinary, isPlanMode, isPlanChoice, isFastOption, isThinkingToggle, optionIsEnabled, setConfigToggle, optionCurrentLabel } from "./turn-settings/config-options";
 import { applyModelSetup } from "./turn-settings/apply-model-setup";

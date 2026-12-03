@@ -1,6 +1,6 @@
 import { PRODUCT_NAME } from "../../../shared/brand";
 import { useCallback, useEffect } from "react";
-import type { BrowserDevToolsPlacement } from "../../../main/browser-view-host";
+import type { BrowserDevToolsPlacement } from "../../../shared/ipc-types/browser-view";
 import type { BrowserAnnotationCancelPayload, BrowserAnnotationSubmitPayload } from "../../../shared/browser-annotations";
 import { tallpineBridge } from "../../lib/bridge";
 import { useBrowserViewState } from "./useBrowserViewState";

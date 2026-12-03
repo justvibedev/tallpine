@@ -25,7 +25,7 @@ func (f fakeMachineLoad) Check(context.Context) (machineload.Status, error) { re
 func machineLoadServer(t *testing.T, gate fakeMachineLoad) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	deps := httpd.APIDeps{Sessions: newFakeSessionService(), MachineLoad: gate}
+	deps := httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: newFakeSessionService(), MachineLoad: gate}}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, deps, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv

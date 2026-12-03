@@ -4,7 +4,7 @@ import { useContext, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { needsInputView } from "./needsInputAudienceView";
 import { cn } from "../../lib/utils";
-import type { ConversationItem } from "../../types/conversation";
+import type { ConversationItem } from "@tallpine/shared/chat/conversation-activity";
 import type { PullRequestFacts } from "../../types/workspace";
 import { SessionLabelLink, useChatLinkWorkspaces } from "./ChatMarkdown";
 import { sessionHref, useWorkerSession, WorkerUpdateIndexContext } from "./WorkerUpdates";

@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { formatTokenCount } from "../../lib/format-token-count";
-import type { ConversationCompaction } from "../../types/conversation";
+import type { ConversationCompaction } from "@tallpine/shared/chat/conversation-snapshot";
 
 const tokens = (n: number) => formatTokenCount(n).replace(/ tok$/, "");
 

@@ -20,7 +20,7 @@ import (
 
 	"golang.org/x/sync/singleflight"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 )
 
 const (
@@ -47,7 +47,7 @@ const (
 
 // ErrFetchFailed marks any upstream transport or HTTP-status failure. It is a
 // sentinel rather than an apierr because the controller renders it as 502,
-// which the apierr.Kind vocabulary has no Kind for.
+// which the apperr.Kind vocabulary has no Kind for.
 var ErrFetchFailed = errors.New("linkpreview: upstream fetch failed")
 
 // Preview is the metadata extracted from one page. Only URL is guaranteed;
@@ -146,7 +146,7 @@ func (s *Service) Preview(ctx context.Context, rawURL string) (Preview, error) {
 	}
 	p, ok := v.(Preview)
 	if !ok {
-		return Preview{}, apierr.Internal("INTERNAL_ERROR", "unexpected link preview result type")
+		return Preview{}, apperr.Internal("INTERNAL_ERROR", "unexpected link preview result type")
 	}
 	return p, nil
 }
@@ -166,12 +166,12 @@ func (e cacheEntry) result() (Preview, error) {
 func validateURL(raw string) (*url.URL, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
-		return nil, apierr.Invalid("INVALID_URL", "url must be an absolute http or https URL", nil)
+		return nil, apperr.Invalid("INVALID_URL", "url must be an absolute http or https URL", nil)
 	}
 	return u, nil
 }
 
-var errNotHTML = apierr.NotFound("LINK_PREVIEW_NOT_FOUND", "The URL does not serve an HTML page to preview")
+var errNotHTML = apperr.NotFound("LINK_PREVIEW_NOT_FOUND", "The URL does not serve an HTML page to preview")
 
 // fetch retrieves the page and extracts its metadata. The returned error is
 // already the value the controller should render.

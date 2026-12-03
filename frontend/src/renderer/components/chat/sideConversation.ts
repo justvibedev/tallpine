@@ -1,13 +1,7 @@
-import type { components } from "../../../api/schema";
-import type {
-	ControllerState,
-	ConversationActivity,
-	ConversationItem,
-	ConversationMessage,
-	ConversationSnapshot,
-	ConversationTurn,
-	TurnState,
-} from "../../types/conversation";
+import type { components } from "@tallpine/shared/api/schema";
+import type { ConversationMessage, ConversationTurn, TurnState } from "@tallpine/shared/chat/conversation";
+import type { ConversationActivity, ConversationItem } from "@tallpine/shared/chat/conversation-activity";
+import type { ControllerState, ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 
 type SideSnapshot = components["schemas"]["SideSnapshot"];
 type SideTurn = components["schemas"]["SideTurn"];

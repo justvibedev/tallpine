@@ -15477,6 +15477,63 @@ paths:
       summary: Resume an exited agent in its existing session
       tags:
       - sessions
+  /api/v1/sessions/{sessionId}/review-feedback:
+    post:
+      operationId: sendReviewFeedback
+      parameters:
+      - description: Session identifier, e.g. project-1.
+        in: path
+        name: sessionId
+        required: true
+        schema:
+          description: Session identifier, e.g. project-1.
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ControllersSendReviewFeedbackRequest'
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ControllersSendReviewFeedbackResponse'
+          description: Accepted
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Bad Request
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Conflict
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Unprocessable Entity
+        "501":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Not Implemented
+      summary: Send stored review feedback to a session's agent
+      tags:
+      - reviews
   /api/v1/sessions/{sessionId}/reviewer:
     put:
       operationId: setSessionReviewer
@@ -23082,6 +23139,48 @@ components:
       - port
       - reason
       type: object
+    ControllersSendReviewFeedbackRequest:
+      properties:
+        commentId:
+          description: Stored provider id of the review comment (kind inline_comment);
+            preferred over commentUrl.
+          type: string
+        commentUrl:
+          description: Provider URL of the review comment (kind inline_comment), when
+            no commentId is known.
+          type: string
+        kind:
+          description: What the reference points at.
+          enum:
+          - review_run
+          - external_review
+          - inline_comment
+          type: string
+        prUrl:
+          description: Tracked pull request URL (kinds external_review and inline_comment).
+            Optional when the session tracks one PR.
+          type: string
+        reviewRunId:
+          description: Tallpine review run id (kind review_run).
+          type: string
+        reviewUrl:
+          description: Provider URL of the review (kind external_review).
+          type: string
+      required:
+      - kind
+      type: object
+    ControllersSendReviewFeedbackResponse:
+      properties:
+        deliveryId:
+          type: string
+        ok:
+          type: boolean
+        outcome:
+          description: delivered or queued, when the delivery path reports it.
+          type: string
+      required:
+      - ok
+      type: object
     ControllersSetKeepAwakeRequest:
       properties:
         enabled:
@@ -24516,6 +24615,23 @@ components:
       - trigger
       - modelWindow
       - roomTight
+      type: object
+    DomainHandoffToolCall:
+      properties:
+        input:
+          type: string
+        kind:
+          type: string
+        output:
+          type: string
+        status:
+          type: string
+        summary:
+          type: string
+      required:
+      - kind
+      - status
+      - summary
       type: object
     DomainModelPolicy:
       properties:
@@ -28259,6 +28375,8 @@ components:
       properties:
         attachment:
           $ref: '#/components/schemas/AttachmentInput'
+        interrupt:
+          type: boolean
         message:
           maxLength: 4096
           minLength: 1
@@ -28279,6 +28397,8 @@ components:
           type: string
         heldUntil:
           type: string
+        interruptedTurn:
+          type: boolean
         message:
           type: string
         ok:
@@ -28291,6 +28411,8 @@ components:
           - reauth_required
           type: string
         sessionId:
+          type: string
+        turnRunningSince:
           type: string
         waitingOnInput:
           type: boolean
@@ -28436,8 +28558,18 @@ components:
         at:
           format: date-time
           type: string
+        error:
+          type: string
         harness:
           type: string
+        state:
+          type: string
+        toolCalls:
+          items:
+            $ref: '#/components/schemas/DomainHandoffToolCall'
+          type: array
+        toolCallsOmitted:
+          type: integer
         userRequest:
           type: string
       required:
@@ -28799,6 +28931,9 @@ components:
         body:
           type: string
         file:
+          type: string
+        id:
+          description: Stored provider comment id; send it as commentId to review-feedback.
           type: string
         line:
           type: integer

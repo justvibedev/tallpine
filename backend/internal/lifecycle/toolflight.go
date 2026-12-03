@@ -222,6 +222,13 @@ func (m *Manager) applyToolPrecedenceLocked(id domain.SessionID, cur domain.Acti
 		}
 		return s
 
+	case s.ControllerGeneration != "" && isToolUseEvent(s.Event) && cur != s.State:
+		// A Chat controller's tool traffic only refreshes an active turn. Its turn
+		// and interaction events own the state, so a tool event that arrives
+		// while the session waits on the user, or after the turn settled, must
+		// not move it.
+		return suppressed
+
 	case cur == domain.ActivityBlocked:
 		// Paused on a decision: only a turn boundary or the correlated post
 		// may change the state.

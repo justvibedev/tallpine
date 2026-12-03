@@ -42,7 +42,7 @@ describe("checkRequirementsAgain", () => {
 
 describe("InstallDependencyDialog", () => {
 	it("surfaces a failed Check again refresh", async () => {
-		apiMocks.post.mockResolvedValue({ data: undefined, error: { message: "daemon unavailable" } });
+		apiMocks.post.mockResolvedValue({ data: undefined, error: { code: "DAEMON_UNAVAILABLE" } });
 		const refetch = vi.fn();
 
 		render(<InstallDependencyDialog requirements={[]} onRefetchRequirements={refetch} />);

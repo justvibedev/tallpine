@@ -7,7 +7,7 @@ import (
 	"errors"
 	"strings"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 )
 
 // Windows does not allow the pending account directory to be renamed while
@@ -27,8 +27,8 @@ func (m *codexAccountManager) prepareLoginTerminalForCommit(ctx context.Context,
 	if closeErr == nil {
 		return nil
 	}
-	var apiErr *apierr.Error
-	if errors.As(closeErr, &apiErr) && apiErr.Kind == apierr.KindNotFound {
+	var apiErr *apperr.Error
+	if errors.As(closeErr, &apiErr) && apiErr.Kind == apperr.KindNotFound {
 		return nil
 	}
 	if probeErr != nil {

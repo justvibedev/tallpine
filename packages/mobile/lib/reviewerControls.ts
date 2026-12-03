@@ -1,10 +1,10 @@
+import type { SwitchReviewerBody } from "@tallpine/shared/client/reviews";
 import type { AgentCatalog, ReviewerAgentConfig } from "./api";
 import { rankAgents, type RankedAgent } from "./agentPicker";
 
-export type ReviewerSelection = {
-	harness?: string;
-	agentConfig?: ReviewerAgentConfig;
-};
+/** The reviewer switch request body, straight from the daemon schema. */
+export type ReviewerSelection = SwitchReviewerBody;
+type ReviewerHarness = NonNullable<SwitchReviewerBody["harness"]>;
 
 export function reviewerChoices(catalog: AgentCatalog): RankedAgent[] {
 	return rankAgents(catalog);
@@ -37,7 +37,8 @@ export function reviewerSwitchSelection(
 		Object.entries(config).filter(([, value]) => typeof value === "string" && value.trim()),
 	) as ReviewerAgentConfig;
 	return {
-		...(harness ? { harness } : {}),
+		// Harness ids come from the daemon's own agent catalog, which it validates again.
+		...(harness ? { harness: harness as ReviewerHarness } : {}),
 		...(Object.keys(agentConfig).length ? { agentConfig } : {}),
 	};
 }

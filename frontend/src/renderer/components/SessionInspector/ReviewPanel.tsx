@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { InspectorSection as Section, inspectorEmptyClass } from "@tallpine/product-ui";
 import { Archive, Info, Play, Loader2, X } from "lucide-react";
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiErrorMessage } from "../../lib/api-client";
 import { sessionUiKey } from "../../lib/hosts";
 import { AgentAvatar } from "../AgentAvatar";

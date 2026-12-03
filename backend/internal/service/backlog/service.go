@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite/store"
 )
 
@@ -60,7 +60,7 @@ func New(d Deps) *Service {
 // unless Open is set; humans always create open items.
 func (s *Service) Create(ctx context.Context, projectID domain.ProjectID, actor Actor, in CreateInput) (View, error) {
 	if strings.TrimSpace(string(projectID)) == "" {
-		return View{}, apierr.Invalid("INVALID_PROJECT_ID", "Project id is required", nil)
+		return View{}, apperr.Invalid("INVALID_PROJECT_ID", "Project id is required", nil)
 	}
 	title := strings.TrimSpace(in.Title)
 	item := domain.BacklogItem{
@@ -117,10 +117,10 @@ func (s *Service) List(ctx context.Context, projectID domain.ProjectID, f ListFi
 		f.State = ""
 	}
 	if f.State != "" && f.State != "active" && !f.State.Valid() {
-		return nil, apierr.Invalid("INVALID_BACKLOG_STATE", "State must be inbox, open, done, dropped, active or all", nil)
+		return nil, apperr.Invalid("INVALID_BACKLOG_STATE", "State must be inbox, open, done, dropped, active or all", nil)
 	}
 	if f.Held != "" && f.Held != "held" && f.Held != "unheld" {
-		return nil, apierr.Invalid("INVALID_BACKLOG_FILTER", "held must be held or unheld", nil)
+		return nil, apperr.Invalid("INVALID_BACKLOG_FILTER", "held must be held or unheld", nil)
 	}
 	parentID := ""
 	if f.ParentRef != "" {
@@ -237,11 +237,11 @@ func (s *Service) SetField(ctx context.Context, projectID domain.ProjectID, idOr
 // SetState moves an item between states; reason is kept for done/dropped.
 func (s *Service) SetState(ctx context.Context, projectID domain.ProjectID, idOrRef string, state domain.BacklogState, reason string) (View, error) {
 	if !state.Valid() {
-		return View{}, apierr.Invalid("INVALID_BACKLOG_STATE", "State must be inbox, open, done or dropped", nil)
+		return View{}, apperr.Invalid("INVALID_BACKLOG_STATE", "State must be inbox, open, done or dropped", nil)
 	}
 	reason = strings.TrimSpace(reason)
 	if utf8.RuneCountInString(reason) > domain.MaxBacklogClosedReason {
-		return View{}, apierr.Invalid("INVALID_BACKLOG_REASON", "Reason is too long", nil)
+		return View{}, apperr.Invalid("INVALID_BACKLOG_REASON", "Reason is too long", nil)
 	}
 	item, err := s.resolve(ctx, projectID, idOrRef)
 	if err != nil {
@@ -260,7 +260,7 @@ func (s *Service) SetState(ctx context.Context, projectID domain.ProjectID, idOr
 // Move reorders an item before or after another.
 func (s *Service) Move(ctx context.Context, projectID domain.ProjectID, in MoveInput) error {
 	if (in.BeforeRef == "") == (in.AfterRef == "") {
-		return apierr.Invalid("INVALID_BACKLOG_MOVE", "Give exactly one of before or after", nil)
+		return apperr.Invalid("INVALID_BACKLOG_MOVE", "Give exactly one of before or after", nil)
 	}
 	item, err := s.resolve(ctx, projectID, in.Ref)
 	if err != nil {
@@ -336,18 +336,18 @@ func (s *Service) ItemProject(ctx context.Context, id string) (domain.ProjectID,
 		return "", err
 	}
 	if !ok {
-		return "", apierr.NotFound("BACKLOG_ITEM_NOT_FOUND", "Unknown backlog item")
+		return "", apperr.NotFound("BACKLOG_ITEM_NOT_FOUND", "Unknown backlog item")
 	}
 	return item.ProjectID, nil
 }
 
 func (s *Service) linkTarget(ctx context.Context, projectID domain.ProjectID, idOrRef string, kind domain.BacklogLinkKind, ref string) (domain.BacklogItem, string, error) {
 	if !kind.Valid() {
-		return domain.BacklogItem{}, "", apierr.Invalid("INVALID_BACKLOG_LINK_KIND", "Link kind must be session, pr, issue, artifact, memory, item or blocked_by", nil)
+		return domain.BacklogItem{}, "", apperr.Invalid("INVALID_BACKLOG_LINK_KIND", "Link kind must be session, pr, issue, artifact, memory, item or blocked_by", nil)
 	}
 	ref = strings.TrimSpace(ref)
 	if ref == "" || utf8.RuneCountInString(ref) > 1000 {
-		return domain.BacklogItem{}, "", apierr.Invalid("INVALID_BACKLOG_LINK_REF", "Link ref is required and must be at most 1000 characters", nil)
+		return domain.BacklogItem{}, "", apperr.Invalid("INVALID_BACKLOG_LINK_REF", "Link ref is required and must be at most 1000 characters", nil)
 	}
 	item, err := s.resolve(ctx, projectID, idOrRef)
 	if err != nil {
@@ -367,7 +367,7 @@ func (s *Service) linkTarget(ctx context.Context, projectID domain.ProjectID, id
 func (s *Service) resolve(ctx context.Context, projectID domain.ProjectID, idOrRef string) (domain.BacklogItem, error) {
 	idOrRef = strings.TrimSpace(idOrRef)
 	if idOrRef == "" {
-		return domain.BacklogItem{}, apierr.Invalid("INVALID_BACKLOG_REF", "Item ref is required", nil)
+		return domain.BacklogItem{}, apperr.Invalid("INVALID_BACKLOG_REF", "Item ref is required", nil)
 	}
 	var (
 		item domain.BacklogItem
@@ -376,7 +376,7 @@ func (s *Service) resolve(ctx context.Context, projectID domain.ProjectID, idOrR
 	)
 	if seq, isRef := domain.ParseBacklogRef(idOrRef); isRef && !strings.HasPrefix(idOrRef, "bl_") {
 		if projectID == "" {
-			return domain.BacklogItem{}, apierr.Invalid("INVALID_PROJECT_ID", "A project is required to resolve a ref", nil)
+			return domain.BacklogItem{}, apperr.Invalid("INVALID_PROJECT_ID", "A project is required to resolve a ref", nil)
 		}
 		item, ok, err = s.store.GetBacklogItemByRef(ctx, projectID, seq)
 	} else {
@@ -386,7 +386,7 @@ func (s *Service) resolve(ctx context.Context, projectID domain.ProjectID, idOrR
 		return domain.BacklogItem{}, err
 	}
 	if !ok || (projectID != "" && item.ProjectID != projectID) {
-		return domain.BacklogItem{}, apierr.NotFound("BACKLOG_ITEM_NOT_FOUND", "Unknown backlog item")
+		return domain.BacklogItem{}, apperr.NotFound("BACKLOG_ITEM_NOT_FOUND", "Unknown backlog item")
 	}
 	return item, nil
 }
@@ -397,7 +397,7 @@ func (s *Service) view(ctx context.Context, item domain.BacklogItem) (View, erro
 		return View{}, err
 	}
 	if !ok {
-		return View{}, apierr.NotFound("BACKLOG_ITEM_NOT_FOUND", "Unknown backlog item")
+		return View{}, apperr.NotFound("BACKLOG_ITEM_NOT_FOUND", "Unknown backlog item")
 	}
 	v := View{BacklogItem: full, Plan: s.plans.Summary(ctx, full.ID, true)}
 	if full.ParentID != "" {
@@ -435,19 +435,19 @@ func (s *Service) view(ctx context.Context, item domain.BacklogItem) (View, erro
 func validateItem(i domain.BacklogItem) error {
 	switch {
 	case strings.TrimSpace(i.Title) == "" || utf8.RuneCountInString(i.Title) > domain.MaxBacklogTitle:
-		return apierr.Invalid("INVALID_BACKLOG_TITLE", "Title is required and must be at most 200 characters", nil)
+		return apperr.Invalid("INVALID_BACKLOG_TITLE", "Title is required and must be at most 200 characters", nil)
 	case utf8.RuneCountInString(i.Note) > domain.MaxBacklogNote:
-		return apierr.Invalid("INVALID_BACKLOG_NOTE", "Note must be at most 20000 characters", nil)
+		return apperr.Invalid("INVALID_BACKLOG_NOTE", "Note must be at most 20000 characters", nil)
 	case utf8.RuneCountInString(i.DoneWhen) > domain.MaxBacklogDoneWhen:
-		return apierr.Invalid("INVALID_BACKLOG_DONE_WHEN", "Done-when must be at most 2000 characters", nil)
+		return apperr.Invalid("INVALID_BACKLOG_DONE_WHEN", "Done-when must be at most 2000 characters", nil)
 	case utf8.RuneCountInString(i.Hold) > domain.MaxBacklogHold:
-		return apierr.Invalid("INVALID_BACKLOG_HOLD", "Hold must be at most 200 characters", nil)
+		return apperr.Invalid("INVALID_BACKLOG_HOLD", "Hold must be at most 200 characters", nil)
 	case utf8.RuneCountInString(i.AgentNotes) > domain.MaxBacklogAgentNotes:
-		return apierr.Invalid("INVALID_BACKLOG_AGENT_NOTES", "Agent notes must be at most 20000 characters", nil)
+		return apperr.Invalid("INVALID_BACKLOG_AGENT_NOTES", "Agent notes must be at most 20000 characters", nil)
 	case !i.Scope.Valid():
-		return apierr.Invalid("INVALID_BACKLOG_SCOPE", "Scope must be local, pr or pr-merge", nil)
+		return apperr.Invalid("INVALID_BACKLOG_SCOPE", "Scope must be local, pr or pr-merge", nil)
 	case !i.Origin.Kind.Valid():
-		return apierr.Invalid("INVALID_BACKLOG_ORIGIN", "Unknown origin", nil)
+		return apperr.Invalid("INVALID_BACKLOG_ORIGIN", "Unknown origin", nil)
 	}
 	return nil
 }
@@ -457,21 +457,21 @@ func mapError(err error) error {
 	case err == nil:
 		return nil
 	case errors.Is(err, domain.ErrBacklogNotFound):
-		return apierr.NotFound("BACKLOG_ITEM_NOT_FOUND", "Unknown backlog item")
+		return apperr.NotFound("BACKLOG_ITEM_NOT_FOUND", "Unknown backlog item")
 	case errors.Is(err, domain.ErrBacklogHierarchy):
-		return apierr.Conflict("BACKLOG_HIERARCHY", cleanMsg(err), nil)
+		return apperr.Conflict("BACKLOG_HIERARCHY", cleanMsg(err), nil)
 	case errors.Is(err, domain.ErrBacklogNotClosed):
-		return apierr.Conflict("BACKLOG_NOT_CLOSED", cleanMsg(err), nil)
+		return apperr.Conflict("BACKLOG_NOT_CLOSED", cleanMsg(err), nil)
 	case errors.Is(err, domain.ErrBacklogCycle):
-		return apierr.Conflict("BACKLOG_CYCLE", "That blocked_by link would create a cycle", nil)
+		return apperr.Conflict("BACKLOG_CYCLE", "That blocked_by link would create a cycle", nil)
 	case errors.Is(err, domain.ErrBacklogCrossProject):
-		return apierr.Invalid("BACKLOG_CROSS_PROJECT", "Items must belong to the same project", nil)
+		return apperr.Invalid("BACKLOG_CROSS_PROJECT", "Items must belong to the same project", nil)
 	case errors.Is(err, domain.ErrBacklogInvalidField):
-		return apierr.Invalid("INVALID_BACKLOG_FIELD", cleanMsg(err), nil)
+		return apperr.Invalid("INVALID_BACKLOG_FIELD", cleanMsg(err), nil)
 	case errors.Is(err, domain.ErrBacklogInvalid):
-		return apierr.Invalid("INVALID_BACKLOG_REQUEST", cleanMsg(err), nil)
+		return apperr.Invalid("INVALID_BACKLOG_REQUEST", cleanMsg(err), nil)
 	case errors.Is(err, domain.ErrProjectUnknown):
-		return apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
+		return apperr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
 	}
 	return err
 }

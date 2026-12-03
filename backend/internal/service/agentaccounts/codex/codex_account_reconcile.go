@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -525,7 +525,7 @@ func (m *codexAccountManager) setManagedGlobal(accountID string) {
 func mapUnknownCodexAccount(err error) error {
 	var unknown unknownCodexAccountError
 	if errors.As(err, &unknown) {
-		return apierr.Invalid("INVALID_CODEX_ACCOUNT_ID", "Unknown Codex account", map[string]any{"accountId": unknown.id})
+		return apperr.Invalid("INVALID_CODEX_ACCOUNT_ID", "Unknown Codex account", map[string]any{"accountId": unknown.id})
 	}
 	return err
 }

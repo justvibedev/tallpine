@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ConversationMessage } from "../../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
 import { latestReplyUnanswered } from "./orchestratorNeedsYou";
 
 const msg = (o: Partial<ConversationMessage>): ConversationMessage =>

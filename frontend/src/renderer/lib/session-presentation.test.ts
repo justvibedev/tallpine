@@ -15,6 +15,7 @@ function sessionWith(overrides: Partial<WorkspaceSession>): WorkspaceSession {
 	return {
 		id: "sess-1",
 		workspaceId: "ws-1",
+		kanbanColumn: "building",
 		workspaceName: "my-app",
 		title: "fix-bug",
 		provider: "claude-code",

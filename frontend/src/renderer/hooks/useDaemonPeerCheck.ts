@@ -3,7 +3,7 @@ import { apiClient, apiErrorMessage } from "../lib/api-client";
 import { silentFailuresQueryKey, useSilentFailures } from "./useSilentFailures";
 
 /** The owner's off switch for the daemon peer check (B631). */
-export const PEER_CHECK_KEY = "app.daemon.peerCheck";
+const PEER_CHECK_KEY = "app.daemon.peerCheck";
 
 /**
  * The daemon peer check: whether this build can check callers at all, the

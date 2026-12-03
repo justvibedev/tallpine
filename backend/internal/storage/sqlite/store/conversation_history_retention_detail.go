@@ -11,8 +11,8 @@ import (
 
 // prunableDetailFields maps each long detail field a history prune may shorten
 // to the flag the timeline reads to say it was cut. A field is listed only when
-// the client can mark it as cut (frontend/src/renderer/types/conversation/
-// details.ts); anything else, including file oldText/newText, is left whole.
+// the client can mark it as cut (packages/shared/chat/
+// conversation-activity.ts); anything else, including file oldText/newText, is left whole.
 var prunableDetailFields = map[string]string{
 	"output":        "outputTruncated",
 	"text":          "textTruncated",

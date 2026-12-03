@@ -1,5 +1,5 @@
 /** Validation and normalisation of stored draft shapes. */
-import type { ConversationContentSummary } from "../../types/conversation";
+import type { ConversationContentSummary } from "@tallpine/shared/chat/conversation";
 import { ChatDraftScopeInput, ChatSessionDraft, CHAT_DRAFT_SCHEMA_VERSION, ChatDraftAttachment, ChatDraftAttachmentResize, ChatDraftExcerptReference, ChatDraftInlineEdit, ChatDraftDeliveryState, ChatComposerDelivery, ChatInlineEditDelivery, ChatDraftScope } from "./types";
 import { normalizeScope } from "./store";
 

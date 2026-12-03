@@ -5,13 +5,13 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 func requireOrchestrator(actor Actor) error {
 	if actor.Kind != domain.BacklogOriginOrchestrator {
-		return apierr.Forbidden("BACKLOG_RUN_FORBIDDEN", "Only the orchestrator can write the plan or item progress")
+		return apperr.Forbidden("BACKLOG_RUN_FORBIDDEN", "Only the orchestrator can write the plan or item progress")
 	}
 	return nil
 }
@@ -95,7 +95,7 @@ func (s *RunService) control(ctx context.Context, projectID domain.ProjectID, ac
 		return RunView{}, err
 	}
 	if actor.Kind != domain.BacklogOriginHuman && actor.Kind != domain.BacklogOriginOrchestrator {
-		return RunView{}, apierr.Forbidden("BACKLOG_RUN_FORBIDDEN", "Only the owner or the orchestrator can control a run")
+		return RunView{}, apperr.Forbidden("BACKLOG_RUN_FORBIDDEN", "Only the owner or the orchestrator can control a run")
 	}
 	run, err := s.getRun(ctx, projectID, ref)
 	if err != nil {

@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	"tallpine.eu/tallpine/backend/internal/settingsreg"
 )
 

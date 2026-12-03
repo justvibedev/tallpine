@@ -6,7 +6,7 @@ import { setApiBaseUrl } from "../../lib/api-client";
 import { resetDaemonTcpCache } from "../../lib/daemon-tcp";
 import { tallpineBridge } from "../../lib/bridge";
 import { useUiStore } from "../../stores/ui-store";
-import type { ConversationActivity } from "../../types/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import type { SessionArtifact } from "../../types/workspace";
 import { ActivityRow } from "./ChatTimelineItems";
 import { ChatImageSourceProvider } from "./chat-image-source";

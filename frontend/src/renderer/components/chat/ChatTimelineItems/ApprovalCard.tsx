@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, CornerDownLeft } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../ui/dropdown-menu";
-import { type ActivityKind, type ConversationActivity, type DecisionOption } from "../../../types/conversation";
+import { type ActivityKind } from "@tallpine/shared/chat/conversation";
+import { type ConversationActivity, type DecisionOption } from "@tallpine/shared/chat/conversation-activity";
 
 /**
  * A decision the agent is blocked on.

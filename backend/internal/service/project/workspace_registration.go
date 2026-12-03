@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/gitdefault"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -38,7 +38,7 @@ func prepareWorkspaceProject(ctx context.Context, parent string, projectID domai
 		return nil, err
 	}
 	if len(children) == 0 {
-		return nil, apierr.Invalid("WORKSPACE_REPOS_REQUIRED", "Workspace project must contain at least one direct child git repository", map[string]any{
+		return nil, apperr.Invalid("WORKSPACE_REPOS_REQUIRED", "Workspace project must contain at least one direct child git repository", map[string]any{
 			"suggestedFix": "Create or move child repositories directly under the workspace folder, then retry.",
 		})
 	}
@@ -52,7 +52,7 @@ func prepareWorkspaceProject(ctx context.Context, parent string, projectID domai
 		}
 	}
 	if !hasReady {
-		return nil, apierr.Invalid("WORKSPACE_NO_READY_REPOS", "Workspace project must contain at least one fully resolved git repository with an origin remote", map[string]any{
+		return nil, apperr.Invalid("WORKSPACE_NO_READY_REPOS", "Workspace project must contain at least one fully resolved git repository with an origin remote", map[string]any{
 			"suggestedFix": "Initialize at least one child repository with a remote origin, then retry.",
 		})
 	}
@@ -94,7 +94,7 @@ func validateWorkspaceParent(ctx context.Context, parent string) error {
 			if probeErr == nil {
 				probeErr = errCD
 			}
-			return apierr.Invalid("WORKSPACE_PARENT_IS_WORKTREE",
+			return apperr.Invalid("WORKSPACE_PARENT_IS_WORKTREE",
 				"Workspace parent has a .git file that could not be inspected; it may be a linked worktree of another repository",
 				map[string]any{
 					"path":         parent,
@@ -126,7 +126,7 @@ func validateWorkspaceParent(ctx context.Context, parent string) error {
 		// In a linked worktree --git-dir != --git-common-dir; in a separate-git-dir
 		// repo they are the same (both point to the external git directory).
 		if absGitDir != absCommonDir {
-			return apierr.Invalid("WORKSPACE_PARENT_IS_WORKTREE",
+			return apperr.Invalid("WORKSPACE_PARENT_IS_WORKTREE",
 				"Workspace parent must be a standalone repository or plain folder, not a worktree of another repository",
 				map[string]any{
 					"path":         parent,
@@ -142,7 +142,7 @@ func validateWorkspaceParent(ctx context.Context, parent string) error {
 	// Only reject on a definite "true" — if git can't run, keep the normal path.
 	if out, err := gitOutput(ctx, parent, "rev-parse", "--is-bare-repository"); err == nil {
 		if strings.TrimSpace(out) == "true" {
-			return apierr.Invalid("WORKSPACE_PARENT_BARE",
+			return apperr.Invalid("WORKSPACE_PARENT_BARE",
 				"Workspace parent must not be a bare repository",
 				map[string]any{
 					"path":         parent,
@@ -156,7 +156,7 @@ func validateWorkspaceParent(ctx context.Context, parent string) error {
 func detectWorkspaceChildren(ctx context.Context, parent string, projectID domain.ProjectID, registeredAt time.Time) ([]domain.WorkspaceRepoRecord, error) {
 	entries, err := os.ReadDir(parent)
 	if err != nil {
-		return nil, apierr.Invalid("INVALID_PATH", "Workspace path could not be read", nil)
+		return nil, apperr.Invalid("INVALID_PATH", "Workspace path could not be read", nil)
 	}
 	var repos []domain.WorkspaceRepoRecord
 	for _, entry := range entries {
@@ -169,7 +169,7 @@ func detectWorkspaceChildren(ctx context.Context, parent string, projectID domai
 		}
 		child := filepath.Join(parent, name)
 		if name == domain.RootWorkspaceRepoName {
-			return nil, apierr.Invalid("WORKSPACE_CHILD_RESERVED_NAME",
+			return nil, apperr.Invalid("WORKSPACE_CHILD_RESERVED_NAME",
 				"Child repository name is reserved for internal use",
 				map[string]any{
 					"path":         child,
@@ -187,7 +187,7 @@ func detectWorkspaceChildren(ctx context.Context, parent string, projectID domai
 			continue
 		}
 		if err := validateWorkspaceChild(ctx, child); err != nil {
-			var apiErr *apierr.Error
+			var apiErr *apperr.Error
 			if errors.As(err, &apiErr) && (apiErr.Code == "WORKSPACE_CHILD_ORIGIN_REQUIRED" || apiErr.Code == "WORKSPACE_CHILD_UNBORN" || apiErr.Code == "WORKSPACE_CHILD_IS_WORKTREE") {
 				repos = append(repos, domain.WorkspaceRepoRecord{
 					ProjectID:     projectID,
@@ -222,27 +222,27 @@ func validateWorkspaceChild(ctx context.Context, child string) error {
 	gitPath := filepath.Join(child, ".git")
 	info, err := os.Lstat(gitPath)
 	if err != nil {
-		return apierr.Invalid("INVALID_WORKSPACE_CHILD", "Workspace child repository is missing a .git directory", map[string]any{"path": child})
+		return apperr.Invalid("INVALID_WORKSPACE_CHILD", "Workspace child repository is missing a .git directory", map[string]any{"path": child})
 	}
 	if !info.IsDir() {
-		return apierr.Invalid("WORKSPACE_CHILD_IS_WORKTREE", "Workspace child repositories must be standalone repos, not worktrees of an external repo", map[string]any{
+		return apperr.Invalid("WORKSPACE_CHILD_IS_WORKTREE", "Workspace child repositories must be standalone repos, not worktrees of an external repo", map[string]any{
 			"path":         child,
 			"suggestedFix": "Register a standalone child repository, or clone/init it directly under the workspace parent.",
 		})
 	}
 	if out, err := gitOutput(ctx, child, "rev-parse", "--is-bare-repository"); err != nil {
-		return apierr.Invalid("INVALID_WORKSPACE_CHILD", "Workspace child repository could not be inspected", map[string]any{"path": child, "error": err.Error()})
+		return apperr.Invalid("INVALID_WORKSPACE_CHILD", "Workspace child repository could not be inspected", map[string]any{"path": child, "error": err.Error()})
 	} else if strings.TrimSpace(out) == "true" {
-		return apierr.Invalid("WORKSPACE_CHILD_BARE", "Workspace child repositories must not be bare repositories", map[string]any{"path": child})
+		return apperr.Invalid("WORKSPACE_CHILD_BARE", "Workspace child repositories must not be bare repositories", map[string]any{"path": child})
 	}
 	if _, err := gitOutput(ctx, child, "rev-parse", "--verify", "HEAD"); err != nil {
-		return apierr.Invalid("WORKSPACE_CHILD_UNBORN", "Workspace child repositories must have at least one commit", map[string]any{
+		return apperr.Invalid("WORKSPACE_CHILD_UNBORN", "Workspace child repositories must have at least one commit", map[string]any{
 			"path":         child,
 			"suggestedFix": "Run `git init -b main`, add the initial files, and create the first commit before registering the workspace.",
 		})
 	}
 	if origin := resolveGitOriginURL(child); origin == "" {
-		return apierr.Invalid("WORKSPACE_CHILD_ORIGIN_REQUIRED", "Workspace child repositories must have an origin remote configured", map[string]any{
+		return apperr.Invalid("WORKSPACE_CHILD_ORIGIN_REQUIRED", "Workspace child repositories must have an origin remote configured", map[string]any{
 			"path":         child,
 			"suggestedFix": "Run `git remote add origin <url>` in the child repository, then retry.",
 		})
@@ -253,7 +253,7 @@ func validateWorkspaceChild(ctx context.Context, child string) error {
 func adoptWorkspaceParent(ctx context.Context, parent string, repos []domain.WorkspaceRepoRecord) error {
 	changed, err := ensureWorkspaceGitignore(parent, repos)
 	if err != nil {
-		return apierr.Invalid("WORKSPACE_PARENT_GITIGNORE_FAILED", "Failed to update workspace parent .gitignore", map[string]any{"error": err.Error()})
+		return apperr.Invalid("WORKSPACE_PARENT_GITIGNORE_FAILED", "Failed to update workspace parent .gitignore", map[string]any{"error": err.Error()})
 	}
 	needsCommit := changed
 	if !needsCommit {
@@ -262,17 +262,17 @@ func adoptWorkspaceParent(ctx context.Context, parent string, repos []domain.Wor
 	}
 	if needsCommit {
 		if _, err := gitOutput(ctx, parent, "add", ".gitignore"); err != nil {
-			return apierr.Invalid("WORKSPACE_PARENT_GITIGNORE_FAILED", "Failed to stage workspace parent .gitignore", map[string]any{"error": err.Error()})
+			return apperr.Invalid("WORKSPACE_PARENT_GITIGNORE_FAILED", "Failed to stage workspace parent .gitignore", map[string]any{"error": err.Error()})
 		}
 		if err := guardNoGitlinks(ctx, parent); err != nil {
 			return err
 		}
 		if _, err := gitOutput(ctx, parent, "commit", "-m", "chore: configure Tallpine workspace ignores", "--", ".gitignore"); err != nil {
-			return apierr.Invalid("WORKSPACE_PARENT_COMMIT_FAILED", "Failed to commit workspace parent .gitignore", map[string]any{"error": err.Error()})
+			return apperr.Invalid("WORKSPACE_PARENT_COMMIT_FAILED", "Failed to commit workspace parent .gitignore", map[string]any{"error": err.Error()})
 		}
 	}
 	if err := recordWorkspaceDefault(ctx, parent); err != nil {
-		return apierr.Invalid("WORKSPACE_PARENT_DEFAULT_FAILED", "Failed to record the workspace parent default branch", map[string]any{"error": err.Error()})
+		return apperr.Invalid("WORKSPACE_PARENT_DEFAULT_FAILED", "Failed to record the workspace parent default branch", map[string]any{"error": err.Error()})
 	}
 	return nil
 }
@@ -303,7 +303,7 @@ func initWorkspaceParentWithGit(ctx context.Context, parent string, repos []doma
 	gitignoreExisted := readErr == nil
 
 	if _, err := runGit(ctx, parent, "init", "-b", domain.DefaultBranchName); err != nil {
-		return apierr.Invalid("WORKSPACE_PARENT_INIT_FAILED", "Failed to initialize workspace parent git repository", map[string]any{"error": err.Error()})
+		return apperr.Invalid("WORKSPACE_PARENT_INIT_FAILED", "Failed to initialize workspace parent git repository", map[string]any{"error": err.Error()})
 	}
 
 	// Rollback helper: remove the .git dir we just created and restore the
@@ -321,20 +321,20 @@ func initWorkspaceParentWithGit(ctx context.Context, parent string, repos []doma
 	}()
 
 	if _, err := runGit(ctx, parent, "config", "--local", gitdefault.ManagedDefaultConfigKey, domain.DefaultBranchName); err != nil {
-		return apierr.Invalid("WORKSPACE_PARENT_INIT_FAILED", "Failed to record the workspace root default branch", map[string]any{"error": err.Error()})
+		return apperr.Invalid("WORKSPACE_PARENT_INIT_FAILED", "Failed to record the workspace root default branch", map[string]any{"error": err.Error()})
 	}
 
 	if _, err := ensureWorkspaceGitignore(parent, repos); err != nil {
-		return apierr.Invalid("WORKSPACE_PARENT_GITIGNORE_FAILED", "Failed to write workspace parent .gitignore", map[string]any{"error": err.Error()})
+		return apperr.Invalid("WORKSPACE_PARENT_GITIGNORE_FAILED", "Failed to write workspace parent .gitignore", map[string]any{"error": err.Error()})
 	}
 	if _, err := runGit(ctx, parent, "add", "-A"); err != nil {
-		return apierr.Invalid("WORKSPACE_PARENT_ADD_FAILED", "Failed to stage workspace parent files", map[string]any{"error": err.Error()})
+		return apperr.Invalid("WORKSPACE_PARENT_ADD_FAILED", "Failed to stage workspace parent files", map[string]any{"error": err.Error()})
 	}
 	if err := guardNoGitlinks(ctx, parent); err != nil {
 		return err
 	}
 	if _, err := runGit(ctx, parent, "commit", "-m", "chore: initialize Tallpine workspace root"); err != nil {
-		return apierr.Invalid("WORKSPACE_PARENT_COMMIT_FAILED", "Failed to create workspace parent initial commit", map[string]any{"error": err.Error()})
+		return apperr.Invalid("WORKSPACE_PARENT_COMMIT_FAILED", "Failed to create workspace parent initial commit", map[string]any{"error": err.Error()})
 	}
 	return nil
 }
@@ -394,7 +394,7 @@ func resolveWorkspaceChildDefaultBranch(ctx context.Context, child string) strin
 func guardNoGitlinks(ctx context.Context, repo string) error {
 	out, err := gitOutput(ctx, repo, "ls-files", "-s")
 	if err != nil {
-		return apierr.Invalid("WORKSPACE_PARENT_INDEX_FAILED", "Failed to inspect workspace parent index", map[string]any{"error": err.Error()})
+		return apperr.Invalid("WORKSPACE_PARENT_INDEX_FAILED", "Failed to inspect workspace parent index", map[string]any{"error": err.Error()})
 	}
 	var paths []string
 	s := bufio.NewScanner(strings.NewReader(out))
@@ -406,10 +406,10 @@ func guardNoGitlinks(ctx context.Context, repo string) error {
 		}
 	}
 	if err := s.Err(); err != nil {
-		return apierr.Invalid("WORKSPACE_PARENT_INDEX_FAILED", "Failed to inspect workspace parent index", map[string]any{"error": err.Error()})
+		return apperr.Invalid("WORKSPACE_PARENT_INDEX_FAILED", "Failed to inspect workspace parent index", map[string]any{"error": err.Error()})
 	}
 	if len(paths) > 0 {
-		return apierr.Invalid("WORKSPACE_PARENT_GITLINK",
+		return apperr.Invalid("WORKSPACE_PARENT_GITLINK",
 			"Workspace parent index contains embedded gitlinks; child repos must be gitignored before committing",
 			map[string]any{
 				"paths": paths,

@@ -22,7 +22,7 @@ import { PlanCard } from "./PlanCard";
 import type { PlanView } from "./planCardModel";
 
 const base: PlanView = {
-	id: "p1", status: "awaiting_answers", prSplit: [],
+	id: "p1", itemId: "B1", status: "awaiting_answers", prSplit: [], comments: [], reviewFocus: [], startedAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
 	questions: [{ id: "q1", text: "DB?", options: [{ id: "a", label: "SQLite" }, { id: "b", label: "Postgres" }], recommended: "b" }],
 	assumptions: [{ id: "as1", text: "Go 1.22" }],
 };

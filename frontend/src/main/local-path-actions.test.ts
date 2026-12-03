@@ -17,8 +17,8 @@ function setup(entries: Record<string, Entry>, platform: NodeJS.Platform = "darw
 		openPath: vi.fn(async () => ""),
 		copyText: vi.fn(),
 		resolveArtifactDir: vi.fn(async (sessionId: string) => {
-			if (sessionId === "gone") throw new Error("no artifacts");
-			if (sessionId === "moved") return "/elsewhere/moved-artifacts";
+			if (sessionId === "gone-1" || sessionId === "p-9") throw new Error("no artifacts");
+			if (sessionId === "moved-1") return "/elsewhere/moved-artifacts";
 			if (sessionId.length < 2) throw new Error("not a session"); // a project folder name
 			// `p-*` sessions use the per-project layout, the rest the older flat one.
 			return sessionId.startsWith("p-") ? `/data/artifacts/p/${sessionId}` : `/data/artifacts/${sessionId}`;
@@ -165,8 +165,8 @@ describe("inspect image source for a chat session", () => {
 
 	it("maps another session's artifact only when it sits inside that session's own directory", async () => {
 		expect(await image("/data/artifacts/s-2/shots/one.webp")).toEqual({ kind: "artifact", sessionId: "s-2", path: "shots/one.webp" });
-		expect(await image("/data/artifacts/moved/one.png")).toBeUndefined();
-		expect(await image("/data/artifacts/gone/one.png")).toBeUndefined();
+		expect(await image("/data/artifacts/moved-1/one.png")).toBeUndefined();
+		expect(await image("/data/artifacts/gone-1/one.png")).toBeUndefined();
 	});
 
 	it("maps another session's artifact across both layouts", async () => {
@@ -174,7 +174,21 @@ describe("inspect image source for a chat session", () => {
 		expect(await image("/data/artifacts/p/p-2/shot.png")).toEqual({ kind: "artifact", sessionId: "p-2", path: "shot.png" });
 		expect(await image("/data/artifacts/s-2/shot.png", "p-1")).toEqual({ kind: "artifact", sessionId: "s-2", path: "shot.png" });
 		expect(await image("/data/artifacts/p/p-1/a/b.png", "p-1")).toEqual({ kind: "artifact", sessionId: "p-1", path: "a/b.png" });
-		expect(await image("/data/artifacts/p/gone/shot.png", "p-1")).toBeUndefined();
+		expect(await image("/data/artifacts/p/p-9/shot.png", "p-1")).toBeUndefined();
+	});
+
+	// A legacy flat dir `<artifacts>/<session>/<folder>/…`: the folder is not a session, so it is never asked for.
+	it.each([
+		["the chat's own legacy folder", "/data/artifacts/dpf-1/scan-animations/a.png", "dpf-1", { kind: "artifact", sessionId: "dpf-1", path: "scan-animations/a.png" }, ["dpf-1"]],
+		["another session's legacy folder", "/data/artifacts/dpf-1/scan-animations/a.png", "s-1", { kind: "artifact", sessionId: "dpf-1", path: "scan-animations/a.png" }, ["s-1", "dpf-1"]],
+		["a legacy folder named like a session of another project", "/data/artifacts/dpf-1/run-2/a.png", "s-1", { kind: "artifact", sessionId: "dpf-1", path: "run-2/a.png" }, ["s-1", "dpf-1"]],
+		["a per-project session that is gone", "/data/artifacts/p/p-9/shot.png", "s-1", undefined, ["s-1", "p-9"]],
+		["a folder no session owns", "/data/artifacts/dpf/context-health/a.png", "s-1", undefined, ["s-1"]],
+	])("looks up only the owning session for %s", async (_name, target, chat, expected, lookups) => {
+		const { actions, deps } = setup({ [target]: file });
+		const inspection = await actions.inspect(target, chat);
+		expect(inspection.ok && inspection.image).toEqual(expected);
+		expect(deps.resolveArtifactDir.mock.calls.map(([id]) => id)).toEqual(lookups);
 	});
 
 	it("maps nothing for a same-named segment outside the real roots", async () => {

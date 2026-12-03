@@ -1,4 +1,4 @@
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { WORKER_DEFAULT_REVIEWERS } from "../../lib/reviewer-harnesses";
 import type { WorkspaceSession } from "../../types/workspace";
 import { ProjectConfig, OpenReviewerTerminal } from "./types";

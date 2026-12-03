@@ -42,6 +42,39 @@ func TestSessionHistory_PrintsTurnsForTheCurrentSession(t *testing.T) {
 	}
 }
 
+func TestSessionHistory_PrintsUnfinishedTurnsAndToolCalls(t *testing.T) {
+	cfg := setConfigEnv(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"turns":[
+			{"userRequest":"status update please","agentResponse":"","at":"2026-11-26T08:10:25Z","harness":"kiro",
+			 "state":"failed","error":"controller ended before the turn completed"},
+			{"userRequest":"build Splitly","agentResponse":"Scaffolding the project","at":"2026-11-26T07:57:29Z","harness":"kiro",
+			 "state":"interrupted","toolCallsOmitted":3,"toolCalls":[
+			  {"kind":"command","status":"completed","summary":"Run Command","input":"git status","output":"On branch main\nnothing to commit"}]},
+			{"userRequest":"say hi","agentResponse":"hi","at":"2026-11-26T07:50:00Z","state":"completed"}],"total":3,"offset":0}`))
+	}))
+	t.Cleanup(srv.Close)
+	writeRunFileFor(t, cfg, srv)
+
+	out, errOut, err := executeCLI(t, Deps{ProcessAlive: func(int) bool { return true }}, "session", "history", "testproj2-2")
+	if err != nil {
+		t.Fatalf("session history failed: %v\nstderr=%s", err, errOut)
+	}
+	for _, want := range []string{
+		"## Turn 3 of 3  2026-11-26T08:10:25Z  kiro  [failed: controller ended before the turn completed]",
+		"(no output: the turn was failed)",
+		"## Turn 2 of 3  2026-11-26T07:57:29Z  kiro  [interrupted]",
+		"Tool calls (4):\n  (3 earlier tool calls not shown)\n- Run Command [completed]: git status\n    On branch main\n    nothing to commit\n",
+		"Assistant (partial, the turn was interrupted):\nScaffolding the project",
+		"## Turn 1 of 3  2026-11-26T07:50:00Z\nUser:\nsay hi\n\nAssistant:\nhi",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("output is missing %q:\n%s", want, out)
+		}
+	}
+}
+
 func TestSessionHistory_RequiresASessionOutsideTallpine(t *testing.T) {
 	setConfigEnv(t)
 	t.Setenv("TALLPINE_SESSION_ID", "")

@@ -4,7 +4,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { chatFixtureEmpty } from "../lib/chat-fixture";
-import type { ConversationMessage, ConversationSnapshot } from "../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 
 const { clientForSessionHost, post } = vi.hoisted(() => ({ clientForSessionHost: vi.fn(), post: vi.fn() }));
 vi.mock("../lib/host-clients", () => ({ clientForSessionHost }));

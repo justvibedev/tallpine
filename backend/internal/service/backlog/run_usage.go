@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // ItemUsage reads what the item's linked sessions have used from the usage
@@ -74,7 +74,7 @@ func (s *RunService) runUsage(ctx context.Context, run domain.BacklogRun) (ItemU
 
 func (s *RunService) requireEnabled() error {
 	if !s.enabled {
-		return apierr.NotFound("BACKLOG_RUN_DISABLED", "Backlog run mode is off (TALLPINE_BACKLOG_RUN=off on this daemon)")
+		return apperr.NotFound("BACKLOG_RUN_DISABLED", "Backlog run mode is off (TALLPINE_BACKLOG_RUN=off on this daemon)")
 	}
 	return nil
 }

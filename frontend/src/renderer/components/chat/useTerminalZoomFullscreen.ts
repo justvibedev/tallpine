@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type WheelEvent as ReactWheelEvent, RefObject } from "react";
-import { clampTerminalFontSize, initialTerminalFontSize, terminalFontSizeStorageKey } from "../../lib/terminal-font-size";
+import { clampTerminalFontSize, initialTerminalFontSize } from "../../lib/terminal-font-size";
 import { WHEEL_ZOOM_RESET_MS, WHEEL_ZOOM_THRESHOLD } from "./chat-workspace-constants";
+import { terminalFontSizeStorageKey } from "../../lib/storage-keys";
 
 /**
  * Terminal font zoom and fullscreen for the chat surface.

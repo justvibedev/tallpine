@@ -7,7 +7,7 @@ import { CopyButton } from "../CopyButton";
 import { ChatLocalImageStrip } from "../ChatLocalImageStrip";
 import { ChatLocalMedia } from "../ChatLocalMedia";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip";
-import { type ConversationMessage } from "../../../types/conversation";
+import { type ConversationMessage } from "@tallpine/shared/chat/conversation";
 import { formatDuration, formatMessageTimestamp } from "./format";
 import { useSmoothStreamingText } from "./streaming";
 import { Spinner } from "../../ui/spinner";

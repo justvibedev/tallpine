@@ -1,13 +1,7 @@
 import type { BrowserRect } from "./types";
+import type { BrowserDevToolsPlacement } from "../../shared/ipc-types/browser-view";
 
-export type BrowserDevToolsState = {
-  viewId: string;
-  open: boolean;
-  activeTabId: string;
-  placement?: BrowserDevToolsPlacement;
-};
-
-export type BrowserDevToolsPlacement = "right" | "bottom" | "left" | "undocked";
+export type { BrowserDevToolsPlacement, BrowserDevToolsState } from "../../shared/ipc-types/browser-view";
 
 export type BrowserDevToolsInput = {
   viewId: string;

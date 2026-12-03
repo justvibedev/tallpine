@@ -1,7 +1,7 @@
 import { createContext, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plug } from "lucide-react";
-import { type ConversationActivity } from "../../../types/conversation";
+import { type ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 
 /**
  * Sends a line to the agent as the next message. The MCP notice uses it to run

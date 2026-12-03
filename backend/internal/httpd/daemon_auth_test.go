@@ -17,7 +17,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/daemontoken"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	"tallpine.eu/tallpine/backend/internal/terminal"
 )
 

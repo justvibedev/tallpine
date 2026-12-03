@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/brand"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/gitdefault"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 type repositorySetupTarget int
@@ -54,25 +54,25 @@ func (m *Service) InitializeRepository(ctx context.Context, in InitializeReposit
 			}
 		}()
 		if _, err := gitOutput(ctx, path, "init", "-b", domain.DefaultBranchName); err != nil {
-			return InitializeRepositoryResult{}, apierr.Invalid("GIT_INIT_FAILED", "Could not initialize a Git repository in this folder.", map[string]any{"error": err.Error()})
+			return InitializeRepositoryResult{}, apperr.Invalid("GIT_INIT_FAILED", "Could not initialize a Git repository in this folder.", map[string]any{"error": err.Error()})
 		}
 	}
 	if err := gitdefault.New("git", nil).RecordInitialBranch(ctx, path); err != nil {
-		return InitializeRepositoryResult{}, apierr.Invalid("GIT_INIT_FAILED", "Could not record the default branch for this repository.", map[string]any{"error": err.Error()})
+		return InitializeRepositoryResult{}, apperr.Invalid("GIT_INIT_FAILED", "Could not record the default branch for this repository.", map[string]any{"error": err.Error()})
 	}
 
 	if _, err := gitOutput(ctx, path, "add", "-A"); err != nil {
-		return InitializeRepositoryResult{}, apierr.Invalid("GIT_ADD_FAILED", "Could not stage files for the initial commit.", map[string]any{"error": err.Error()})
+		return InitializeRepositoryResult{}, apperr.Invalid("GIT_ADD_FAILED", "Could not stage files for the initial commit.", map[string]any{"error": err.Error()})
 	}
 	if _, err := gitOutput(ctx, path, "-c", "user.name=Tallpine", "-c", "user.email=tallpine@example.com", "commit", "--allow-empty", "-m", "initial commit"); err != nil {
-		return InitializeRepositoryResult{}, apierr.Invalid("INITIAL_COMMIT_FAILED", "Could not create the initial commit.", map[string]any{"error": err.Error()})
+		return InitializeRepositoryResult{}, apperr.Invalid("INITIAL_COMMIT_FAILED", "Could not create the initial commit.", map[string]any{"error": err.Error()})
 	}
 	return InitializeRepositoryResult{Path: path}, nil
 }
 
 func classifyRepositorySetupTarget(ctx context.Context, path string) (repositorySetupTarget, error) {
 	if isBareGitRepository(ctx, path) {
-		return repositorySetupPlainFolder, apierr.Invalid("PROJECT_BARE_REPOSITORY", "Selected folder must be a non-bare Git repository or a plain folder.", map[string]any{
+		return repositorySetupPlainFolder, apperr.Invalid("PROJECT_BARE_REPOSITORY", "Selected folder must be a non-bare Git repository or a plain folder.", map[string]any{
 			"path":         path,
 			"suggestedFix": "Use a normal checkout, or select a plain folder for Tallpine to initialize.",
 		})
@@ -80,13 +80,13 @@ func classifyRepositorySetupTarget(ctx context.Context, path string) (repository
 
 	if isGitRepo(path) {
 		if repoHasCommit(ctx, path) {
-			return repositorySetupUnbornRepo, apierr.Conflict("PROJECT_ALREADY_INITIALIZED", "This repository already has commits.", map[string]any{"path": path})
+			return repositorySetupUnbornRepo, apperr.Conflict("PROJECT_ALREADY_INITIALIZED", "This repository already has commits.", map[string]any{"path": path})
 		}
 		return repositorySetupUnbornRepo, nil
 	}
 
 	if hasGitMetadata(path) {
-		return repositorySetupPlainFolder, apierr.Invalid("UNSUPPORTED_GIT_REPO", "Selected folder contains Git metadata that Tallpine could not inspect.", map[string]any{
+		return repositorySetupPlainFolder, apperr.Invalid("UNSUPPORTED_GIT_REPO", "Selected folder contains Git metadata that Tallpine could not inspect.", map[string]any{
 			"path":         path,
 			"suggestedFix": "Repair the Git repository or select a plain folder.",
 		})
@@ -124,7 +124,7 @@ func validateRepositorySetupPathSafety(path string) error {
 }
 
 func unsafeRepositorySetupPathError(path, reason string) error {
-	return apierr.Invalid("PROJECT_SETUP_PATH_UNSAFE", "Selected folder is too broad for automatic Git setup.", map[string]any{
+	return apperr.Invalid("PROJECT_SETUP_PATH_UNSAFE", "Selected folder is too broad for automatic Git setup.", map[string]any{
 		"path":         path,
 		"reason":       reason,
 		"suggestedFix": "Select a specific project folder instead.",
@@ -169,7 +169,7 @@ func snapshotPlainFolderRepositorySetup(path string) func() {
 func rejectNestedGitRepositories(path string) error {
 	nested, err := nestedGitRepositoryPaths(path)
 	if err != nil {
-		return apierr.Invalid("PROJECT_NESTED_REPO_SCAN_FAILED", "Selected folder could not be inspected for nested Git repositories.", map[string]any{
+		return apperr.Invalid("PROJECT_NESTED_REPO_SCAN_FAILED", "Selected folder could not be inspected for nested Git repositories.", map[string]any{
 			"path":  path,
 			"error": err.Error(),
 		})
@@ -177,7 +177,7 @@ func rejectNestedGitRepositories(path string) error {
 	if len(nested) == 0 {
 		return nil
 	}
-	return apierr.Invalid("PROJECT_NESTED_GIT_REPOSITORY", "Selected folder contains nested Git repositories. Select the project repository directly or import the parent folder as a workspace.", map[string]any{
+	return apperr.Invalid("PROJECT_NESTED_GIT_REPOSITORY", "Selected folder contains nested Git repositories. Select the project repository directly or import the parent folder as a workspace.", map[string]any{
 		"path":               path,
 		"nestedRepositories": nested,
 		"suggestedFix":       "Select one nested repository directly, or import the parent folder as a workspace.",

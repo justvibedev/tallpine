@@ -3,7 +3,7 @@ import { Check, ExternalLink, Loader2 } from "lucide-react";
 import { DAEMON_TCP_OFF_ERROR } from "../../../shared/daemon-url";
 import { appI18n } from "../../i18n";
 import { tallpineBridge } from "../../lib/bridge";
-import type { ConversationActivity } from "../../types/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { ACCENT_ACTION_PILL, QUIET_ACTION_PILL } from "./action-pill";
 import { Spinner } from "../ui/spinner";
 

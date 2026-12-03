@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // Scope values of a Dev mode audit line. Only what the route's session or

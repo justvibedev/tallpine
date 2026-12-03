@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/service/ownermsg"
 )
 
@@ -54,7 +54,7 @@ type PlanApproveInput struct {
 var errNoChange = errors.New("plan unchanged")
 
 func invalidPlan(err error) error {
-	return apierr.Invalid("PLAN_INVALID", err.Error(), nil)
+	return apperr.Invalid("PLAN_INVALID", err.Error(), nil)
 }
 
 // plannerPlan returns the item's open plan after checking that the actor is
@@ -72,10 +72,10 @@ func (p *PlanService) plannerPlan(ctx context.Context, projectID domain.ProjectI
 		return domain.BacklogPlan{}, err
 	}
 	if !ok {
-		return domain.BacklogPlan{}, apierr.Conflict("PLAN_NOT_OPEN", fmt.Sprintf("%s has no open plan", item.Ref()), nil)
+		return domain.BacklogPlan{}, apperr.Conflict("PLAN_NOT_OPEN", fmt.Sprintf("%s has no open plan", item.Ref()), nil)
 	}
 	if actor.Kind != domain.BacklogOriginWorker || actor.SessionID == "" || plan.PlannerSessionID == "" || actor.SessionID != string(plan.PlannerSessionID) {
-		return domain.BacklogPlan{}, apierr.Forbidden("PLAN_NOT_PLANNER", "Only the planner session recorded on this plan can submit to it")
+		return domain.BacklogPlan{}, apperr.Forbidden("PLAN_NOT_PLANNER", "Only the planner session recorded on this plan can submit to it")
 	}
 	if p.isInPlace(ctx, plan) {
 		if err := p.authorHasPR(ctx, plan); err != nil {
@@ -104,7 +104,7 @@ func (p *PlanService) SubmitQuestions(ctx context.Context, projectID domain.Proj
 			// Follow-up questions answer an owner comment on the submitted
 			// plan (B831); the answers so far were for the earlier questions.
 			if pl.ResolveComments(domain.PlanCommentQuestions, p.now().UTC()) == 0 {
-				return apierr.Conflict("PLAN_WRONG_STATE", "the plan is submitted: it takes new questions only to answer an owner comment", nil)
+				return apperr.Conflict("PLAN_WRONG_STATE", "the plan is submitted: it takes new questions only to answer an owner comment", nil)
 			}
 			pl.Answers = nil
 		}
@@ -148,7 +148,7 @@ func (p *PlanService) answer(ctx context.Context, projectID domain.ProjectID, ac
 		return domain.BacklogPlan{}, err
 	}
 	if !ok {
-		return domain.BacklogPlan{}, apierr.Conflict("PLAN_NOT_OPEN", fmt.Sprintf("%s has no open plan", item.Ref()), nil)
+		return domain.BacklogPlan{}, apperr.Conflict("PLAN_NOT_OPEN", fmt.Sprintf("%s has no open plan", item.Ref()), nil)
 	}
 	defaults := in.Questions == nil && in.Corrections == nil
 	// An ended planner is dropped from the record in the same write that moves
@@ -158,7 +158,7 @@ func (p *PlanService) answer(ctx context.Context, projectID domain.ProjectID, ac
 	live := open.PlannerSessionID != "" && p.sessions.PlannerLive(ctx, open.PlannerSessionID)
 	plan, err := p.transition(ctx, open.ID, domain.PlanWriting, func(pl *domain.BacklogPlan) error {
 		if pl.Status != domain.PlanAwaitingAnswers {
-			return apierr.Conflict("PLAN_WRONG_STATE", fmt.Sprintf("the plan is %s: it takes answers only while awaiting_answers", pl.Status), nil)
+			return apperr.Conflict("PLAN_WRONG_STATE", fmt.Sprintf("the plan is %s: it takes answers only while awaiting_answers", pl.Status), nil)
 		}
 		answers := domain.PlanAnswers{Questions: map[string]domain.PlanAnswer{}, Corrections: in.Corrections, Defaults: defaults, At: p.now().UTC(), By: "user"}
 		if actor.Kind == domain.BacklogOriginOrchestrator {
@@ -263,7 +263,7 @@ func (p *PlanService) Submit(ctx context.Context, projectID domain.ProjectID, ac
 		return domain.BacklogPlan{}, err
 	}
 	if sessionHasPR(facts, string(plan.PlannerSessionID), "merged", "open", "draft", "closed") {
-		return domain.BacklogPlan{}, apierr.Conflict("PLAN_PLANNER_HAS_PR", "The planner session has a pull request: a planner is read-only", nil)
+		return domain.BacklogPlan{}, apperr.Conflict("PLAN_PLANNER_HAS_PR", "The planner session has a pull request: a planner is read-only", nil)
 	}
 	plan, err = p.storeSubmission(ctx, plan, in)
 	if err != nil {
@@ -350,7 +350,7 @@ func (p *PlanService) approve(ctx context.Context, projectID domain.ProjectID, a
 		return domain.BacklogPlan{}, err
 	}
 	if !ok {
-		return domain.BacklogPlan{}, apierr.Conflict("PLAN_NOT_OPEN", fmt.Sprintf("%s has no open plan", item.Ref()), nil)
+		return domain.BacklogPlan{}, apperr.Conflict("PLAN_NOT_OPEN", fmt.Sprintf("%s has no open plan", item.Ref()), nil)
 	}
 	by, msgID := approvedBy, ""
 	// Children are made before the approval write and deleted if it fails, so a
@@ -383,7 +383,7 @@ func (p *PlanService) approve(ctx context.Context, projectID domain.ProjectID, a
 	}
 	plan, err := p.transition(ctx, open.ID, domain.PlanApproved, func(pl *domain.BacklogPlan) error {
 		if pl.Status != domain.PlanAwaitingApproval {
-			return apierr.Conflict("PLAN_WRONG_STATE", fmt.Sprintf("the plan is %s: only a submitted plan can be approved", pl.Status), nil)
+			return apperr.Conflict("PLAN_WRONG_STATE", fmt.Sprintf("the plan is %s: only a submitted plan can be approved", pl.Status), nil)
 		}
 		if err := approvalBlocked(*pl, in); err != nil {
 			return err
@@ -436,7 +436,7 @@ func (p *PlanService) ReplanWithComment(ctx context.Context, projectID domain.Pr
 		return domain.BacklogPlan{}, err
 	}
 	if item.State != domain.BacklogOpen {
-		return domain.BacklogPlan{}, apierr.Conflict("BACKLOG_ITEM_NOT_OPEN", fmt.Sprintf("%s is %s: only open items can be planned", item.Ref(), item.State), nil)
+		return domain.BacklogPlan{}, apperr.Conflict("BACKLOG_ITEM_NOT_OPEN", fmt.Sprintf("%s is %s: only open items can be planned", item.Ref(), item.State), nil)
 	}
 	cur, hasCur, err := p.store.CurrentBacklogPlanForItem(ctx, item.ID)
 	if err != nil {
@@ -495,7 +495,7 @@ func (p *PlanService) BuildAnyway(ctx context.Context, projectID domain.ProjectI
 		return domain.BacklogPlan{}, err
 	}
 	if !ok || cur.Status != domain.PlanApproved {
-		return domain.BacklogPlan{}, apierr.Conflict("PLAN_WRONG_STATE", fmt.Sprintf("%s has no approved plan", item.Ref()), nil)
+		return domain.BacklogPlan{}, apperr.Conflict("PLAN_WRONG_STATE", fmt.Sprintf("%s has no approved plan", item.Ref()), nil)
 	}
 	return p.store.UpdateBacklogPlan(ctx, cur.ID, func(pl *domain.BacklogPlan) error {
 		if actor.Kind == domain.BacklogOriginOrchestrator {

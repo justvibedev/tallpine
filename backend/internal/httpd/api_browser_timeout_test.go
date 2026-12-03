@@ -52,7 +52,7 @@ func browserCommand(t *testing.T, router http.Handler, action string) *httptest.
 func TestBrowserHandoffOutlivesTheRequestTimeout(t *testing.T) {
 	const requestTimeout = 250 * time.Millisecond
 	probe := &browserBudgetProbe{runFor: 3 * requestTimeout, budget: make(chan time.Duration, 1), live: make(chan bool, 1)}
-	router := NewRouterWithControl(config.Config{RequestTimeout: requestTimeout}, discardLogger(), nil, APIDeps{Browser: probe}, ControlDeps{})
+	router := NewRouterWithControl(config.Config{RequestTimeout: requestTimeout}, discardLogger(), nil, APIDeps{ShellDeps: ShellDeps{Browser: probe}}, ControlDeps{})
 
 	response := browserCommand(t, router, " Handoff ")
 	if response.Code != http.StatusOK {

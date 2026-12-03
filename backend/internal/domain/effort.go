@@ -52,4 +52,8 @@ func LowestEffort(values []string) string {
 var AgentEfforts = map[string][]string{
 	"codex":       {"low", "medium", "high", "xhigh", "max"},
 	"claude-code": {"low", "medium", "high", "max"},
+	// Kiro takes one effort setting for the session (kiro-cli 3.6: `chat
+	// --effort`, the ACP `effortLevel` option), with no per-model list in
+	// `chat --list-models`.
+	"kiro": {"low", "medium", "high", "xhigh", "max"},
 }

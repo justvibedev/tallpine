@@ -10,8 +10,8 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	previewutil "tallpine.eu/tallpine/backend/internal/preview"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 func hostForbidden(t *testing.T, rec *httptest.ResponseRecorder) bool {

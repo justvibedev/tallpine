@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"os"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	projectsvc "tallpine.eu/tallpine/backend/internal/service/project"
 	sessionsvc "tallpine.eu/tallpine/backend/internal/service/session"
 	shelltermsvc "tallpine.eu/tallpine/backend/internal/service/shellterm"
@@ -133,7 +133,7 @@ func (l *sessionWorkspaceLocator) SessionWorkspace(ctx context.Context, id domai
 // root or using a session that can no longer accept work.
 func (l *sessionWorkspaceLocator) CueCommandSessionTarget(ctx context.Context, id domain.SessionID) (shelltermsvc.CueCommandSessionTarget, error) {
 	if l.sessions == nil {
-		return shelltermsvc.CueCommandSessionTarget{}, apierr.Internal("SHELL_TERMINAL_NO_SESSION_LOOKUP", "Session lookup is unavailable")
+		return shelltermsvc.CueCommandSessionTarget{}, apperr.Internal("SHELL_TERMINAL_NO_SESSION_LOOKUP", "Session lookup is unavailable")
 	}
 	sess, err := l.sessions.Get(ctx, id)
 	if err != nil {

@@ -5,7 +5,8 @@ import { API, req } from "./http";
 import { orchestratorLinks, mapProjectKind, mapSession, type KanbanColumn, type WireProject, type WireSession } from "./normalize";
 import type { ReviewerAgentConfig } from "./reviews";
 
-export type SessionMode = "chat" | "tui";
+export type { SessionMode } from "@tallpine/shared/chat/conversation";
+import type { SessionMode } from "@tallpine/shared/chat/conversation";
 
 export type DashboardPR = {
 	number: number;
@@ -54,8 +55,8 @@ export type DashboardSession = {
 	/** Opaque daemon runtime handle used only for terminal mux operations. */
 	terminalHandleId?: string;
 	status: string | null;
-	/** The daemon's own board placement. Absent on a daemon too old to send it. */
-	kanbanColumn?: KanbanColumn | null;
+	/** The daemon's own board placement, derived from durable delivery facts the phone cannot see. */
+	kanbanColumn: KanbanColumn;
 	/** Who a needs_input state waits on, as the daemon derived it. Absent from older daemons: treat as the human. */
 	needsInputAudience?: "orchestrator" | "human";
 	/**

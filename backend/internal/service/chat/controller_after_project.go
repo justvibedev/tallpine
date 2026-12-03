@@ -22,6 +22,7 @@ func (c *Controller) afterProject(ctx context.Context, event ports.ChatEvent, pr
 		if primaryTurn {
 			c.keepOpenInputsOf(event.ProviderTurnID)
 			c.reportActivity(ctx, domain.ActivityActive, "chat.turn.started", now)
+			c.closeOpenTools(ctx, now)
 			// A turn after a refused login hints the login is back. Reading the
 			// account again confirms it and clears the sign-in notice now, not
 			// when this turn ends.
@@ -43,6 +44,7 @@ func (c *Controller) afterProject(ctx context.Context, event ports.ChatEvent, pr
 		}
 		// A question the turn left behind can no longer be answered into it.
 		c.keepOpenInputsOf("")
+		c.closeOpenTools(ctx, now)
 		activityState := domain.ActivityIdle
 		activityEvent := "chat.turn.completed"
 		if reauthRequired {
@@ -78,6 +80,8 @@ func (c *Controller) afterProject(ctx context.Context, event ports.ChatEvent, pr
 		if c.onModelTurnCompleted != nil && c.reviewID == "" && settledTurnState(event) == domain.TurnStateCompleted {
 			c.onModelTurnCompleted(c.sessionID, c.harness)
 		}
+	case ports.ChatEventActivityStarted, ports.ChatEventActivityCompleted:
+		c.reportToolActivity(ctx, event, now)
 	case ports.ChatEventAsyncTask:
 		c.noteAutonomousTurn(ctx, event.AsyncTask, now)
 	case ports.ChatEventApprovalRequested:

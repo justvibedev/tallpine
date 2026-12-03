@@ -6,7 +6,8 @@ import { vi } from "vitest";
 import { ChatWorkspace } from "./ChatWorkspace";
 import { chatFixture } from "../../lib/chat-fixture";
 import { TooltipProvider } from "../ui/tooltip";
-import type { ConversationContentSummary, ConversationSnapshot } from "../../types/conversation";
+import type { ConversationContentSummary } from "@tallpine/shared/chat/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 
 export const path = ".tallpine/attachments/attachment-shot.png";
 // What older builds wrote; reading it must still work.

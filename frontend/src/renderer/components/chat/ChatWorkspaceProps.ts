@@ -4,23 +4,15 @@ import {
 	type ChatDraftInlineEdit,
 	type ChatDraftScope,
 } from "../../lib/chat-drafts";
-import type { ApprovalMode } from "../../types/conversation";
+import type { ApprovalMode } from "@tallpine/shared/chat/conversation-snapshot";
 import type { ConversationLocalEcho } from "../../hooks/conversation";
 import type { ShellTerminal } from "../../hooks/useShellTerminals";
 import { type SessionKind, type WorkspaceSession, type SessionProvisionStep } from "../../types/workspace";
 import type { AgentSwitchProps } from "./AgentSwitchPicker";
 import type { ComposerPromptSuggestion } from "./ComposerEditor";
-import type { QueuedMessageEditOptions } from "../../types/conversation";
-import {
-	type ConversationSnapshot,
-	type ChatConfigOption,
-	type ChatConfigOptionValue,
-	type ChatModel,
-	type ChatSkill,
-	type ChatSteerOutcome,
-	type ChatEditOutcome,
-	type TurnSettings,
-} from "../../types/conversation";
+import type { QueuedMessageEditOptions } from "@tallpine/shared/chat/conversation";
+import { type ChatSteerOutcome, type ChatEditOutcome } from "@tallpine/shared/chat/conversation";
+import { type ConversationSnapshot, type ChatConfigOption, type ChatConfigOptionValue, type ChatModel, type ChatSkill, type TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 import { ReviewerTerminalTarget, ShellTerminalTarget, WorkspaceTab } from "./ChatWorkspaceTabs";
 
 // The daemon enriches this request with the interrupted task and response tail.

@@ -8,7 +8,7 @@ import { formatEffortLabel } from "../../settings/EffortPicker";
 import { ProviderMark } from "../ProviderMark";
 import { ArrowRight } from "lucide-react";
 import { cn } from "../../../lib/utils";
-import { type ConversationActivity } from "../../../types/conversation";
+import { type ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { formatTokens } from "./format";
 
 /** A status message followed by a full-width rule, with no text inside the rule. */

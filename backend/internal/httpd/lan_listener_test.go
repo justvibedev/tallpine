@@ -16,9 +16,9 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	"tallpine.eu/tallpine/backend/internal/mobilebridge"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	agentsvc "tallpine.eu/tallpine/backend/internal/service/agent"
 )
 

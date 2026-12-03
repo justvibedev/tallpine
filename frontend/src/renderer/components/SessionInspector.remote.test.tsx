@@ -28,6 +28,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 function session(hostId: string): WorkspaceSession {
 	return {
 		id: "same-session", hostId, workspaceId: "same-project", workspaceName: "todo", title: "Fix todo",
+		kanbanColumn: "building",
 		provider: "kiro", kind: "worker", status: "review_pending", mode: "chat",
 		createdAt: "2026-09-28T00:00:00Z", updatedAt: "2026-09-28T00:00:00Z", autoReviewEnabled: false,
 		autoInjectCI: true, autoInjectReview: true,

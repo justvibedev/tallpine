@@ -1,4 +1,4 @@
-export { RENDER_MAX_HEIGHT, RENDER_MIN_HEIGHT, clampRenderHeight, measuredRenderHeight, readArtifactRef, readRenderRef } from "@tallpine/shared/chat/render-frame";
+export { clampRenderHeight, measuredRenderHeight, readArtifactRef, readRenderRef } from "@tallpine/shared/chat/render-frame";
 
 /**
  * The file a saved render is written to: its title, without characters a file

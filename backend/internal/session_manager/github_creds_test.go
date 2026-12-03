@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"gopkg.in/yaml.v3"
+
 	"tallpine.eu/tallpine/backend/internal/agentlaunch"
 	"tallpine.eu/tallpine/backend/internal/agentpolicy/policytest"
 	"tallpine.eu/tallpine/backend/internal/domain"
@@ -95,6 +97,28 @@ func TestHelperModeKeepsAProjectsExplicitTokenAndConfigDir(t *testing.T) {
 	}
 	if githubFacts(m.decideFor(t.Context(), domain.SessionRecord{ID: "mer-1", ProjectID: "mer"}), nil) != nil {
 		t.Fatal("no explicit token, nothing to record")
+	}
+}
+
+// hosts.yml is YAML, so a token holding a single quote must read back intact
+// with YAML's doubled-quote escape, not the shell form.
+func TestGHLoginTokenIsYAMLQuoted(t *testing.T) {
+	f := &fakeGitHubTokens{token: "tok'en"}
+	m := githubCredsManager(t, "helper", f)
+	seedSessionHarness(t, m, "mer-1", domain.HarnessCodex)
+	env := m.runtimeEnv("mer-1", "mer", "", nil)
+	raw, err := os.ReadFile(filepath.Join(env["GH_CONFIG_DIR"], "hosts.yml"))
+	if err != nil {
+		t.Fatalf("hosts.yml: %v", err)
+	}
+	var hosts map[string]struct {
+		OAuthToken string `yaml:"oauth_token"`
+	}
+	if err := yaml.Unmarshal(raw, &hosts); err != nil {
+		t.Fatalf("hosts.yml is not YAML: %v\n%s", err, raw)
+	}
+	if got := hosts["github.com"].OAuthToken; got != "tok'en" {
+		t.Fatalf("oauth_token = %q, want %q\n%s", got, "tok'en", raw)
 	}
 }
 

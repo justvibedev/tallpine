@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ActivityRow, ChatPromptSender } from "../ChatTimelineItems";
-import type { ConversationActivity } from "../../../types/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 
 function notice(detail: NonNullable<ConversationActivity["detail"]>): ConversationActivity {
 	return {

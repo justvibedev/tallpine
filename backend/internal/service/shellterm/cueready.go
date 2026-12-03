@@ -9,8 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/shellquote"
 )
 
 // cueShellReadiness installs a one-shot startup signal. It never sends input
@@ -20,10 +21,6 @@ type cueShellReadiness struct {
 	env     map[string]string
 	file    string
 	cleanup func()
-}
-
-func shellSingleQuote(value string) string {
-	return "'" + strings.ReplaceAll(value, "'", "'\\''") + "'"
 }
 
 func powershellSingleQuote(value string) string {
@@ -77,7 +74,7 @@ func prepareCueShellReadiness(dataDir string, argv []string, env map[string]stri
 	case "bash", "bash.exe":
 		// Bash runs PROMPT_COMMAND immediately before rendering the first prompt.
 		// A profile that replaces it will cause a safe timeout.
-		hook := "if [ -z \"$TALLPINE_CUE_READY_SENT\" ]; then printf ready > " + shellSingleQuote(result.file) + "; TALLPINE_CUE_READY_SENT=1; fi"
+		hook := "if [ -z \"$TALLPINE_CUE_READY_SENT\" ]; then printf ready > " + shellquote.Single(result.file) + "; TALLPINE_CUE_READY_SENT=1; fi"
 		if previous := getenv("PROMPT_COMMAND"); previous != "" {
 			hook = previous + "; " + hook
 		}
@@ -87,9 +84,9 @@ func prepareCueShellReadiness(dataDir string, argv []string, env map[string]stri
 		profile := result.file + ".env"
 		content := ""
 		if previous := getenv("ENV"); previous != "" {
-			content = ". " + shellSingleQuote(previous) + "\n"
+			content = ". " + shellquote.Single(previous) + "\n"
 		}
-		content += "printf ready > " + shellSingleQuote(result.file) + "\n"
+		content += "printf ready > " + shellquote.Single(result.file) + "\n"
 		if err := os.WriteFile(profile, []byte(content), 0o600); err != nil {
 			result.cleanup()
 			return cueShellReadiness{}, err
@@ -109,17 +106,17 @@ func prepareCueShellReadiness(dataDir string, argv []string, env map[string]stri
 			original = getenv("HOME")
 		}
 		for _, file := range []string{".zshenv", ".zshrc"} {
-			content := "if [[ -f " + shellSingleQuote(filepath.Join(original, file)) + " ]]; then source " + shellSingleQuote(filepath.Join(original, file)) + "; fi\n"
+			content := "if [[ -f " + shellquote.Single(filepath.Join(original, file)) + " ]]; then source " + shellquote.Single(filepath.Join(original, file)) + "; fi\n"
 			if file == ".zshenv" {
-				content += "export ZDOTDIR=" + shellSingleQuote(wrapper) + "\n"
+				content += "export ZDOTDIR=" + shellquote.Single(wrapper) + "\n"
 			}
 			if file == ".zshrc" {
-				content += "function _ao_cue_ready { print -rn -- ready > " + shellSingleQuote(result.file) + "; precmd_functions=(${precmd_functions:#_ao_cue_ready}); }\n"
+				content += "function _ao_cue_ready { print -rn -- ready > " + shellquote.Single(result.file) + "; precmd_functions=(${precmd_functions:#_ao_cue_ready}); }\n"
 				content += "precmd_functions+=(_ao_cue_ready)\n"
 				if getenv("ZDOTDIR") == "" {
 					content += "unset ZDOTDIR\n"
 				} else {
-					content += "export ZDOTDIR=" + shellSingleQuote(getenv("ZDOTDIR")) + "\n"
+					content += "export ZDOTDIR=" + shellquote.Single(getenv("ZDOTDIR")) + "\n"
 				}
 			}
 			if err := os.WriteFile(filepath.Join(wrapper, file), []byte(content), 0o600); err != nil {
@@ -156,7 +153,7 @@ var cueShellReadyTimeout = 10 * time.Second
 
 func (s *Service) waitForCueShellReady(ctx context.Context, handle ports.RuntimeHandle, file string) error {
 	if file == "" {
-		return apierr.Conflict("CUE_SHELL_NOT_READY", "Tallpine cannot verify that this shell is ready; the terminal remains open for manual use", nil)
+		return apperr.Conflict("CUE_SHELL_NOT_READY", "Tallpine cannot verify that this shell is ready; the terminal remains open for manual use", nil)
 	}
 	waitCtx, cancel := context.WithTimeout(ctx, cueShellReadyTimeout)
 	defer cancel()
@@ -168,7 +165,7 @@ func (s *Service) waitForCueShellReady(ctx context.Context, handle ports.Runtime
 		}
 		alive, err := s.runtime.IsChildAlive(waitCtx, handle)
 		if err == nil && !alive {
-			return apierr.Conflict("CUE_SHELL_NOT_READY", "The shell exited before it was ready; the terminal remains open for inspection", nil)
+			return apperr.Conflict("CUE_SHELL_NOT_READY", "The shell exited before it was ready; the terminal remains open for inspection", nil)
 		}
 		select {
 		case <-ctx.Done():
@@ -178,7 +175,7 @@ func (s *Service) waitForCueShellReady(ctx context.Context, handle ports.Runtime
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			return apierr.Conflict("CUE_SHELL_NOT_READY", "The shell did not become ready; the terminal remains open for manual use", nil)
+			return apperr.Conflict("CUE_SHELL_NOT_READY", "The shell did not become ready; the terminal remains open for manual use", nil)
 		case <-ticker.C:
 		}
 	}

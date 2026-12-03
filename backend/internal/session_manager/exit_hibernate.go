@@ -24,7 +24,7 @@ func (m *Manager) RestoreWithMode(ctx context.Context, id domain.SessionID) (Res
 	}
 	defer m.endAgentOperation(id, agentOperationRestore)
 
-	if active, err := m.hasActiveInterfaceTransition(ctx, id); err != nil {
+	if active, err := m.transition().HasActive(ctx, id); err != nil {
 		return RestoreResult{}, fmt.Errorf("restore %s: interface transition: %w", id, err)
 	} else if active {
 		return RestoreResult{}, fmt.Errorf("restore %s: %w", id, ErrInterfaceTransitionInProgress)
@@ -110,7 +110,7 @@ func (m *Manager) ExitAgent(ctx context.Context, id domain.SessionID) (domain.Se
 	}
 	defer m.endAgentOperation(id, agentOperationExit)
 
-	if active, err := m.hasActiveInterfaceTransition(ctx, id); err != nil {
+	if active, err := m.transition().HasActive(ctx, id); err != nil {
 		return domain.SessionRecord{}, fmt.Errorf("exit agent %s: interface transition: %w", id, err)
 	} else if active {
 		return domain.SessionRecord{}, fmt.Errorf("exit agent %s: %w", id, ErrInterfaceTransitionInProgress)
@@ -270,7 +270,7 @@ func (m *Manager) hibernateEligibleChat(ctx context.Context, id domain.SessionID
 		return err
 	}
 	defer m.endAgentOperation(id, agentOperationHibernate)
-	active, err := m.hasActiveInterfaceTransition(operationCtx, id)
+	active, err := m.transition().HasActive(operationCtx, id)
 	if err != nil || active {
 		return err
 	}

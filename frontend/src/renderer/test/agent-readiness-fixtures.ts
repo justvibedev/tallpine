@@ -1,4 +1,4 @@
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 
 export type AgentReadinessSnapshot = components["schemas"]["AgentReadinessSnapshot"];
 
@@ -45,6 +45,3 @@ export function agentReadiness(
 	};
 }
 
-export function agentReadinessResponse(agents: AgentReadinessSnapshot[]) {
-	return { data: { agents }, error: undefined };
-}

@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // Review rules bind the reviewer that checks agents' work (B740), so no agent

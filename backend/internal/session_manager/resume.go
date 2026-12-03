@@ -22,7 +22,7 @@ func (m *Manager) resumeAgentWithMode(ctx context.Context, id domain.SessionID, 
 			m.endAgentResume(id)
 		}
 	}()
-	if active, err := m.hasActiveInterfaceTransition(ctx, id); err != nil {
+	if active, err := m.transition().HasActive(ctx, id); err != nil {
 		return RestoreResult{}, fmt.Errorf("resume agent %s: interface transition: %w", id, err)
 	} else if active {
 		return RestoreResult{}, fmt.Errorf("resume agent %s: %w", id, ErrInterfaceTransitionInProgress)

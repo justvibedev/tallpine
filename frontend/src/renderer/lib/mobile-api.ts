@@ -2,6 +2,7 @@
 
 import { apiClient, apiErrorMessage } from "./api-client";
 import type { PairingEndpoint } from "./pairing-payload";
+import { KEEP_AWAKE_STORAGE_KEY } from "./storage-keys";
 
 export interface MobileStatus {
 	/** Master switch. Off by default: with it off the daemon runs no mobile
@@ -85,7 +86,6 @@ export type KeepAwakeStatus = NonNullable<MobileStatus["keepAwake"]>;
  * this is rare). The row is drawn disabled in this state rather than popping
  * in, or flipping, when the status lands.
  */
-export const KEEP_AWAKE_STORAGE_KEY = "ao.mobile.keepAwake";
 
 export function readLastKeepAwake(): KeepAwakeStatus | null {
 	try {

@@ -1,3 +1,4 @@
+import type { ReviewFeedbackRef } from "@tallpine/shared/client/reviews";
 import type { PRReviewCommentLink, PRReviewEntry, ReviewRun } from "./api";
 
 export function reviewRunsForPullRequest(runs: ReviewRun[], prUrl: string): ReviewRun[] {
@@ -11,28 +12,23 @@ export function reviewRunUrl(run: ReviewRun): string | undefined {
 	return `${run.prUrl}#pullrequestreview-${run.githubReviewId}`;
 }
 
-export function formatReviewSummaryMessage(run: ReviewRun): string {
-	const url = reviewRunUrl(run);
-	return [
-		`Review summary (${run.harness || "reviewer"}, commit ${run.targetSha.slice(0, 8)}):`,
-		run.body?.trim() || "No written findings.",
-		url ? `Review URL: ${url}` : undefined,
-	].filter(Boolean).join("\n\n");
+/*
+ * References for "Send to worker" (sendReviewFeedback in
+ * @tallpine/shared/client/reviews): the daemon composes the agent-facing text
+ * from the stored review, so the phone never sends the text itself.
+ */
+
+export function reviewRunFeedbackRef(run: ReviewRun): ReviewFeedbackRef {
+	return { kind: "review_run", reviewRunId: run.id };
 }
 
-export function formatExternalReviewMessage(review: PRReviewEntry, prUrl: string): string {
-	return [
-		`GitHub review from ${review.reviewerId} (${review.verdict.replaceAll("_", " ")}):`,
-		review.body?.trim() || "No written summary.",
-		`Review URL: ${review.reviewUrl || prUrl}`,
-	].join("\n\n");
+/** Null when the review has no URL of its own: the daemon finds an external review by it. */
+export function externalReviewFeedbackRef(review: PRReviewEntry, prUrl: string): ReviewFeedbackRef | null {
+	return review.reviewUrl ? { kind: "external_review", prUrl, reviewUrl: review.reviewUrl } : null;
 }
 
-export function formatInlineReviewCommentMessage(comment: PRReviewCommentLink, reviewerId?: string): string {
-	const location = comment.file ? `${comment.file}${comment.line ? `:${comment.line}` : ""}` : "inline review comment";
-	return [
-		`Review comment${reviewerId ? ` from ${reviewerId}` : ""} (${location}):`,
-		comment.body?.trim() || "No comment text.",
-		comment.url ? `Comment URL: ${comment.url}` : undefined,
-	].filter(Boolean).join("\n\n");
+/** The comment's stored id when known: a URL can be its review's, which would not find it. */
+export function inlineCommentFeedbackRef(comment: PRReviewCommentLink, prUrl?: string): ReviewFeedbackRef {
+	if (comment.id) return { kind: "inline_comment", prUrl, commentId: comment.id };
+	return { kind: "inline_comment", prUrl, commentUrl: comment.url };
 }

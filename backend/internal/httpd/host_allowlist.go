@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // hostAllowlistMiddleware rejects any request on the loopback listener whose

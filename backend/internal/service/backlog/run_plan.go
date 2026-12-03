@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite/store"
 )
 
@@ -26,7 +26,7 @@ func (s *RunService) resolveRunItem(ctx context.Context, projectID domain.Projec
 		return domain.BacklogItem{}, err
 	}
 	if !found {
-		return domain.BacklogItem{}, apierr.NotFound("BACKLOG_ITEM_NOT_FOUND", "Unknown backlog item "+ref)
+		return domain.BacklogItem{}, apperr.NotFound("BACKLOG_ITEM_NOT_FOUND", "Unknown backlog item "+ref)
 	}
 	return item, nil
 }

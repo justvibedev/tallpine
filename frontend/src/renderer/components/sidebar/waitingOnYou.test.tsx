@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { OwnerAsk } from "../../lib/ask-api";
+import type { OwnerAsk } from "@tallpine/shared/client/asks";
 import type { WorkspaceSession, WorkspaceSummary } from "../../types/workspace";
 import { planFixture } from "../../test/plan-fixtures";
 import { SidebarProvider } from "../ui/sidebar";
@@ -11,8 +11,8 @@ import { SessionRow } from "./SessionRow";
 import { useWaitingOnYouCount } from "./orchestratorNeedsYou";
 
 const api = vi.hoisted(() => ({ listProjectAsks: vi.fn(), listProjectPlans: vi.fn() }));
-vi.mock("../../lib/ask-api", async (importActual) => ({ ...(await importActual<typeof import("../../lib/ask-api")>()), listProjectAsks: api.listProjectAsks }));
-vi.mock("../../lib/plan-api", async (importActual) => ({ ...(await importActual<typeof import("../../lib/plan-api")>()), listProjectPlans: api.listProjectPlans }));
+vi.mock("@tallpine/shared/client/asks", async (importActual) => ({ ...(await importActual<typeof import("@tallpine/shared/client/asks")>()), listProjectAsks: api.listProjectAsks }));
+vi.mock("@tallpine/shared/client/plans", async (importActual) => ({ ...(await importActual<typeof import("@tallpine/shared/client/plans")>()), listProjectPlans: api.listProjectPlans }));
 
 const ask = (o: Partial<OwnerAsk>): OwnerAsk => ({ id: "a", projectId: "p1", ref: "Q1", text: "t", state: "open", anchored: false, options: [], recommended: "", createdAt: "", updatedAt: "", ...o });
 

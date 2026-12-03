@@ -1,7 +1,8 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import CloneRepositoryDialog, { joinCloneDestination, repositoryNameFromGitUrl, sameProjectPath } from "./CloneRepositoryDialog";
+import CloneRepositoryDialog, { joinCloneDestination, repositoryNameFromGitUrl } from "./CloneRepositoryDialog";
+import { sameProjectPath } from "./create-project/repository-remote";
 
 function cloneDialogProps(
 	overrides: Partial<React.ComponentProps<typeof CloneRepositoryDialog>> = {},

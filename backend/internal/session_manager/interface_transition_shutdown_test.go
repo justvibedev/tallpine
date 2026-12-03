@@ -51,7 +51,7 @@ func TestDeferredInterfaceRecoveryReleasesCancelledTransition(t *testing.T) {
 	m.store = &cancelDuringRecoveryStore{transitionStore: st, cancel: func() error {
 		return m.CancelInterfaceTransition(ctx, "session-1")
 	}}
-	if _, err := m.recoverInterfaceTransitions(ctx, "cancel-race"); err != nil {
+	if _, err := m.transition().Recover(ctx, "cancel-race"); err != nil {
 		t.Fatalf("cancelled recovery failed: %v", err)
 	}
 	if m.SessionMutationInProgress("session-1") {
@@ -105,7 +105,7 @@ func TestStartupDefersInterfaceRecoveryBehindExistingSessionOperation(t *testing
 	if err := m.beginAgentOperation(ctx, "session-1", agentOperationKill); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.recoverInterruptedInterfaceTransitions(ctx); err != nil {
+	if _, err := m.transition().RecoverInterrupted(ctx); err != nil {
 		t.Fatalf("session-operation collision aborted startup: %v", err)
 	}
 	if release, ok := m.AcquireSessionInput("session-1"); ok {
@@ -207,7 +207,7 @@ func TestStartupQuarantinesUnconfirmedTargetWithoutBlockingOtherSessions(t *test
 		release()
 	}
 	guard.stopErr = nil
-	if _, err := m.recoverInterruptedInterfaceTransitions(ctx); err != nil {
+	if _, err := m.transition().RecoverInterrupted(ctx); err != nil {
 		t.Fatalf("conclusive recovery: %v", err)
 	}
 	if m.SessionMutationInProgress("session-1") || st.sessions["session-1"].Mode != domain.SessionModeTUI {
@@ -292,14 +292,14 @@ func TestInterfaceTransitionRetainsFenceWhenTargetShutdownIsUnconfirmed(t *testi
 				t.Fatalf("unconfirmed target retried or source restarted: %s", got)
 			}
 
-			if _, err := m.recoverInterruptedInterfaceTransitions(context.Background()); err != nil {
+			if _, err := m.transition().RecoverInterrupted(context.Background()); err != nil {
 				t.Fatalf("startup could not quarantine unconfirmed target: %v", err)
 			}
 			if st.sessions["session-1"].Mode != domain.SessionModeChat {
 				t.Fatal("startup changed ownership before target shutdown")
 			}
 			guard.stopErr = nil
-			if _, err := m.recoverInterruptedInterfaceTransitions(context.Background()); err != nil {
+			if _, err := m.transition().RecoverInterrupted(context.Background()); err != nil {
 				t.Fatalf("startup after confirmed target shutdown: %v", err)
 			}
 			if st.sessions["session-1"].Mode != domain.SessionModeTUI {
@@ -386,7 +386,7 @@ func TestInterfaceTransitionChatToTUIRetainsShutdownFenceAcrossRestart(t *testin
 		t.Fatalf("source restarted despite unconfirmed target shutdown: %s", got)
 	}
 
-	if _, err := m.recoverInterruptedInterfaceTransitions(ctx); err != nil {
+	if _, err := m.transition().RecoverInterrupted(ctx); err != nil {
 		t.Fatalf("startup could not quarantine unconfirmed TUI target: %v", err)
 	}
 	current, found, err := st.GetActiveSessionInterfaceTransition(ctx, "session-1")
@@ -398,7 +398,7 @@ func TestInterfaceTransitionChatToTUIRetainsShutdownFenceAcrossRestart(t *testin
 	}
 
 	runtime.destroyErr = nil
-	if _, err := m.recoverInterruptedInterfaceTransitions(ctx); err != nil {
+	if _, err := m.transition().RecoverInterrupted(ctx); err != nil {
 		t.Fatalf("restart after conclusive target shutdown: %v", err)
 	}
 	if st.sessions["session-1"].Mode != domain.SessionModeChat || runtime.aliveByHandle["h1"] {

@@ -51,6 +51,7 @@ function session(overrides: Partial<WorkspaceSession> = {}): WorkspaceSession {
 	return {
 		id: "worker-367",
 		workspaceId: "project-a",
+		kanbanColumn: "building",
 		workspaceName: "Tallpine",
 		title: "Implement worker link previews",
 		provider: "codex",
@@ -160,9 +161,9 @@ describe("SessionLinkPreviewCard", () => {
 		expect(await screen.findByRole("alert")).toHaveTextContent("No saved session is available.");
 	});
 
-	it("localizes the PR count instead of adding an English suffix", () => {
-		expect(appI18n.t("pr.count", { count: 1, lng: "es" })).toBe("1 PR");
-		expect(appI18n.t("pr.count", { count: 2, lng: "es" })).toBe("2 PR");
+	it("pluralizes the PR count through the catalog", () => {
+		expect(appI18n.t("pr.count", { count: 1 })).toBe("1 PR");
+		expect(appI18n.t("pr.count", { count: 2 })).toBe("2 PRs");
 	});
 });
 

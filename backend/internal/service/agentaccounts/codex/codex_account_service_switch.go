@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -21,17 +21,17 @@ func (s *Service) PrepareCodexAccountForSwitch(ctx context.Context, switchID, ac
 		return domain.CodexAccountSwitchSource{}, errors.Join(ports.ErrCodexAccountSwitchNotCommitted, err)
 	}
 	if s.codexAccounts == nil {
-		return notPrepared(apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable"))
+		return notPrepared(apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable"))
 	}
 	if s.CodexAccountLoginInProgress() {
-		return notPrepared(apierr.Conflict("CODEX_ACCOUNT_LOGIN_IN_PROGRESS", "Finish or close the Codex account login before switching accounts", nil))
+		return notPrepared(apperr.Conflict("CODEX_ACCOUNT_LOGIN_IN_PROGRESS", "Finish or close the Codex account login before switching accounts", nil))
 	}
 	if !isCanonicalUUIDv4(strings.TrimSpace(switchID)) {
-		return notPrepared(apierr.Invalid("INVALID_CODEX_ACCOUNT_ID", "Invalid Codex account switch identifier", nil))
+		return notPrepared(apperr.Invalid("INVALID_CODEX_ACCOUNT_ID", "Invalid Codex account switch identifier", nil))
 	}
 	record, ok := s.codexAccounts.catalog.record(strings.TrimSpace(accountID))
 	if !ok || record.Snapshot.Status != domain.CodexAccountStatusValid {
-		return notPrepared(apierr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found"))
+		return notPrepared(apperr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found"))
 	}
 	if err := ctx.Err(); err != nil {
 		return notPrepared(err)
@@ -40,30 +40,30 @@ func (s *Service) PrepareCodexAccountForSwitch(ctx context.Context, switchID, ac
 	credential, admitted, credentialErr := readCodexFileState(credentialPath, false)
 	if credentialErr != nil {
 		s.codexAccounts.requireReauthentication(record.Snapshot.ID)
-		return notPrepared(apierr.Conflict("CODEX_ACCOUNT_REAUTHENTICATION_REQUIRED", "Sign in again before switching to this Codex account", nil))
+		return notPrepared(apperr.Conflict("CODEX_ACCOUNT_REAUTHENTICATION_REQUIRED", "Sign in again before switching to this Codex account", nil))
 	}
 	latestCredential, latest, latestErr := readCodexFileState(credentialPath, false)
 	if latestErr != nil || !sameCodexFileState(admitted, latest) || !bytes.Equal(credential, latestCredential) {
-		return notPrepared(apierr.Conflict("CODEX_ACCOUNT_IDENTITY_CHANGED", "The Codex account changed while preparing the switch. Try again", nil))
+		return notPrepared(apperr.Conflict("CODEX_ACCOUNT_IDENTITY_CHANGED", "The Codex account changed while preparing the switch. Try again", nil))
 	}
 	if !localCredentialIdentifiesRecord(record, latestCredential) {
-		return notPrepared(apierr.Conflict("CODEX_ACCOUNT_IDENTITY_CHANGED", "The saved Codex account no longer matches its credential. Sign in again", nil))
+		return notPrepared(apperr.Conflict("CODEX_ACCOUNT_IDENTITY_CHANGED", "The saved Codex account no longer matches its credential. Sign in again", nil))
 	}
 	_ = s.codexAccounts.catalog.updateCredentialIdentity(ctx, record.Snapshot.ID, latestCredential)
 
 	stagingDir := filepath.Join(s.codexAccounts.switchStagingRoot, switchID)
 	if err := ensurePrivateDirectory(stagingDir); err != nil {
-		return notPrepared(apierr.Unavailable("CODEX_ACCOUNT_SWITCH_ACTIVATION_UNCONFIRMED", "The Codex credential switch could not be staged"))
+		return notPrepared(apperr.Unavailable("CODEX_ACCOUNT_SWITCH_ACTIVATION_UNCONFIRMED", "The Codex credential switch could not be staged"))
 	}
 	if err := writePrivateFileAtomic(filepath.Join(stagingDir, "target-auth.json"), latestCredential); err != nil {
 		_ = os.RemoveAll(stagingDir)
-		return notPrepared(apierr.Unavailable("CODEX_ACCOUNT_SWITCH_ACTIVATION_UNCONFIRMED", "The selected Codex credential could not be staged"))
+		return notPrepared(apperr.Unavailable("CODEX_ACCOUNT_SWITCH_ACTIVATION_UNCONFIRMED", "The selected Codex credential could not be staged"))
 	}
 
 	globalCredential, globalState, globalErr := readCodexDeviceFileState(s.codexAccounts.globalCredentialPath(), true)
 	if globalErr != nil {
 		_ = os.RemoveAll(stagingDir)
-		return notPrepared(apierr.NotImplemented("CODEX_GLOBAL_CREDENTIAL_STORE_UNSUPPORTED", "Device-global Codex account switching requires file-backed credentials"))
+		return notPrepared(apperr.NotImplemented("CODEX_GLOBAL_CREDENTIAL_STORE_UNSUPPORTED", "Device-global Codex account switching requires file-backed credentials"))
 	}
 	source := domain.CodexAccountSwitchSource{Kind: domain.CodexAccountSwitchSourceNone}
 	if globalState.exists {
@@ -76,7 +76,7 @@ func (s *Service) PrepareCodexAccountForSwitch(ctx context.Context, switchID, ac
 		}
 		if err := writePrivateFileAtomic(filepath.Join(stagingDir, "source-auth.json"), globalCredential); err != nil {
 			_ = os.RemoveAll(stagingDir)
-			return notPrepared(apierr.Unavailable("CODEX_ACCOUNT_SWITCH_ACTIVATION_UNCONFIRMED", "The current Codex credential could not be checkpointed"))
+			return notPrepared(apperr.Unavailable("CODEX_ACCOUNT_SWITCH_ACTIVATION_UNCONFIRMED", "The current Codex credential could not be checkpointed"))
 		}
 	}
 	finalGlobal, finalState, finalErr := readCodexDeviceFileState(s.codexAccounts.globalCredentialPath(), true)
@@ -95,15 +95,15 @@ func (s *Service) InspectCodexAccountSwitch(ctx context.Context, switchID string
 		return "", err
 	}
 	if s.codexAccounts == nil {
-		return "", apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
+		return "", apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
 	}
 	switchID = strings.TrimSpace(switchID)
 	if !isCanonicalUUIDv4(switchID) {
-		return "", apierr.Invalid("INVALID_CODEX_ACCOUNT_ID", "Invalid Codex account switch identifier", nil)
+		return "", apperr.Invalid("INVALID_CODEX_ACCOUNT_ID", "Invalid Codex account switch identifier", nil)
 	}
 	accountID = strings.TrimSpace(accountID)
 	if err := s.codexAccounts.validateGlobalCredentialStore(); err != nil {
-		return "", apierr.NotImplemented("CODEX_GLOBAL_CREDENTIAL_STORE_UNSUPPORTED", "Device-global Codex account switching requires file-backed credentials")
+		return "", apperr.NotImplemented("CODEX_GLOBAL_CREDENTIAL_STORE_UNSUPPORTED", "Device-global Codex account switching requires file-backed credentials")
 	}
 	globalPath := s.codexAccounts.globalCredentialPath()
 	globalCredential, admitted, credentialErr := readCodexDeviceFileState(globalPath, true)
@@ -159,24 +159,24 @@ func (s *Service) ActivatePreparedCodexAccountSwitch(ctx context.Context, source
 		return errors.Join(ports.ErrCodexAccountSwitchNotCommitted, err)
 	}
 	if s.codexAccounts == nil {
-		return notCommitted(apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable"))
+		return notCommitted(apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable"))
 	}
 	if !isCanonicalUUIDv4(strings.TrimSpace(switchID)) {
-		return notCommitted(apierr.Invalid("INVALID_CODEX_ACCOUNT_ID", "Invalid Codex account switch identifier", nil))
+		return notCommitted(apperr.Invalid("INVALID_CODEX_ACCOUNT_ID", "Invalid Codex account switch identifier", nil))
 	}
 	stagingDir := filepath.Join(s.codexAccounts.switchStagingRoot, switchID)
 	if sourceKind != domain.CodexAccountSwitchSourceManaged && sourceKind != domain.CodexAccountSwitchSourceDevice && sourceKind != domain.CodexAccountSwitchSourceNone {
-		return notCommitted(apierr.Invalid("INVALID_CODEX_ACCOUNT_SWITCH_SOURCE", "Invalid Codex account switch source", nil))
+		return notCommitted(apperr.Invalid("INVALID_CODEX_ACCOUNT_SWITCH_SOURCE", "Invalid Codex account switch source", nil))
 	}
 	target, ok := s.codexAccounts.catalog.record(strings.TrimSpace(targetID))
 	if !ok || target.Snapshot.Status != domain.CodexAccountStatusValid {
-		return notCommitted(apierr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found"))
+		return notCommitted(apperr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found"))
 	}
 	targetCredential, targetState, targetErr := readCodexFileState(filepath.Join(stagingDir, "target-auth.json"), false)
 	latestTarget, latestTargetState, latestTargetErr := readCodexFileState(filepath.Join(stagingDir, "target-auth.json"), false)
 	if targetErr != nil || latestTargetErr != nil || !sameCodexFileState(targetState, latestTargetState) || !bytes.Equal(targetCredential, latestTarget) || !localCredentialIdentifiesRecord(target, latestTarget) {
 		s.codexAccounts.requireReauthentication(target.Snapshot.ID)
-		return notCommitted(apierr.Conflict("CODEX_ACCOUNT_REAUTHENTICATION_REQUIRED", "Sign in again before switching to this Codex account", nil))
+		return notCommitted(apperr.Conflict("CODEX_ACCOUNT_REAUTHENTICATION_REQUIRED", "Sign in again before switching to this Codex account", nil))
 	}
 	var expectedGlobal []byte
 	if sourceKind == domain.CodexAccountSwitchSourceNone {
@@ -185,7 +185,7 @@ func (s *Service) ActivatePreparedCodexAccountSwitch(ctx context.Context, source
 		var sourceErr error
 		expectedGlobal, sourceErr = readOpaqueCredential(filepath.Join(stagingDir, "source-auth.json"))
 		if sourceErr != nil {
-			return notCommitted(apierr.Conflict("CODEX_GLOBAL_ACCOUNT_CHANGED", "The device Codex account changed before switching", nil))
+			return notCommitted(apperr.Conflict("CODEX_GLOBAL_ACCOUNT_CHANGED", "The device Codex account changed before switching", nil))
 		}
 	}
 	if err := ctx.Err(); err != nil {
@@ -247,7 +247,7 @@ func (s *Service) CodexAccountSwitchInProgress() bool {
 // StartCodexAccountSwitch starts a durable device credential switch.
 func (s *Service) StartCodexAccountSwitch(ctx context.Context, cfg ports.CodexAccountSwitchConfig) (domain.CodexAccountSwitch, error) {
 	if s.codexSwitches == nil {
-		return domain.CodexAccountSwitch{}, apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account switching is unavailable")
+		return domain.CodexAccountSwitch{}, apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account switching is unavailable")
 	}
 	return s.codexSwitches.StartCodexAccountSwitch(ctx, cfg)
 }
@@ -257,17 +257,17 @@ func (s *Service) StartCodexAccountSwitch(ctx context.Context, cfg ports.CodexAc
 func (s *Service) GetCodexAccountSwitch(ctx context.Context, id string) (domain.CodexAccountSwitch, error) {
 	id = strings.TrimSpace(id)
 	if id == "" {
-		return domain.CodexAccountSwitch{}, apierr.Invalid("CODEX_ACCOUNT_SWITCH_ID_REQUIRED", "Codex account switch ID is required", nil)
+		return domain.CodexAccountSwitch{}, apperr.Invalid("CODEX_ACCOUNT_SWITCH_ID_REQUIRED", "Codex account switch ID is required", nil)
 	}
 	if s.codexSwitches == nil {
-		return domain.CodexAccountSwitch{}, apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account switching is unavailable")
+		return domain.CodexAccountSwitch{}, apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account switching is unavailable")
 	}
 	sw, ok, err := s.codexSwitches.GetCodexAccountSwitch(ctx, id)
 	if err != nil {
 		return domain.CodexAccountSwitch{}, err
 	}
 	if !ok {
-		return domain.CodexAccountSwitch{}, apierr.NotFound("CODEX_ACCOUNT_SWITCH_NOT_FOUND", "Codex account switch not found")
+		return domain.CodexAccountSwitch{}, apperr.NotFound("CODEX_ACCOUNT_SWITCH_NOT_FOUND", "Codex account switch not found")
 	}
 	return sw, nil
 }

@@ -8,6 +8,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/textutil"
 )
 
 // planItemID keys a turn's plan activity. The provider sends no item id with a plan
@@ -214,7 +215,7 @@ func (c *Controller) observeAssistantText(event ports.ChatEvent) {
 		event.Delta = event.Text
 	}
 	if room := maxFinalAssistantBytes - f.text.Len(); room > 0 {
-		f.text.WriteString(truncateUTF8Head(event.Delta, room))
+		f.text.WriteString(textutil.TruncateUTF8(event.Delta, room))
 	}
 }
 

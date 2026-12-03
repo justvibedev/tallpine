@@ -20,6 +20,7 @@ vi.mock("../../hooks/useUnreadNotificationCount", () => ({ useUnreadNotification
 const session = (id: string, over: Partial<WorkspaceSession> = {}): WorkspaceSession => ({
 	id,
 	workspaceId: "proj-1",
+	kanbanColumn: "building",
 	workspaceName: "Project One",
 	title: id,
 	provider: "claude-code",

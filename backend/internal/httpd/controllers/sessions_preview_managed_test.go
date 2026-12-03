@@ -63,10 +63,9 @@ func TestSessionsAPI_ManagedPreviewReceivesProjectEnv(t *testing.T) {
 	svc := newFakeSessionService()
 	managed := &fakeManagedPreviewServer{status: previewserver.Status{State: previewserver.StateReady, TargetKind: previewserver.TargetAPI}}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Sessions: svc, Projects: previewProjectManager{env: map[string]string{"PROJECT_TOKEN": "preview-value"}},
-		PreviewServer: managed, SessionCapabilities: allowSessionCapability{},
-	}, httpd.ControlDeps{}))
+	deps := previewDeps(svc, allowSessionCapability{}, managed)
+	deps.Projects = previewProjectManager{env: map[string]string{"PROJECT_TOKEN": "preview-value"}}
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, deps, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	_, status, _ := doRequest(t, srv, http.MethodPost, "/api/v1/sessions/tp-1/preview/server", `{}`)
 	if status != http.StatusOK || managed.startEnv["PROJECT_TOKEN"] != "preview-value" {
@@ -297,9 +296,7 @@ func TestSessionsAPI_ManagedPreviewWritesCompressedModulesInLargePieces(t *testi
 	session.Metadata.PreviewURL = app.URL + "/"
 	svc.sessions["tp-1"] = session
 	managed := &fakeManagedPreviewServer{status: previewserver.Status{State: previewserver.StateReady, TargetKind: previewserver.TargetApp, URL: session.Metadata.PreviewURL, Port: port}}
-	router := httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, httpd.APIDeps{
-		Sessions: svc, PreviewServer: managed, SessionCapabilities: allowSessionCapability{},
-	}, httpd.ControlDeps{})
+	router := httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, previewDeps(svc, allowSessionCapability{}, managed), httpd.ControlDeps{})
 	request := loopbackRequest(http.MethodGet, "/api/v1/sessions/tp-1/preview/app/mod.js", nil)
 	request.Header.Set("Accept-Encoding", "gzip")
 	recorder := &countingRecorder{ResponseRecorder: httptest.NewRecorder()}
@@ -457,11 +454,7 @@ func TestSessionsAPI_ManagedPreviewRequiresOwningCapability(t *testing.T) {
 	svc := newFakeSessionService()
 	managed := &fakeManagedPreviewServer{}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	deps := httpd.APIDeps{
-		Sessions:            svc,
-		PreviewServer:       managed,
-		SessionCapabilities: denySessionCapability{},
-	}
+	deps := previewDeps(svc, denySessionCapability{}, managed)
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, deps, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 
@@ -489,11 +482,10 @@ func TestSessionsAPI_ShellPreviewCapabilityCannotAutomateBrowser(t *testing.T) {
 	shell := &fixedShellPreviewCapability{token: shellToken}
 	managed := &fakeManagedPreviewServer{}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Sessions: svc, PreviewServer: managed, SessionCapabilities: authority,
-		ShellPreviewCapabilities: shell,
-		Browser:                  browsersvc.New(svc, nil, authority, nil),
-	}, httpd.ControlDeps{}))
+	deps := previewDeps(svc, authority, managed)
+	deps.ShellPreviewCapabilities = shell
+	deps.Browser = browsersvc.New(svc, nil, authority, nil)
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, deps, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	request := func(method, path, body, header, token string) (int, string) {
 		t.Helper()

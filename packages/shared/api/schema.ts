@@ -4833,6 +4833,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sessions/{sessionId}/review-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send stored review feedback to a session's agent */
+        post: operations["sendReviewFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sessions/{sessionId}/reviewer": {
         parameters: {
             query?: never;
@@ -7624,6 +7641,29 @@ export interface components {
             port: number;
             reason: string;
         };
+        ControllersSendReviewFeedbackRequest: {
+            /** @description Stored provider id of the review comment (kind inline_comment); preferred over commentUrl. */
+            commentId?: string;
+            /** @description Provider URL of the review comment (kind inline_comment), when no commentId is known. */
+            commentUrl?: string;
+            /**
+             * @description What the reference points at.
+             * @enum {string}
+             */
+            kind: "review_run" | "external_review" | "inline_comment";
+            /** @description Tracked pull request URL (kinds external_review and inline_comment). Optional when the session tracks one PR. */
+            prUrl?: string;
+            /** @description Tallpine review run id (kind review_run). */
+            reviewRunId?: string;
+            /** @description Provider URL of the review (kind external_review). */
+            reviewUrl?: string;
+        };
+        ControllersSendReviewFeedbackResponse: {
+            deliveryId?: string;
+            ok: boolean;
+            /** @description delivered or queued, when the delivery path reports it. */
+            outcome?: string;
+        };
         ControllersSetKeepAwakeRequest: {
             enabled: boolean;
             lidClosed?: null | boolean;
@@ -8180,6 +8220,13 @@ export interface components {
             roomTight: boolean;
             trigger: number;
             window: number;
+        };
+        DomainHandoffToolCall: {
+            input?: string;
+            kind: string;
+            output?: string;
+            status: string;
+            summary: string;
         };
         DomainModelPolicy: {
             allowlist?: string[];
@@ -9659,6 +9706,7 @@ export interface components {
         };
         SendSessionMessageRequest: {
             attachment?: components["schemas"]["AttachmentInput"];
+            interrupt?: boolean;
             message: string;
             relayOwnerMessage?: string;
             senderSessionId?: string;
@@ -9667,11 +9715,13 @@ export interface components {
         SendSessionMessageResponse: {
             deliveryId?: string;
             heldUntil?: string;
+            interruptedTurn?: boolean;
             message: string;
             ok: boolean;
             /** @enum {string} */
             outcome?: "delivered" | "queued" | "duplicate" | "reauth_required";
             sessionId: string;
+            turnRunningSince?: string;
             waitingOnInput?: boolean;
         };
         SendSideQuestionRequest: {
@@ -9730,7 +9780,11 @@ export interface components {
             agentResponse: string;
             /** Format: date-time */
             at: string;
+            error?: string;
             harness?: string;
+            state?: string;
+            toolCalls?: components["schemas"]["DomainHandoffToolCall"][];
+            toolCallsOmitted?: number;
             userRequest: string;
         };
         SessionInterfaceTransition: {
@@ -9863,6 +9917,8 @@ export interface components {
             autoInjectReview: boolean;
             body?: string;
             file?: string;
+            /** @description Stored provider comment id; send it as commentId to review-feedback. */
+            id?: string;
             line?: number;
             reviewId?: string;
             url?: string;
@@ -30469,6 +30525,78 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    sendReviewFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Session identifier, e.g. project-1. */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControllersSendReviewFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControllersSendReviewFeedbackResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -32,8 +32,9 @@ import { versionLabel } from "../../hooks/useHarnessUpdates";
 import { cn, truncateMiddle } from "../../lib/utils";
 import type { SessionStaleBinary } from "../../types/session-facts";
 import { Button } from "../ui/button";
-import type { ConversationAccount, ConversationThreadState, McpServer } from "../../types/conversation";
+import type { ConversationAccount, ConversationThreadState, McpServer } from "@tallpine/shared/chat/conversation-snapshot";
 import { Spinner } from "../ui/spinner";
+import { mcpNoticeShownStorageKey } from "../../lib/storage-keys";
 
 /**
  * A current provider credential demand; dismissal affects presentation only.
@@ -291,14 +292,13 @@ export const ThreadStateBanner = memo(function ThreadStateBanner({
 
 const MCP_NOTICE_MS = 3_000;
 const MCP_NOTICE_FADE_MS = 200;
-const MCP_NOTICE_STORAGE_PREFIX = "ao:mcp-notice-shown:";
 // The set covers pane remounts; storage keeps the note from replaying after a reload.
 const mcpNoticeShownSessions = new Set<string>();
 
 function mcpNoticeWasShown(sessionId: string): boolean {
 	if (mcpNoticeShownSessions.has(sessionId)) return true;
 	try {
-		return window.localStorage.getItem(`${MCP_NOTICE_STORAGE_PREFIX}${sessionId}`) === "1";
+		return window.localStorage.getItem(mcpNoticeShownStorageKey(sessionId)) === "1";
 	} catch {
 		return false;
 	}
@@ -307,7 +307,7 @@ function mcpNoticeWasShown(sessionId: string): boolean {
 function rememberMcpNotice(sessionId: string): void {
 	mcpNoticeShownSessions.add(sessionId);
 	try {
-		window.localStorage.setItem(`${MCP_NOTICE_STORAGE_PREFIX}${sessionId}`, "1");
+		window.localStorage.setItem(mcpNoticeShownStorageKey(sessionId), "1");
 	} catch {
 		// Best-effort: the in-memory set still covers this renderer's lifetime.
 	}

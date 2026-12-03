@@ -1,5 +1,5 @@
 /** Types shared by SessionView and its hooks. */
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import type { FileOpenOptions, FileViewMode } from "../FileContentPane";
 
 export type CenterFileOpenRequest = { path?: string; source?: FileOpenOptions["source"]; previousPath?: string; commitSha?: string; editing: boolean; key: number; line?: number; mode: FileViewMode; scope?: FileOpenOptions["scope"] };

@@ -34,7 +34,7 @@ func capabilityServer(t *testing.T) *httptest.Server {
 		svc.sessions[id] = s
 	}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, nil, nil,
-		httpd.APIDeps{Sessions: svc}, httpd.ControlDeps{DaemonToken: capabilityTestToken}))
+		httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: svc}}, httpd.ControlDeps{DaemonToken: capabilityTestToken}))
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -152,7 +152,7 @@ func TestPreviewFileURL_OpensAFileWithoutChangingTheSessionPreview(t *testing.T)
 	s.Metadata = domain.SessionMetadata{WorkspacePath: workspace, PreviewURL: "dist/index.html"}
 	svc.sessions["tp-1"] = s
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, nil, nil,
-		httpd.APIDeps{Sessions: svc}, httpd.ControlDeps{DaemonToken: capabilityTestToken}))
+		httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: svc}}, httpd.ControlDeps{DaemonToken: capabilityTestToken}))
 	t.Cleanup(srv.Close)
 
 	mint := func(p string) (string, int) {

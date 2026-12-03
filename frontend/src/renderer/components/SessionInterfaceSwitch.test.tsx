@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { publishHarnessUpdateNoticeRect } from "../hooks/useHarnessUpdateNoticeClearance";
-import { appI18n } from "../i18n";
 import type { SessionInterfaceTransition } from "../hooks/useSessionInterfaceTransition";
 import {
 	SessionInterfaceActionGroup,
@@ -552,21 +551,16 @@ describe("a Cloud session that started in the terminal", () => {
 		}
 	});
 
-	it("names its dismiss control and dismissal failure in the app's language", async () => {
-		await appI18n.changeLanguage("de");
-		try {
-			render(
-				<SessionInterfaceTransitionNotice
-					transition={{ ...transition("failed"), errorCode: "CHAT_ADAPTER_UNAVAILABLE" }}
-					onDismiss={vi.fn()}
-					dismissError="rejected"
-				/>,
-			);
-			expect(screen.getByRole("button", { name: "Meldung zum Oberflächenwechsel schließen" })).toBeInTheDocument();
-			expect(screen.getByRole("status")).toHaveTextContent("Diese Meldung konnte nicht geschlossen werden. Versuche es erneut.");
-		} finally {
-			await act(() => appI18n.changeLanguage("en"));
-		}
+	it("names its dismiss control and dismissal failure", () => {
+		render(
+			<SessionInterfaceTransitionNotice
+				transition={{ ...transition("failed"), errorCode: "CHAT_ADAPTER_UNAVAILABLE" }}
+				onDismiss={vi.fn()}
+				dismissError="rejected"
+			/>,
+		);
+		expect(screen.getByRole("button", { name: "Dismiss interface switch message" })).toBeInTheDocument();
+		expect(screen.getByRole("status")).toHaveTextContent("Could not dismiss this message. Try again.");
 	});
 
 	it("keeps an unrelated failed switch to Chat a failure", () => {

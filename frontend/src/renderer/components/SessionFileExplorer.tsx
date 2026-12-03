@@ -41,6 +41,7 @@ import { markFileViewerPerformance } from "../lib/file-viewer-performance";
 import { sessionUiKey } from "../lib/hosts";
 import { isSvgPath } from "../lib/image-files";
 import type { ProjectKind } from "../types/workspace";
+import { readStoredFilesDiffSplit, storeFilesDiffSplit } from "../lib/files-diff-style";
 
 const WORKSPACE_SOURCE: FilesSource = { kind: "workspace" };
 
@@ -89,7 +90,7 @@ export function SessionFileExplorer({
 	const { t } = useTranslation();
 	const [filter, setFilter] = useState("");
  const filtersBySource=useRef(new Map<string,string>());
-	const [internalSplit, setInternalSplit] = useState(() => window.localStorage.getItem("ao.files.diffStyle") === "split");
+	const [internalSplit, setInternalSplit] = useState(readStoredFilesDiffSplit);
 	const split = controlledSplit ?? internalSplit;
 	const [selectedPath, setSelectedPath] = useState<string | null>(null);
 	// Maximized, the review pane's edit/preview actions open the file in this
@@ -152,9 +153,7 @@ export function SessionFileExplorer({
 	}, [uiKey]);
 
 	useEffect(() => subscribeWorkspaceFileChanges(sessionId, queryClient, hostId), [queryClient, sessionId, hostId]);
-	useEffect(() => {
-		window.localStorage.setItem("ao.files.diffStyle", split ? "split" : "unified");
-	}, [split]);
+	useEffect(() => storeFilesDiffSplit(split), [split]);
 
 	// Give the hovered/focused row a short head start, without issuing a
 	// request for every row the pointer crosses or competing with a busy read.

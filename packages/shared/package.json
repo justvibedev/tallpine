@@ -8,6 +8,9 @@
 	"exports": {
 		"./*": "./*.ts"
 	},
+	"dependencies": {
+		"openapi-fetch": "^0.17.0"
+	},
 	"scripts": {
 		"test": "../../scripts/test-slot --fixed 2 -- ../../frontend/node_modules/.bin/vitest run",
 		"typecheck": "../../frontend/node_modules/.bin/tsc --noEmit"

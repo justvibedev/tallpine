@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import type { TFunction } from "i18next";
 import type { ChatDraftInlineEdit } from "../../lib/chat-drafts";
-import type { ConversationTurn } from "../../types/conversation";
+import type { ConversationTurn } from "@tallpine/shared/chat/conversation";
 import type { TimelineGroup } from "./timeline-groups";
 import type { TimelineProps } from "./TimelineProps";
 import { LiveResponseStatus } from "./ChatTimelineItems";

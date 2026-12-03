@@ -1,7 +1,6 @@
 import { sessionWantsAttention } from "../lib/session-presentation";
 import {
 	AGENT_OPTIONS,
-	toKanbanColumn,
 	toSessionActivity,
 	toSessionStatus,
 	type AgentId,
@@ -15,7 +14,7 @@ import type { ReviewerHarnessId } from "../lib/reviewer-harnesses";
 import type { ArtifactKind, SessionArtifact } from "./session-artifact";
 import type { SessionBackgroundTask, SessionBranchState, SessionStaleBinary } from "./session-facts";
 
-export { toKanbanColumn, toSessionActivity, toSessionStatus };
+export { toSessionActivity, toSessionStatus };
 
 export type { ArtifactKind, SessionArtifact };
 export type { KanbanColumn, SessionActivity, SessionActivityState, SessionStatus };
@@ -116,11 +115,9 @@ export type WorkspaceSession = {
 	 * lifecycle, review runs, review ownership). `validating` and
 	 * `needs_review` are the same review-feedback loop seen from either side:
 	 * Tallpine turning it, or a person taking the next turn. The board groups by this
-	 * and never re-derives a lane from {@link status}. For a daemon too old to
-	 * send one, {@link toKanbanColumn} keeps the placement the status already
-	 * implied rather than inventing a new one.
+	 * and never re-derives a lane from {@link status}.
 	 */
-	kanbanColumn?: KanbanColumn;
+	kanbanColumn: KanbanColumn;
 	/**
 	 * Phrase the daemon derived for what is happening inside
 	 * {@link kanbanColumn} — "Reviewing", "Fixing CI failures", "Needs human
@@ -421,7 +418,7 @@ export function sessionNeedsAttention(session: WorkspaceSession): boolean {
 	return sessionWantsAttention(session);
 }
 
-export { attentionZone, attentionZoneLabel, attentionZoneOrder } from "../lib/session-presentation";
+export { attentionZone, attentionZoneOrder } from "../lib/session-presentation";
 export type { AttentionZone } from "../lib/session-presentation";
 
 export type WorkspaceSummary = {

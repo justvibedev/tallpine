@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	tallpineprocess "tallpine.eu/tallpine/backend/internal/process"
 )
@@ -71,7 +71,7 @@ func (m *Service) CheckCloneDestination(ctx context.Context, in CloneInput) (Clo
 		return result, nil
 	}
 	if err != nil {
-		return result, apierr.Invalid("CLONE_DESTINATION_UNAVAILABLE", "Tallpine could not inspect this destination. Choose another folder.", nil)
+		return result, apperr.Invalid("CLONE_DESTINATION_UNAVAILABLE", "Tallpine could not inspect this destination. Choose another folder.", nil)
 	}
 	result.Exists = true
 	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
@@ -101,7 +101,7 @@ func (m *Service) Clone(ctx context.Context, in CloneInput) (Project, error) {
 	}
 	if !repoHasCommit(ctx, prepared.Path) {
 		m.cleanupPreparedCloneAfterFailure(ctx, prepared)
-		return Project{}, apierr.Invalid("CLONE_EMPTY_REPOSITORY", "Tallpine needs a repository with at least one commit.", nil)
+		return Project{}, apperr.Invalid("CLONE_EMPTY_REPOSITORY", "Tallpine needs a repository with at least one commit.", nil)
 	}
 
 	project, err := m.Add(ctx, AddInput{
@@ -140,25 +140,25 @@ func (m *Service) CleanupPreparedClone(ctx context.Context, in ClonePreparationC
 	if !exists && err == nil {
 		return nil
 	} else if err != nil {
-		return apierr.Invalid("CLONE_CLEANUP_FAILED", "The prepared clone could not be inspected.", map[string]any{"path": path})
+		return apperr.Invalid("CLONE_CLEANUP_FAILED", "The prepared clone could not be inspected.", map[string]any{"path": path})
 	}
 	if !sameClonePreparationID(markerID, in.PreparationID) {
-		return apierr.Conflict("CLONE_PREPARATION_MISMATCH", "This checkout belongs to a different clone preparation.", map[string]any{"path": path})
+		return apperr.Conflict("CLONE_PREPARATION_MISMATCH", "This checkout belongs to a different clone preparation.", map[string]any{"path": path})
 	}
 	if _, registered, err := m.store.FindProjectByPath(ctx, path); err != nil {
-		return apierr.Invalid("CLONE_CLEANUP_FAILED", "The prepared clone registration state could not be inspected.", map[string]any{"path": path})
+		return apperr.Invalid("CLONE_CLEANUP_FAILED", "The prepared clone registration state could not be inspected.", map[string]any{"path": path})
 	} else if registered {
 		removeClonePreparationMarker(path)
 		return nil
 	}
 	if in.KeepCheckout {
 		if err := os.Remove(filepath.Join(path, ".git", clonePreparationMarker)); err != nil {
-			return apierr.Invalid("CLONE_CLEANUP_FAILED", "Tallpine could not release this checkout. Retry before leaving this flow.", nil)
+			return apperr.Invalid("CLONE_CLEANUP_FAILED", "Tallpine could not release this checkout. Retry before leaving this flow.", nil)
 		}
 		return nil
 	}
 	if err := os.RemoveAll(path); err != nil {
-		return apierr.Invalid("CLONE_CLEANUP_FAILED", "The abandoned prepared clone could not be removed.", map[string]any{"path": path})
+		return apperr.Invalid("CLONE_CLEANUP_FAILED", "The abandoned prepared clone could not be removed.", map[string]any{"path": path})
 	}
 	return nil
 }
@@ -183,10 +183,10 @@ func (m *Service) prepareClone(ctx context.Context, in CloneInput) (ClonePrepara
 	}
 	if in.Config != nil {
 		if err := in.Config.Validate(); err != nil {
-			return ClonePreparationResult{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+			return ClonePreparationResult{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 		}
 		if err := in.Config.ValidateAgentRulesCap(""); err != nil {
-			return ClonePreparationResult{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+			return ClonePreparationResult{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 		}
 	}
 	if in.ProjectID != nil {
@@ -202,17 +202,17 @@ func (m *Service) prepareClone(ctx context.Context, in CloneInput) (ClonePrepara
 	if _, err := os.Lstat(target); err == nil {
 		// A stale marker cannot grant a new request cleanup ownership. The
 		// original caller keeps its token; later flows must explicitly reuse.
-		return ClonePreparationResult{}, apierr.Conflict("CLONE_DESTINATION_EXISTS", "A folder with this repository name already exists in the selected destination.", map[string]any{"path": target})
+		return ClonePreparationResult{}, apperr.Conflict("CLONE_DESTINATION_EXISTS", "A folder with this repository name already exists in the selected destination.", map[string]any{"path": target})
 	} else if !errors.Is(err, os.ErrNotExist) {
-		return ClonePreparationResult{}, apierr.Invalid("CLONE_DESTINATION_UNAVAILABLE", "The clone destination could not be inspected.", map[string]any{"path": target})
+		return ClonePreparationResult{}, apperr.Invalid("CLONE_DESTINATION_UNAVAILABLE", "The clone destination could not be inspected.", map[string]any{"path": target})
 	}
 
 	if err := os.MkdirAll(parent, 0o750); err != nil {
-		return ClonePreparationResult{}, apierr.Invalid("CLONE_DESTINATION_UNAVAILABLE", "Tallpine could not create the destination folder.", nil)
+		return ClonePreparationResult{}, apperr.Invalid("CLONE_DESTINATION_UNAVAILABLE", "Tallpine could not create the destination folder.", nil)
 	}
 	temporaryPath, err := os.MkdirTemp(parent, ".tallpine-clone-")
 	if err != nil {
-		return ClonePreparationResult{}, apierr.Invalid("CLONE_DESTINATION_UNAVAILABLE", "Tallpine could not prepare the selected clone destination.", nil)
+		return ClonePreparationResult{}, apperr.Invalid("CLONE_DESTINATION_UNAVAILABLE", "Tallpine could not prepare the selected clone destination.", nil)
 	}
 	cleanupPath := temporaryPath
 	defer func() {
@@ -233,45 +233,45 @@ func (m *Service) prepareClone(ctx context.Context, in CloneInput) (ClonePrepara
 		}
 		var executableError *exec.Error
 		if errors.As(err, &executableError) {
-			return ClonePreparationResult{}, apierr.Invalid("GIT_NOT_FOUND", "Git is required to clone a repository.", nil)
+			return ClonePreparationResult{}, apperr.Invalid("GIT_NOT_FOUND", "Git is required to clone a repository.", nil)
 		}
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			return ClonePreparationResult{}, apierr.Invalid("GIT_CLONE_TIMED_OUT", "Cloning this repository took too long and was stopped.", nil)
+			return ClonePreparationResult{}, apperr.Invalid("GIT_CLONE_TIMED_OUT", "Cloning this repository took too long and was stopped.", nil)
 		}
 		if ctx.Err() != nil {
-			return ClonePreparationResult{}, apierr.Invalid("GIT_CLONE_CANCELLED", "Repository cloning was cancelled.", nil)
+			return ClonePreparationResult{}, apperr.Invalid("GIT_CLONE_CANCELLED", "Repository cloning was cancelled.", nil)
 		}
 		if transientCloneFailure(stderr.String()) {
 			if attempt == 2 {
-				return ClonePreparationResult{}, apierr.Unavailable("GIT_CLONE_NETWORK_FAILED", "The connection failed after three attempts. Check your connection, then retry. Your URL and destination have been kept.")
+				return ClonePreparationResult{}, apperr.Unavailable("GIT_CLONE_NETWORK_FAILED", "The connection failed after three attempts. Check your connection, then retry. Your URL and destination have been kept.")
 			}
 			// Only discard this attempt's private staging folder, never target.
 			if err := os.RemoveAll(temporaryPath); err != nil {
-				return ClonePreparationResult{}, apierr.Invalid("CLONE_DESTINATION_UNAVAILABLE", "Tallpine could not reset the temporary clone. Choose another destination.", nil)
+				return ClonePreparationResult{}, apperr.Invalid("CLONE_DESTINATION_UNAVAILABLE", "Tallpine could not reset the temporary clone. Choose another destination.", nil)
 			}
 			timer := time.NewTimer(time.Duration(attempt+1) * time.Second)
 			select {
 			case <-ctx.Done():
 				timer.Stop()
-				return ClonePreparationResult{}, apierr.Invalid("GIT_CLONE_CANCELLED", "Repository cloning was cancelled.", nil)
+				return ClonePreparationResult{}, apperr.Invalid("GIT_CLONE_CANCELLED", "Repository cloning was cancelled.", nil)
 			case <-timer.C:
 			}
 			continue
 		}
-		return ClonePreparationResult{}, apierr.Invalid("GIT_CLONE_FAILED", "Could not clone this repository. Check the URL, your Git credentials, and your network connection.", nil)
+		return ClonePreparationResult{}, apperr.Invalid("GIT_CLONE_FAILED", "Could not clone this repository. Check the URL, your Git credentials, and your network connection.", nil)
 	}
 	if ctx.Err() != nil {
-		return ClonePreparationResult{}, apierr.Invalid("GIT_CLONE_CANCELLED", "Repository cloning was cancelled.", nil)
+		return ClonePreparationResult{}, apperr.Invalid("GIT_CLONE_CANCELLED", "Repository cloning was cancelled.", nil)
 	}
 	preparationID, err := newClonePreparationID()
 	if err != nil {
-		return ClonePreparationResult{}, apierr.Internal("CLONE_PREPARATION_FAILED", "Tallpine could not identify the prepared clone")
+		return ClonePreparationResult{}, apperr.Internal("CLONE_PREPARATION_FAILED", "Tallpine could not identify the prepared clone")
 	}
 	if err := os.WriteFile(filepath.Join(temporaryPath, ".git", clonePreparationMarker), []byte(preparationID+"\n"), 0o600); err != nil {
-		return ClonePreparationResult{}, apierr.Invalid("CLONE_PREPARATION_FAILED", "Tallpine could not mark the prepared clone for cleanup.", nil)
+		return ClonePreparationResult{}, apperr.Invalid("CLONE_PREPARATION_FAILED", "Tallpine could not mark the prepared clone for cleanup.", nil)
 	}
 	if err := os.Rename(temporaryPath, target); err != nil {
-		return ClonePreparationResult{}, apierr.Conflict("CLONE_DESTINATION_EXISTS", "The clone destination became unavailable before the repository could be created.", map[string]any{"path": target})
+		return ClonePreparationResult{}, apperr.Conflict("CLONE_DESTINATION_EXISTS", "The clone destination became unavailable before the repository could be created.", map[string]any{"path": target})
 	}
 	cleanupPath = target
 	cleanupPath = ""
@@ -371,7 +371,7 @@ func cloneRepositoryName(raw string) (string, error) {
 			_, hasPassword = parsed.User.Password()
 		}
 		if ((scheme == "http" || scheme == "https") && (parsed.User != nil || parsed.RawQuery != "")) || hasPassword {
-			return "", apierr.Invalid("GIT_URL_CONTAINS_CREDENTIALS", "Use your configured Git credentials or an SSH URL instead of putting credentials in the repository URL.", nil)
+			return "", apperr.Invalid("GIT_URL_CONTAINS_CREDENTIALS", "Use your configured Git credentials or an SSH URL instead of putting credentials in the repository URL.", nil)
 		}
 		remotePath = parsed.Path
 	}
@@ -385,5 +385,5 @@ func cloneRepositoryName(raw string) (string, error) {
 }
 
 func invalidCloneURL() error {
-	return apierr.Invalid("INVALID_GIT_URL", "Enter a valid HTTPS, SSH, Git, or file repository URL.", nil)
+	return apperr.Invalid("INVALID_GIT_URL", "Enter a valid HTTPS, SSH, Git, or file repository URL.", nil)
 }

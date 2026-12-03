@@ -6,8 +6,8 @@ import (
 	"tallpine.eu/tallpine/backend/internal/brand"
 	"tallpine.eu/tallpine/backend/internal/daemonsock"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	"tallpine.eu/tallpine/backend/internal/peeradmit"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // PeerNotAdmittedCode refuses a valid token presented by a process Tallpine

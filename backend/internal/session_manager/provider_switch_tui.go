@@ -282,7 +282,7 @@ func (m *Manager) tuiSwitchPreconditions(ctx context.Context, id domain.SessionI
 	if rec.Harness == target {
 		return domain.SessionRecord{}, nil, &domain.ProviderSwitchError{Kind: domain.ProviderSwitchRefusalUnsupported, Detail: "target provider is already active"}
 	}
-	if active, err := m.hasActiveInterfaceTransition(ctx, id); err != nil {
+	if active, err := m.transition().HasActive(ctx, id); err != nil {
 		return domain.SessionRecord{}, nil, err
 	} else if active {
 		return domain.SessionRecord{}, nil, &domain.ProviderSwitchError{Kind: domain.ProviderSwitchRefusalBusy, Detail: "an interface switch is already in progress"}

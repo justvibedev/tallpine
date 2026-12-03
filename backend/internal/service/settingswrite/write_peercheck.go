@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 
 	"tallpine.eu/tallpine/backend/internal/brand"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	settingssvc "tallpine.eu/tallpine/backend/internal/service/settings"
 	"tallpine.eu/tallpine/backend/internal/settingsreg"
 )

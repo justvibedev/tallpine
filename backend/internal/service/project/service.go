@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"tallpine.eu/tallpine/backend/internal/agentpolicy"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/managedcfg"
 	"tallpine.eu/tallpine/backend/internal/service/settingsaudit"
 )
@@ -205,7 +205,7 @@ func (m *Service) Get(ctx context.Context, id domain.ProjectID) (GetResult, erro
 		return GetResult{}, projectStoreError(err, "PROJECT_LOAD_FAILED", "Failed to load project")
 	}
 	if !ok || !row.ArchivedAt.IsZero() {
-		return GetResult{}, apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
+		return GetResult{}, apperr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
 	}
 	p := m.projectFromRow(ctx, row)
 	if row.Kind.WithDefault() == domain.ProjectKindWorkspace {

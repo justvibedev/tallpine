@@ -10,7 +10,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/agentpolicy/rules/orchestratorlanes"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 const laneOffReason = "starting or ending a lane orchestrator is off for this project (agent policy orchestratorLanes, Settings > Agent policy)"

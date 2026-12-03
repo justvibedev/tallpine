@@ -172,7 +172,7 @@ func (m *Manager) stopForUpdate(ctx context.Context, rec domain.SessionRecord) (
 		return false, err
 	}
 	defer m.endAgentOperation(rec.ID, agentOperationResume)
-	if active, err := m.hasActiveInterfaceTransition(ctx, rec.ID); err != nil || active {
+	if active, err := m.transition().HasActive(ctx, rec.ID); err != nil || active {
 		return false, errors.Join(err, ErrInterfaceTransitionInProgress)
 	}
 	if domain.NormalizeSessionMode(rec.Mode) == domain.SessionModeChat {

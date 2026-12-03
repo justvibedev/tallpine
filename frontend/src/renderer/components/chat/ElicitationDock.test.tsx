@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { tallpineBridge } from "../../lib/bridge";
-import type { ConversationActivity } from "../../types/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { ElicitationDock } from "./ElicitationDock";
 
 function activity(detail: ConversationActivity["detail"]): ConversationActivity {

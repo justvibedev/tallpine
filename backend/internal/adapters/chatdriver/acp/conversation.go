@@ -154,6 +154,11 @@ type conversation struct {
 	promptResponseFailure func(acpsdk.PromptResponse, string) error
 	// turnUsage: see Config.TurnUsage.
 	turnUsage func(map[string]any, string) []domain.ModelUsage
+	// infoTurnUsage: see Config.InfoTurnUsage.
+	infoTurnUsage func(map[string]any, string) []domain.ModelUsage
+	// turnChargedByInfo records that infoTurnUsage charged the running turn, so
+	// the prompt response's turnUsage does not charge it again.
+	turnChargedByInfo bool
 	// infoContextUsage: see Config.InfoContextUsage.
 	infoContextUsage func(map[string]any) (int64, int64, bool)
 	// usageRateLimits: see Config.UsageRateLimits.

@@ -13,7 +13,7 @@ import { isOrchestratorSession, type SessionKind, type WorkspaceSession } from "
 import { AgentAvatar } from "../AgentAvatar";
 import { SessionPaneTab } from "../CenterPaneTabs";
 import { SessionTopbarPortal } from "../SessionTopbarPortal";
-import { type ConversationSnapshot } from "../../types/conversation";
+import { type ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { ChatAuxiliaryTab, DraggableChatTab, ShellTerminalTabEntry } from "./ChatWorkspaceTabs";
 import { useStableCallback } from "./useStableCallback";
 import { JustMeToggle } from "./JustMeToggle";

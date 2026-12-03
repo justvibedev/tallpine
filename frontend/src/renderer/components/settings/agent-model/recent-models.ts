@@ -1,5 +1,6 @@
 /** Recently used model storage for the agent model combobox. */
-import { RECENT_MODELS_STORAGE_KEY, MAX_RECENT_MODELS } from "./model-constants";
+import { MAX_RECENT_MODELS } from "./model-constants";
+import { RECENT_MODELS_STORAGE_KEY } from "../../../lib/storage-keys";
 
 export function recentModelsStorage(): Storage | undefined {
 	if (typeof window === "undefined") return undefined;

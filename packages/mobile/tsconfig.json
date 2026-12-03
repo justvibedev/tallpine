@@ -3,7 +3,9 @@
 	"compilerOptions": {
 		"strict": true,
 		"paths": { "@tallpine/shared/*": ["../shared/*"],
-			"@tallpine/product-ui/*": ["../product-ui/src/*"] },
+			"@tallpine/product-ui/*": ["../product-ui/src/*"],
+			// The shared client's one runtime dependency, installed here for Metro.
+			"openapi-fetch": ["./node_modules/openapi-fetch"] },
 		// Node-side tests (vitest) read fixtures off disk. Until SDK 57 these types
 		// arrived transitively; the slimmer dependency tree no longer provides them.
 		// "react" is listed explicitly because setting "types" at all disables the

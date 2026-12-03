@@ -107,10 +107,7 @@ func (m *Manager) SessionMutationInProgress(id domain.SessionID) bool {
 	if active {
 		return true
 	}
-	m.transitionMu.Lock()
-	defer m.transitionMu.Unlock()
-	_, live := m.transitions[id]
-	return live
+	return m.transition().Live(id)
 }
 
 func (m *Manager) agentOperationActiveLocked(id domain.SessionID) bool {
@@ -281,7 +278,7 @@ func (m *Manager) resumeDeferredInterfaceRecoveryLocked(id domain.SessionID) {
 	}
 	go func() {
 		defer m.agentSwitchWorkers.Done()
-		recovered, err := m.recoverInterfaceTransitions(m.backgroundContext, transitionID)
+		recovered, err := m.transition().Recover(m.backgroundContext, transitionID)
 		if err != nil {
 			m.logger.Error("interface transition: deferred recovery failed", "sessionID", id, "error", err)
 		} else if len(recovered) == 0 {

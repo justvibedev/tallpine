@@ -8,172 +8,30 @@ import (
 	"net/url"
 	"time"
 
-	"tallpine.eu/tallpine/backend/internal/service/settingsaudit"
-
 	"github.com/go-chi/chi/v5"
 
 	"tallpine.eu/tallpine/backend/internal/attachmentstore"
-	"tallpine.eu/tallpine/backend/internal/cdc"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd/apispec"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
-	"tallpine.eu/tallpine/backend/internal/peeradmit"
 	"tallpine.eu/tallpine/backend/internal/ports"
-	"tallpine.eu/tallpine/backend/internal/presence"
-	"tallpine.eu/tallpine/backend/internal/service/accountadopt"
-	prsvc "tallpine.eu/tallpine/backend/internal/service/pr"
-	projectsvc "tallpine.eu/tallpine/backend/internal/service/project"
-	reviewsvc "tallpine.eu/tallpine/backend/internal/service/review"
-	"tallpine.eu/tallpine/backend/internal/sessiontoken"
 )
 
-// APIDeps bundles every service the API layer's controllers depend on.
+// APIDeps bundles every service the API layer's controllers depend on, grouped
+// by feature in api_deps_<feature>.go. A feature PR extends its own sub-struct
+// only. The sub-structs are embedded, so their fields are promoted: controllers
+// and the router read deps.Sessions as before, and only composite literals
+// name the group (APIDeps{SessionsDeps: SessionsDeps{Sessions: svc}}).
 type APIDeps struct {
-	Awake         controllers.AwakeService
-	Agents        controllers.AgentCatalog
-	CodexAccounts controllers.CodexAccountService
-	AgentAccounts controllers.AgentAccountService
-	AccountAdopt  *accountadopt.Service
-	Projects      projectsvc.Manager
-	// DefaultBranch resolves the ref session worktrees start from (Settings >
-	// Skills commits pending agent files there). Optional.
-	DefaultBranch      controllers.DefaultBranchResolver
-	GitHubAccountCheck controllers.GitHubAccountChecker
-	Sessions           controllers.SessionService
-	ArtifactVersions   controllers.ArtifactVersionService
-	Automations        controllers.AutomationService
-	DesktopWorkspaces  controllers.DesktopWorkspaceService
-	Activity           controllers.ActivityRecorder
-	UsageHooks         controllers.UsageHookRecorder
-	UsageSummary       controllers.UsageSummaryService
-	SessionMemory      controllers.SessionMemoryService
-	LastMessages       controllers.LastAssistantMessageReader
-	ServedModel        func(ctx context.Context, sess domain.Session) string
-	Compaction         func(ctx context.Context, sess domain.Session) (domain.AutoCompactView, bool)
-	Models             controllers.ModelResolver
-	Instructions       controllers.WorkerInstructionsReader
-	BackgroundTasks    BackgroundTaskTracker
-	UsageLimits        controllers.UsageLimitReader
-	MessageSent        controllers.MessageSentFunc
-	// OwnerMessages backs `tallpine send --relay-owner-message`; nil refuses it.
-	OwnerMessages controllers.OwnerMessageLookup
-	SessionSteps  controllers.SessionStepsReader
-	PRs           prsvc.ActionManager
-	Reviews       reviewsvc.Manager
-	Notifications controllers.NotificationService
-	Reports       controllers.ReportService
-	// MachineLoad adds a busy-machine warning to spawn responses; nil adds none.
-	MachineLoad        controllers.MachineLoadChecker
-	NotificationStream controllers.NotificationStream
-	// ApprovalNotifier records the notification for an orchestrator-answered prompt.
-	ApprovalNotifier controllers.ApprovalNotifier
-	// TerminalApprovals answers permission dialogs of terminal-mode sessions.
-	TerminalApprovals controllers.TerminalApprovalService
-	Push              controllers.PushRegistry
-	Import            controllers.ImportService
-	Directories       controllers.DirectoryBrowserService
-	ShellTerminals    controllers.ShellTerminalService
-	Cues              controllers.CueService
-	Backlog           controllers.BacklogService
-	// ReleaseInstall runs the orchestrator-only release install; nil serves 501.
-	ReleaseInstall controllers.ReleaseInstaller
-	// ReleaseBuild runs the daemon-side request-build; nil serves 501.
-	ReleaseBuild   controllers.ReleaseBuildRequester
-	BacklogSpawner controllers.BacklogSpawner
-	BacklogRuns    controllers.BacklogRunService
-	// TerminalUsage reports spend of terminal-mode sessions.
-	TerminalUsage controllers.TerminalUsageService
-	// BacklogPlans serves item plans (B205); nil serves 501.
-	BacklogPlans controllers.BacklogPlanService
-	// OwnerAsks serves tracked owner asks (B698); nil serves 501.
-	OwnerAsks controllers.OwnerAskService
-	Merges    controllers.MergesService
-	Intents   controllers.IntentStore
-	// Conversations is nil until a Chat driver is wired; the controller then
-	// answers 501 rather than panicking, matching the other optional surfaces.
-	Conversations controllers.ConversationService
-	// Settings is the daemon-owned preference surface.
-	Settings controllers.SettingsService
-	// SettingsAudit records settings changes with their actor (B202); nil
-	// records nothing.
-	SettingsAudit *settingsaudit.Recorder
-	// SettingsChanges reads the settings change log; nil serves 501.
-	SettingsChanges controllers.SettingsChangesStore
-	// SettingsValues reads effective setting values; nil serves 501.
-	SettingsValues controllers.SettingsValues
-	// SettingsWriter changes settings by key; nil serves 501.
-	SettingsWriter controllers.SettingsWriter
-	// AgentPolicy is the enterprise agent policy (permission cap).
-	AgentPolicy controllers.AgentPolicyService
-	// AgentPolicyDecisions reads the per-session decision records.
-	AgentPolicyDecisions controllers.AgentPolicyDecisions
-	// GitHubCredentials issues per-use GitHub credentials to helper-mode agents and runs the daemon's own git as the project's account.
-	GitHubCredentials controllers.GitHubCredentialService
-	// SessionCommit commits in a session's own worktree for sandboxed workers.
-	SessionCommit controllers.SessionCommitService
-	// SessionLand lands an approved session branch without a PR (orchestrators and the owner).
-	SessionLand controllers.SessionLandService
-	// ArtifactStorage reports artifact disk usage and applies confirmed retention.
-	ArtifactStorage controllers.ArtifactStorageService
-	// Cleanup owns the automatic cleanup policy, manual runs and their history.
-	Cleanup controllers.CleanupService
-	// Storage reports everything Tallpine and its agents keep on disk and removes leftovers.
-	Storage controllers.StorageUsageService
-	// Health summarises silent failures for `tallpine doctor` and the desktop badge.
-	Health controllers.HealthService
-	// Update backs "Update & restart" (`tallpine update`, Settings, mobile).
-	Update    controllers.UpdateService
-	DevImport controllers.DevImportService
-	// AOImport migrates projects from an official Agent Orchestrator install.
-	AOImport controllers.AOImportService
-	CDC      cdc.Source
-	Events   cdcSubscriber
-	// StatusReadiness drives the live `status_readiness_changed` SSE frame.
-	StatusReadiness readinessSubscriber
-	Mobile          *controllers.MobileController
-	// PeerCheck records which processes present daemon tokens (B631). Nil
-	// records nothing.
-	PeerCheck *peeradmit.Checker
-	// MobileFeatureEnabled is the mobile feature flag; see ControlDeps.
-	MobileFeatureEnabled func() bool
-	BrowserLive          *BrowserLiveHub
-	Browser              controllers.BrowserService
-	PreviewServer        controllers.ManagedPreviewServer
-	SessionCapabilities  controllers.SessionCapabilityValidator
-	// SessionTokens verifies scoped agent tokens (TALLPINE_SESSION_TOKEN); it must
-	// be derived from the same install token the daemon enforces. Nil derives
-	// it from ControlDeps.DaemonToken.
-	SessionTokens *sessiontoken.Authority
-	// AgentScopes resolves the session or review a scoped token names. Nil
-	// refuses every scoped token.
-	AgentScopes AgentScopeStore
-	// PRScope resolves a PR's owning session for scoped agents' PR actions.
-	PRScope                  controllers.PRScopeStore
-	ShellPreviewCapabilities controllers.ShellPreviewCapabilityValidator
-	SystemChecks             controllers.SystemChecker
-	// HostID is this machine's stable, machine-bound identity, served by the
-	// unauthenticated GET /api/v1/identity probe so a phone can confirm which
-	// machine answered before presenting a credential.
-	HostID string
-	// Endpoints reports how this daemon can currently be reached, for the
-	// phone's endpoint-refresh route.
-	Endpoints controllers.EndpointSource
-	Installer controllers.Installer
-	AgentAuth controllers.AgentAuthService
-	// GitHub is the local GitHub PAT + repos surface.
-	GitHub controllers.GitHubPATService
-	// LinkPreview unfurls external URLs for the renderer's hover cards; nil
-	// leaves the route answering 501.
-	LinkPreview controllers.LinkPreviewService
-
-	// Presence tracks which mobile devices are currently running the app.
-	// Nil disables presence tracking (the roster then reports every device offline).
-	Presence *presence.Tracker
-
-	// DeviceRoster and DeviceLive back the desktop-only mobile device roster.
-	DeviceRoster controllers.DeviceRoster
-	DeviceLive   controllers.LiveSet
+	PlansDeps
+	BacklogDeps
+	SessionsDeps
+	ConversationsDeps
+	ShellDeps
+	MobileDeps
+	SettingsDeps
+	MiscDeps
 }
 
 // normalizeAPIDeps closes the Presence/DeviceLive duplication trap structurally.
@@ -219,6 +77,7 @@ type API struct {
 	usage          *controllers.UsageController
 	prs            *controllers.PRsController
 	reviews        *controllers.ReviewsController
+	reviewFeedback *controllers.ReviewFeedbackController
 	notifications  *controllers.NotificationsController
 	reports        *controllers.ReportsController
 	push           *controllers.PushController
@@ -291,6 +150,7 @@ func newAPIWithLogger(cfg config.Config, deps APIDeps, log *slog.Logger) *API {
 		usage:          &controllers.UsageController{Svc: deps.UsageSummary, Log: loggerOrDefault(log), Memory: deps.SessionMemory, Steps: deps.SessionSteps, Pressure: memoryPressure(deps.SessionMemory)},
 		prs:            &controllers.PRsController{Svc: deps.PRs, Scope: deps.PRScope},
 		reviews:        &controllers.ReviewsController{Svc: deps.Reviews},
+		reviewFeedback: &controllers.ReviewFeedbackController{Store: deps.ReviewFeedback, Sessions: deps.Sessions, MessageSent: deps.MessageSent},
 		notifications:  &controllers.NotificationsController{Svc: deps.Notifications, Stream: deps.NotificationStream},
 		reports:        &controllers.ReportsController{Svc: deps.Reports},
 		push:           &controllers.PushController{Registry: deps.Push},
@@ -388,6 +248,7 @@ func (a *API) Register(root chi.Router) {
 			a.usage.Register(r)
 			a.prs.Register(r)
 			a.reviews.Register(r)
+			a.reviewFeedback.Register(r)
 			a.notifications.Register(r)
 			a.reports.Register(r)
 			a.push.Register(r)

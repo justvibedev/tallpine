@@ -7,9 +7,9 @@ import (
 	"tallpine.eu/tallpine/backend/internal/brand"
 	"tallpine.eu/tallpine/backend/internal/daemontoken"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	"tallpine.eu/tallpine/backend/internal/peeradmit"
 	previewutil "tallpine.eu/tallpine/backend/internal/preview"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	"tallpine.eu/tallpine/backend/internal/sessiontoken"
 )
 

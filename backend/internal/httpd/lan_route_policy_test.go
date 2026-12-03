@@ -17,7 +17,7 @@ import (
 func TestEveryMountedRouteIsClassifiedForRemoteAccess(t *testing.T) {
 	// Routes mounted only when a dependency is present need that dependency
 	// here, or they escape the walk (the live-browser route did).
-	router := NewRouterWithControl(config.Config{RequestTimeout: time.Second}, discardLogger(), nil, APIDeps{BrowserLive: NewBrowserLiveHub(nil, nil, nil, nil)}, ControlDeps{})
+	router := NewRouterWithControl(config.Config{RequestTimeout: time.Second}, discardLogger(), nil, APIDeps{ShellDeps: ShellDeps{BrowserLive: NewBrowserLiveHub(nil, nil, nil, nil)}}, ControlDeps{})
 	seen := 0
 	sawBrowserLive := false
 	err := chi.Walk(router, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {

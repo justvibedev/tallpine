@@ -1,7 +1,8 @@
 import { fireEvent, render, renderHook, screen, act } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useChatJustMeStore } from "../../stores/chat-just-me-store";
-import type { ConversationActivity, ConversationMessage } from "../../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { JustMeRunRow } from "./JustMeRows";
 import type { TimelineGroup } from "./timeline-groups";
 import { useJustMeGroups } from "./useJustMeGroups";

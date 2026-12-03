@@ -79,6 +79,12 @@ describe("session links", () => {
 		expect(artifactLinkForPath("/tmp/w/plan.md", workspaces)).toBeUndefined();
 		expect(artifactLinkForPath("plan.md", workspaces)).toBeUndefined();
 	});
+
+	it("links a legacy flat path with subfolders to its owning session, or not at all", () => {
+		const workspaces = [{ id: "dpf", sessions: [{ id: "dpf-1", artifactFiles: [{ path: "scan-animations/review.md" }] }] }];
+		expect(artifactLinkForPath("/data/artifacts/dpf-1/scan-animations/review.md", workspaces)).toBe("tallpine://sessions/dpf/dpf-1/artifacts/scan-animations/review.md");
+		expect(artifactLinkForPath("/data/artifacts/dpf-1/scan-animations/gone.md", workspaces)).toBeUndefined();
+	});
 });
 
 describe("tallpine:// links", () => {

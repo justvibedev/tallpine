@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { claudeChoiceModel } from "../lib/agent-model-choices";
-import type { ChatConfigChoice, ChatConfigOption, ChatModel } from "../types/conversation";
+import type { ChatConfigChoice, ChatConfigOption, ChatModel } from "@tallpine/shared/chat/conversation-snapshot";
 import { agentModelsQueryOptions } from "./useAgentModelsQuery";
 import { useOfferedModels } from "./useOfferedModels";
 

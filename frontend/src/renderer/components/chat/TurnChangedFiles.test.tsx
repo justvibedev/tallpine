@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ActivityRow, TurnChangedFiles } from "./ChatTimelineItems";
 import { ActivityRun } from "./ActivityRun";
-import type { ConversationActivity, TurnDiff } from "../../types/conversation";
+import type { TurnDiff } from "@tallpine/shared/chat/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { renderWithTooltip as render } from "../../test/render-with-tooltip";
 
 // These cover the two signal rules this surface exists to keep: a changed-file
@@ -226,15 +227,14 @@ describe("TurnChangedFiles", () => {
 	});
 
 	it("expands beyond the preview with Show N more", async () => {
-		const many: TurnDiff = {
+		render(<TurnChangedFiles diff={{
 			files: Array.from({ length: 6 }, (_, i) => ({
 				path: `src/file-${i}.ts`,
 				additions: i + 1,
 				deletions: 0,
 				status: "modified" as const,
 			})),
-		};
-		render(<TurnChangedFiles diff={many} />);
+		}} />);
 		expect(screen.getByText("file-0.ts")).toBeInTheDocument();
 		expect(screen.queryByText("file-5.ts")).not.toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Show 2 more" }));

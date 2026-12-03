@@ -1,5 +1,5 @@
 /** Approval mode copy and ordering per harness. */
-import type { ApprovalMode } from "../../../types/conversation";
+import type { ApprovalMode } from "@tallpine/shared/chat/conversation-snapshot";
 
 /** Tallpine's generic approval modes, used by harnesses without a native vocabulary. */
 export const APPROVAL_COPY: Record<ApprovalMode, { label: string; description: string }> = {

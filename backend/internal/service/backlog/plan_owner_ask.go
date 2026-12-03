@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // ownerAnsweredAsk finds an ask the owner answered themselves (a tap on the
@@ -43,10 +43,10 @@ func (p *PlanService) ownerAnsweredAsk(ctx context.Context, plan domain.BacklogP
 		return "", false, nil
 	}
 	if opt == "" {
-		return "", false, apierr.Forbidden("PLAN_OWNER_ASK_OPTION_REQUIRED", "Name the option the owner picked to approve: --owner-message "+match.Ref+":<option id>")
+		return "", false, apperr.Forbidden("PLAN_OWNER_ASK_OPTION_REQUIRED", "Name the option the owner picked to approve: --owner-message "+match.Ref+":<option id>")
 	}
 	if match.Answer.OptionID != opt {
-		return "", false, apierr.Forbidden("PLAN_OWNER_ASK_OPTION_MISMATCH", "The owner answered "+match.Ref+" with "+answerLabel(match.Answer)+", not option "+opt+": that does not approve")
+		return "", false, apperr.Forbidden("PLAN_OWNER_ASK_OPTION_MISMATCH", "The owner answered "+match.Ref+" with "+answerLabel(match.Answer)+", not option "+opt+": that does not approve")
 	}
 	return "ask:" + match.Ref, true, nil
 }
@@ -64,13 +64,13 @@ func answerLabel(a *domain.AskAnswer) string {
 func explicitAskRefusal(a domain.OwnerAsk, plan domain.BacklogPlan, itemRef string) error {
 	switch {
 	case a.State != domain.AskAnswered || a.Answer == nil:
-		return apierr.Forbidden("PLAN_OWNER_ASK_NOT_ANSWERED", "The owner has not answered "+a.Ref+" yet")
+		return apperr.Forbidden("PLAN_OWNER_ASK_NOT_ANSWERED", "The owner has not answered "+a.Ref+" yet")
 	case a.Answer.Relayed:
-		return apierr.Forbidden("PLAN_OWNER_ASK_RELAYED", a.Ref+" was answered by an orchestrator relaying a message, not by the owner: pass the owner's fresh chat message with --owner-message instead")
+		return apperr.Forbidden("PLAN_OWNER_ASK_RELAYED", a.Ref+" was answered by an orchestrator relaying a message, not by the owner: pass the owner's fresh chat message with --owner-message instead")
 	case !a.AnsweredAt.After(plan.UpdatedAt):
-		return apierr.Forbidden("PLAN_OWNER_ASK_STALE", "The owner answered "+a.Ref+" before the plan last changed: ask them again")
+		return apperr.Forbidden("PLAN_OWNER_ASK_STALE", "The owner answered "+a.Ref+" before the plan last changed: ask them again")
 	case a.About != "" && !strings.EqualFold(a.About, itemRef):
-		return apierr.Forbidden("PLAN_OWNER_ASK_OTHER_ITEM", a.Ref+" is about "+a.About+", not "+itemRef)
+		return apperr.Forbidden("PLAN_OWNER_ASK_OTHER_ITEM", a.Ref+" is about "+a.About+", not "+itemRef)
 	}
 	return nil
 }

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 func TestCreatePersistsWeeklyNextRunOnChosenWeekday(t *testing.T) {
@@ -41,7 +41,7 @@ func TestCreateRejectsPromptOverSessionSpawnByteLimit(t *testing.T) {
 		Prompt: strings.Repeat("界", 1366), Kind: domain.KindWorker,
 		RRule: "FREQ=DAILY;BYHOUR=9;BYMINUTE=0;BYSECOND=0", Timezone: "UTC",
 	})
-	var apiErr *apierr.Error
+	var apiErr *apperr.Error
 	if !errors.As(err, &apiErr) || apiErr.Code != "INVALID_AUTOMATION_PROMPT" {
 		t.Fatalf("Create error = %v, want INVALID_AUTOMATION_PROMPT", err)
 	}
@@ -352,7 +352,7 @@ func TestUpdateTimezoneRejectsExplicitConflictingRule(t *testing.T) {
 	}
 	for _, zone := range []string{"UTC", "Europe/London"} {
 		_, err := svc.Update(context.Background(), created.ID, UpdateInput{RRule: &created.RRuleText, Timezone: &zone})
-		var apiError *apierr.Error
+		var apiError *apperr.Error
 		if !errors.As(err, &apiError) || apiError.Code != "INVALID_AUTOMATION_SCHEDULE" || !strings.Contains(apiError.Message, "conflicts") {
 			t.Fatalf("Update error = %v, want timezone conflict", err)
 		}
@@ -368,7 +368,7 @@ func TestCRUDReturnsNotFoundAndDeleteRemovesDefinition(t *testing.T) {
 	store.automations["automation-1"] = domain.Automation{ID: "automation-1"}
 	svc := New(Deps{Store: store})
 
-	if _, err := svc.Get(context.Background(), "missing"); !isAPIError(err, apierr.KindNotFound) {
+	if _, err := svc.Get(context.Background(), "missing"); !isAPIError(err, apperr.KindNotFound) {
 		t.Fatalf("Get missing error = %v", err)
 	}
 	if err := svc.Delete(context.Background(), "automation-1"); err != nil {
@@ -377,12 +377,12 @@ func TestCRUDReturnsNotFoundAndDeleteRemovesDefinition(t *testing.T) {
 	if _, ok := store.automations["automation-1"]; ok {
 		t.Fatal("deleted automation remains in store")
 	}
-	if err := svc.Delete(context.Background(), "automation-1"); !isAPIError(err, apierr.KindNotFound) {
+	if err := svc.Delete(context.Background(), "automation-1"); !isAPIError(err, apperr.KindNotFound) {
 		t.Fatalf("Delete missing error = %v", err)
 	}
 }
 
-func isAPIError(err error, kind apierr.Kind) bool {
-	var apiError *apierr.Error
+func isAPIError(err error, kind apperr.Kind) bool {
+	var apiError *apperr.Error
 	return errors.As(err, &apiError) && apiError.Kind == kind
 }

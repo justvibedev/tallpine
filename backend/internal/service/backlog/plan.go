@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite/store"
 )
 
@@ -197,7 +197,7 @@ func (p *PlanService) Enabled() bool { return p != nil && p.enabled }
 
 // ErrPlannerDisabled is returned while TALLPINE_PLANNER is off.
 func errPlannerDisabled() error {
-	return apierr.NotFound("PLANNER_DISABLED", "The planner is off (TALLPINE_PLANNER on this daemon)")
+	return apperr.NotFound("PLANNER_DISABLED", "The planner is off (TALLPINE_PLANNER on this daemon)")
 }
 
 func (p *PlanService) guard() error {
@@ -224,7 +224,7 @@ func notifyTarget(a Actor) domain.SessionID {
 }
 
 func notDecider() error {
-	return apierr.Forbidden("PLAN_ACTOR_FORBIDDEN", "Only the owner or the project orchestrator can do this")
+	return apperr.Forbidden("PLAN_ACTOR_FORBIDDEN", "Only the owner or the project orchestrator can do this")
 }
 
 // Get returns the item's current plan, if any.
@@ -241,7 +241,7 @@ func (p *PlanService) Get(ctx context.Context, projectID domain.ProjectID, ref s
 		return domain.BacklogPlan{}, err
 	}
 	if !ok {
-		return domain.BacklogPlan{}, apierr.NotFound("PLAN_NOT_FOUND", fmt.Sprintf("%s has no plan", item.Ref()))
+		return domain.BacklogPlan{}, apperr.NotFound("PLAN_NOT_FOUND", fmt.Sprintf("%s has no plan", item.Ref()))
 	}
 	return plan, nil
 }
@@ -260,7 +260,7 @@ func (p *PlanService) GetByID(ctx context.Context, projectID domain.ProjectID, r
 		return domain.BacklogPlan{}, err
 	}
 	if !ok || plan.ItemID != item.ID {
-		return domain.BacklogPlan{}, apierr.NotFound("PLAN_NOT_FOUND", fmt.Sprintf("%s has no plan %s", item.Ref(), planID))
+		return domain.BacklogPlan{}, apperr.NotFound("PLAN_NOT_FOUND", fmt.Sprintf("%s has no plan %s", item.Ref(), planID))
 	}
 	return plan, nil
 }
@@ -325,12 +325,12 @@ func (p *PlanService) Start(ctx context.Context, projectID domain.ProjectID, act
 		return domain.BacklogPlan{}, false, err
 	}
 	if item.State != domain.BacklogOpen {
-		return domain.BacklogPlan{}, false, apierr.Conflict("BACKLOG_ITEM_NOT_OPEN", fmt.Sprintf("%s is %s: only open items can be planned", item.Ref(), item.State), nil)
+		return domain.BacklogPlan{}, false, apperr.Conflict("BACKLOG_ITEM_NOT_OPEN", fmt.Sprintf("%s is %s: only open items can be planned", item.Ref(), item.State), nil)
 	}
 	if cur, ok, err := p.store.CurrentBacklogPlanForItem(ctx, item.ID); err != nil {
 		return domain.BacklogPlan{}, false, err
 	} else if ok && cur.Status == domain.PlanApproved {
-		return domain.BacklogPlan{}, false, apierr.Conflict("PLAN_ALREADY_APPROVED", fmt.Sprintf("%s already has an approved plan: run `tallpine plan replan %s` to plan again", item.Ref(), item.Ref()), nil)
+		return domain.BacklogPlan{}, false, apperr.Conflict("PLAN_ALREADY_APPROVED", fmt.Sprintf("%s already has an approved plan: run `tallpine plan replan %s` to plan again", item.Ref(), item.Ref()), nil)
 	} else if ok && cur.Status == domain.PlanFailed && cur.Answers != nil {
 		// The owner already answered: the new planner gets the record and does not ask again.
 		return p.startFor(ctx, item, actor, answerRecord(cur), p.supersededBrief(ctx, item, "", maxPlanContextRunes))
@@ -425,7 +425,7 @@ func plannerTask(item domain.BacklogItem, record string, extra ...string) string
 func (p *PlanService) transition(ctx context.Context, id string, to domain.PlanStatus, mutate func(*domain.BacklogPlan) error) (domain.BacklogPlan, error) {
 	plan, err := p.store.UpdateBacklogPlan(ctx, id, func(pl *domain.BacklogPlan) error {
 		if !pl.Status.CanTransition(to) {
-			return apierr.Conflict("PLAN_WRONG_STATE", fmt.Sprintf("the plan is %s: it cannot become %s", pl.Status, to), nil)
+			return apperr.Conflict("PLAN_WRONG_STATE", fmt.Sprintf("the plan is %s: it cannot become %s", pl.Status, to), nil)
 		}
 		if mutate != nil {
 			if err := mutate(pl); err != nil {

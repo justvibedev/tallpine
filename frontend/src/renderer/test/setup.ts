@@ -2,9 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import * as jestDomMatchers from "@testing-library/jest-dom/matchers";
 import { configure } from "@testing-library/react";
 import { beforeEach, expect } from "vitest";
-import { appI18n } from "../i18n";
-import { appCatalogs } from "../i18n/all-messages";
-import { coerceUiSettings, DEFAULT_UI_SETTINGS } from "../../shared/ui-locale";
+import "../i18n";
+import { coerceUiSettings, DEFAULT_UI_SETTINGS } from "../../shared/ui-settings";
 import "./setup.node";
 
 // Testing Library's findBy*/waitFor default to 1000ms. The first render of a
@@ -14,12 +13,6 @@ import "./setup.node";
 // ceiling: a ready UI still resolves on the first poll. Stay below testTimeout.
 configure({ asyncUtilTimeout: 10_000 });
 
-// The app loads non-English catalogs on demand. Component tests read other
-// locales synchronously (getFixedT, t after changeLanguage), so give the shared
-// instance every catalog up front. instance.test.ts covers the lazy path.
-for (const [locale, catalog] of Object.entries(appCatalogs)) {
-	appI18n.addResourceBundle(locale, "translation", catalog, true, true);
-}
 import { appShortcutBus } from "./app-shortcut-bus";
 import { chatScrollMemory } from "../components/chat/useChatScrollMemory";
 

@@ -1,5 +1,5 @@
 /** Layout revision, hole publishing and visible slot geometry helpers. */
-import type { BrowserRect } from "../../../main/browser-view-host";
+import type { BrowserRect } from "../../../shared/ipc-types/browser-view";
 
 export const HIDDEN_RECT: BrowserRect = { x: 0, y: 0, width: 0, height: 0 };
 

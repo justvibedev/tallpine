@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/browserruntime"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 type fakeBrowserRuntime struct {
@@ -37,7 +37,7 @@ func (f *fakeBrowserRuntime) Execute(
 ) (browserruntime.Result, string, error) {
 	f.action, f.args = action, args
 	if action == "eval" {
-		return browserruntime.Result{}, action, apierr.Invalid(
+		return browserruntime.Result{}, action, apperr.Invalid(
 			"BROWSER_ACTION_UNSUPPORTED",
 			"Unsupported browser action",
 			nil,
@@ -53,8 +53,8 @@ func browserServer(t *testing.T, runtime *fakeBrowserRuntime) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Sessions: newFakeSessionService(),
-		Browser:  runtime,
+		SessionsDeps: httpd.SessionsDeps{Sessions: newFakeSessionService()},
+		ShellDeps:    httpd.ShellDeps{Browser: runtime},
 	}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv

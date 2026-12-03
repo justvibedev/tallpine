@@ -49,7 +49,8 @@ func (f *researchFake) ResearchStatus(context.Context, domain.SessionID) (chatsv
 func researchHandler(svc *researchFake) http.Handler {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	return httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Sessions: newFakeSessionService(), Conversations: svc,
+		SessionsDeps:      httpd.SessionsDeps{Sessions: newFakeSessionService()},
+		ConversationsDeps: httpd.ConversationsDeps{Conversations: svc},
 	}, httpd.ControlDeps{})
 }
 

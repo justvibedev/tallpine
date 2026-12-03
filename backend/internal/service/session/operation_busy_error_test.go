@@ -7,15 +7,15 @@ import (
 	"testing"
 	"time"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	sessionmanager "tallpine.eu/tallpine/backend/internal/session_manager"
 )
 
 // B541: the 409 names the holding operation and its age.
 func TestOperationInProgressNamesHolder(t *testing.T) {
 	busy := &sessionmanager.OperationInProgressError{Holder: "reconcile", HeldFor: 42 * time.Second}
-	var e *apierr.Error
-	if !errors.As(toAPIError(fmt.Errorf("kill w: %w", busy)), &e) || e.Kind != apierr.KindConflict || e.Code != "SESSION_OPERATION_IN_PROGRESS" {
+	var e *apperr.Error
+	if !errors.As(toAPIError(fmt.Errorf("kill w: %w", busy)), &e) || e.Kind != apperr.KindConflict || e.Code != "SESSION_OPERATION_IN_PROGRESS" {
 		t.Fatalf("mapped = %#v", e)
 	}
 	if !strings.Contains(e.Message, "reconcile, running for 42s") || e.Details["operation"] != "reconcile" {

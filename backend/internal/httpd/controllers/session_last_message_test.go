@@ -28,7 +28,7 @@ func (f fakeLastMessages) LastAssistantMessage(_ context.Context, id domain.Sess
 func TestSessionDetailCarriesLastAssistantMessage(t *testing.T) {
 	svc := newFakeSessionService()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	deps := httpd.APIDeps{Sessions: svc, LastMessages: fakeLastMessages{"tp-1": "EVAL-COMPLETE"}}
+	deps := httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: svc, LastMessages: fakeLastMessages{"tp-1": "EVAL-COMPLETE"}}}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, deps, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 
@@ -61,7 +61,7 @@ func (f fakeModels) EffectiveModel(_ context.Context, id domain.SessionID) strin
 func TestSessionDetailFillsEffectiveModel(t *testing.T) {
 	svc := newFakeSessionService()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	deps := httpd.APIDeps{Sessions: svc, Models: fakeModels{"tp-1": "provider-default"}}
+	deps := httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: svc, Models: fakeModels{"tp-1": "provider-default"}}}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, deps, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	body, status, _ := doRequest(t, srv, http.MethodGet, "/api/v1/sessions/tp-1", "")
@@ -81,7 +81,7 @@ func TestSessionDetailReportsServedModel(t *testing.T) {
 	svc := newFakeSessionService()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	served := ""
-	deps := httpd.APIDeps{Sessions: svc, ServedModel: func(context.Context, domain.Session) string { return served }}
+	deps := httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: svc, ServedModel: func(context.Context, domain.Session) string { return served }}}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, deps, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	get := func() string {

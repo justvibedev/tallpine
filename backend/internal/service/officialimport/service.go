@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/brand"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/officialimport"
 	"tallpine.eu/tallpine/backend/internal/service/importer"
 	settingssvc "tallpine.eu/tallpine/backend/internal/service/settings"
@@ -82,7 +82,7 @@ func (m *Manager) Run(ctx context.Context, in RunInput) (officialimport.Report, 
 		return officialimport.Report{}, err
 	}
 	if same {
-		return officialimport.Report{}, apierr.Invalid("AO_IMPORT_SOURCE_IS_TARGET",
+		return officialimport.Report{}, apperr.Invalid("AO_IMPORT_SOURCE_IS_TARGET",
 			"the source data dir is this install's own data dir", map[string]any{"path": source})
 	}
 
@@ -99,7 +99,7 @@ func (m *Manager) Run(ctx context.Context, in RunInput) (officialimport.Report, 
 	})
 	var unknown *officialimport.UnknownProjectError
 	if errors.As(err, &unknown) {
-		return rep, apierr.Invalid("AO_IMPORT_UNKNOWN_PROJECT", unknown.Error(), map[string]any{"ids": unknown.IDs})
+		return rep, apperr.Invalid("AO_IMPORT_UNKNOWN_PROJECT", unknown.Error(), map[string]any{"ids": unknown.IDs})
 	}
 	return rep, err
 }

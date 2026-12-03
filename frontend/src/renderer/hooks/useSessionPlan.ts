@@ -1,6 +1,7 @@
 import { useInfiniteQuery, type InfiniteData } from "@tanstack/react-query";
 import { latestSpanningPlan } from "../lib/session-plan";
-import type { ConversationPlan, ConversationSnapshot } from "../types/conversation";
+import type { ConversationPlan } from "@tallpine/shared/chat/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { conversationQueryOptions, mergeConversationPages } from "./conversation";
 
 function selectSpanningPlan(data: InfiniteData<ConversationSnapshot>): ConversationPlan | undefined {

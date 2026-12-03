@@ -1,7 +1,6 @@
 import { drawnReplies, groupHasHumanPrompt, type TimelineGroup } from "./timeline-groups";
+import { lastSeenStorageKey } from "../../lib/storage-keys";
 
-/** localStorage lives under ~/.tallpine/electron, where main.ts pins userData. */
-export const lastSeenStorageKey = "tallpine.chat.lastSeenReply";
 const MAX_CHATS = 200;
 
 type LastSeenMap = Record<string, number>;

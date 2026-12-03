@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	sessionmanager "tallpine.eu/tallpine/backend/internal/session_manager"
 )
@@ -24,10 +24,10 @@ func (s *Service) Spawn(ctx context.Context, cfg ports.SpawnConfig) (domain.Sess
 		return sess, 0, 0, err
 	}
 	if cfg.ClientRequestID != "" && cfg.Kind != domain.KindWorker {
-		return domain.Session{}, 0, 0, apierr.Invalid("CLIENT_REQUEST_WORKER_REQUIRED", "clientRequestId is supported for worker sessions only", nil)
+		return domain.Session{}, 0, 0, apperr.Invalid("CLIENT_REQUEST_WORKER_REQUIRED", "clientRequestId is supported for worker sessions only", nil)
 	}
 	if cfg.ProjectID == "" && cfg.Kind != domain.KindWorker {
-		return domain.Session{}, 0, 0, apierr.Invalid("STANDALONE_WORKER_REQUIRED", "Standalone sessions must be workers", nil)
+		return domain.Session{}, 0, 0, apperr.Invalid("STANDALONE_WORKER_REQUIRED", "Standalone sessions must be workers", nil)
 	}
 	if cfg.Kind == domain.KindOrchestrator {
 		cfg.Async = true
@@ -45,7 +45,7 @@ func (s *Service) Spawn(ctx context.Context, cfg ports.SpawnConfig) (domain.Sess
 						return candidate, 0, 0, nil
 					}
 				}
-				return domain.Session{}, 0, 0, apierr.Conflict(
+				return domain.Session{}, 0, 0, apperr.Conflict(
 					"ORCHESTRATOR_ALREADY_ACTIVE",
 					"Another orchestrator is already active for this project",
 					nil,
@@ -67,10 +67,10 @@ func (s *Service) spawn(ctx context.Context, cfg ports.SpawnConfig) (domain.Sess
 		}
 	} else {
 		if cfg.IssueID != "" || strings.TrimSpace(cfg.Branch) != "" {
-			return domain.Session{}, 0, 0, apierr.Invalid("STANDALONE_PROJECT_FEATURE_UNSUPPORTED", "Standalone sessions do not support issues or branches", nil)
+			return domain.Session{}, 0, 0, apperr.Invalid("STANDALONE_PROJECT_FEATURE_UNSUPPORTED", "Standalone sessions do not support issues or branches", nil)
 		}
 		if cfg.Harness == "" {
-			return domain.Session{}, 0, 0, apierr.Invalid("HARNESS_REQUIRED", "harness is required for a standalone session", nil)
+			return domain.Session{}, 0, 0, apperr.Invalid("HARNESS_REQUIRED", "harness is required for a standalone session", nil)
 		}
 	}
 	if s.agentReadiness != nil && cfg.Harness != "" {
@@ -79,13 +79,13 @@ func (s *Service) spawn(ctx context.Context, cfg ports.SpawnConfig) (domain.Sess
 			return domain.Session{}, 0, 0, err
 		}
 		if readiness.Installation.State == domain.AgentInstallationNotInstalled {
-			return domain.Session{}, 0, 0, apierr.Invalid("AGENT_BINARY_NOT_FOUND", "The selected agent harness is not installed", map[string]any{"agentId": cfg.Harness})
+			return domain.Session{}, 0, 0, apperr.Invalid("AGENT_BINARY_NOT_FOUND", "The selected agent harness is not installed", map[string]any{"agentId": cfg.Harness})
 		}
 		if cfg.Harness == domain.HarnessCodex &&
 			readiness.Authentication.State == domain.AgentAuthenticationUnauthorized &&
 			readiness.Authentication.Freshness == domain.AgentReadinessFresh &&
 			(s.runsOnComputerLogin == nil || s.runsOnComputerLogin(ctx, cfg.Harness, cfg.AgentAccountID)) {
-			return domain.Session{}, 0, 0, apierr.Conflict("CODEX_ACCOUNT_AUTH_UNVERIFIED", "Add or sign in to a Codex account in Settings before starting a Codex session", nil)
+			return domain.Session{}, 0, 0, apperr.Conflict("CODEX_ACCOUNT_AUTH_UNVERIFIED", "Add or sign in to a Codex account in Settings before starting a Codex session", nil)
 		}
 	}
 	cfg = s.withIssueContext(ctx, cfg, project)
@@ -140,7 +140,7 @@ func (s *Service) invalidateAgentReadinessAfterLaunchFailure(harness domain.Agen
 // rather than an opaque 500 with an orphan terminated row left behind.
 func (s *Service) requireProject(ctx context.Context, id domain.ProjectID) (domain.ProjectRecord, error) {
 	if id == "" {
-		return domain.ProjectRecord{}, apierr.Invalid("PROJECT_ID_REQUIRED", "projectId is required", nil)
+		return domain.ProjectRecord{}, apperr.Invalid("PROJECT_ID_REQUIRED", "projectId is required", nil)
 	}
 	if s.store == nil {
 		return domain.ProjectRecord{ID: string(id)}, nil
@@ -150,7 +150,7 @@ func (s *Service) requireProject(ctx context.Context, id domain.ProjectID) (doma
 		return domain.ProjectRecord{}, fmt.Errorf("get project %s: %w", id, err)
 	}
 	if !ok {
-		return domain.ProjectRecord{}, apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project. Register it with `tallpine project add`")
+		return domain.ProjectRecord{}, apperr.NotFound("PROJECT_NOT_FOUND", "Unknown project. Register it with `tallpine project add`")
 	}
 	return rec, nil
 }
@@ -262,6 +262,9 @@ func (s *Service) spawnOrchestratorLocked(
 ) (domain.Session, error) {
 	projectID := domain.ProjectID(project.ID)
 	mode := requestedMode
+	// The replacement starts on the account of the orchestrator it retires, so
+	// moving an orchestrator to another account survives its restart.
+	var replaced domain.SessionID
 	if clean {
 		existing, err := s.activeOrchestrators(ctx, projectID, opts.LaneItemID)
 		if err != nil {
@@ -280,6 +283,9 @@ func (s *Service) spawnOrchestratorLocked(
 			// existing project's coordinator, but an explicit replacement mode is
 			// authoritative.
 			mode = newestSession(existing).Mode
+		}
+		if len(existing) > 0 {
+			replaced = newestSession(existing).ID
 		}
 		retireCtx := context.WithoutCancel(ctx)
 		release, err := s.holdLaneForReplacement(retireCtx, projectID, opts.LaneItemID)
@@ -312,6 +318,7 @@ func (s *Service) spawnOrchestratorLocked(
 		// Every match exited (e.g. its async start failed): reusing it would send
 		// the prompt to a dead controller, so retire it and start a fresh one.
 		if len(existing) > 0 {
+			replaced = newestSession(existing).ID
 			release, err := s.holdLaneForReplacement(context.WithoutCancel(ctx), projectID, opts.LaneItemID)
 			if err != nil {
 				return domain.Session{}, err
@@ -335,6 +342,8 @@ func (s *Service) spawnOrchestratorLocked(
 		LaneItemID:      opts.LaneItemID,
 		Prompt:          opts.Prompt,
 		ParentSessionID: AgentLaneOf(ctx).StartedBy,
+		// The replaced orchestrator's account wins over its starter's.
+		AccountSourceSessionID: replaced,
 		AgentConfig: ports.AgentConfig{
 			Permissions: approval,
 			Model:       AgentLaneOf(ctx).Model,

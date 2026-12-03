@@ -1,6 +1,6 @@
 import { TERMINAL_FONT_SIZE_DEFAULT, TERMINAL_FONT_SIZE_MAX, TERMINAL_FONT_SIZE_MIN } from "./design-tokens";
+import { terminalFontSizeStorageKey } from "./storage-keys";
 
-export const terminalFontSizeStorageKey = "ao.terminal.fontSize";
 
 export function clampTerminalFontSize(size: number): number {
 	return Math.min(TERMINAL_FONT_SIZE_MAX, Math.max(TERMINAL_FONT_SIZE_MIN, size));

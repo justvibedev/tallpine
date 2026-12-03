@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
@@ -9,6 +7,7 @@ import {
 	useSidebarChromeClearanceRef,
 	useSidebarChromeGeometry,
 } from "./useSidebarChromeGeometry";
+import { readRendererCss } from "../test/renderer-css";
 
 vi.mock("../lib/platform", () => ({ isMacPlatform: () => true }));
 
@@ -155,7 +154,7 @@ it("publishes the panel alone: the icon rail in the gap is subtracted, so a clos
 });
 
 it("pins the closed-panel session clearance to the board topbar value (content-left - rail)", () => {
-	const css = readFileSync(path.resolve(process.cwd(), "src/renderer/styles.css"), "utf8");
+	const css = readRendererCss();
 	const block = css.slice(css.indexOf(".session-topbar-titlebar-clearance-mac {"));
 	expect(block.slice(0, 500)).toContain("calc((var(--tallpine-titlebar-content-left) - var(--tallpine-rail-w, 0px)) * var(--tallpine-sidebar-collapse-progress, 0))");
 	expect(block.slice(0, 500)).toContain("var(--tallpine-titlebar-content-left) - var(--tallpine-rail-w, 0px) - var(--tallpine-sidebar-layout-width, 0px)");

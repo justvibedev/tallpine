@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import type { ServerConfig } from "../config";
 import { startPlanPolling } from "../plan/planPolling";
-import { listProjectAsks } from "./askApi";
-import type { OwnerAsk } from "./askModel";
+import { listProjectAsks, type OwnerAsk } from "@tallpine/shared/client/asks";
+import { apiClient } from "../api/http";
 
 const REFRESH_MS = 8000;
 const EMPTY: OwnerAsk[] = [];
@@ -16,7 +16,7 @@ export function useProjectAsks(cfg: ServerConfig | null | undefined, projectId: 
 	const refresh = useCallback(async () => {
 		if (!cfg || !projectId) return;
 		try {
-			const asks = await listProjectAsks(cfg, projectId);
+			const asks = await listProjectAsks(apiClient(cfg), projectId);
 			if (current.current.cfg !== cfg || current.current.projectId !== projectId) return;
 			setLoaded({ cfg, projectId, asks });
 		} catch { /* keep the last list; the next tick retries */ }

@@ -26,6 +26,7 @@ being listed in the contract layer does not make their prose drift-proof.
 | [docs/README.md](README.md)                                 | Index of the repository's architecture and reference docs.                   |
 | [docs/architecture.md](architecture.md)                     | Backend mental model, lifecycle, persistence/CDC, status derivation.         |
 | [docs/backend-code-structure.md](backend-code-structure.md) | Package ownership rules for the Go backend.                                  |
+| [docs/frontend-code-structure.md](frontend-code-structure.md) | Where desktop, shared and mobile TypeScript lives, and its code health rules. |
 | [docs/development.md](development.md)                       | Prerequisites, build, test, and troubleshooting for local development.       |
 | [docs/adr/](adr/)                                           | Architecture decision records: why a boundary exists, not just what it is.   |
 | https://docs.tallpine.eu                                          | Published product documentation for end users.                               |
@@ -38,7 +39,7 @@ against the contract layer below.
 For capability claims, compare the worker, Chat-driver, and reviewer registries
 separately. For user flows, check the renderer and daemon wiring as well as
 DTOs. The public manual uses the latest stable desktop release as its user
-baseline: **v0.13.25**.
+baseline: **v0.13.26**.
 Contributor docs describe the checked-out revision of `main`, which can be ahead
 of that release. Gated Cloud behavior needs a
 separate deployed-environment check; source and a healthy public endpoint do

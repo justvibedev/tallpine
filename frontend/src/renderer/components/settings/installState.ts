@@ -1,4 +1,4 @@
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 
 export type InstallJob = components["schemas"]["InstallJob"];
 

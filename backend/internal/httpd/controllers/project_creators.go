@@ -10,7 +10,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/agentpolicy"
 	"tallpine.eu/tallpine/backend/internal/agentpolicy/rules/crossprojectorchestration"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	projectsvc "tallpine.eu/tallpine/backend/internal/service/project"
 	sessionmanager "tallpine.eu/tallpine/backend/internal/session_manager"
 )

@@ -11,7 +11,7 @@ import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../lib/utils";
 import { splitPlanSteps } from "../lib/session-plan";
-import type { ConversationPlan, PlanStep } from "../types/conversation";
+import type { ConversationPlan, PlanStep } from "@tallpine/shared/chat/conversation";
 import { Button } from "./ui/button";
 import { STEP_LABEL, StepMark } from "./chat/TurnPlan";
 

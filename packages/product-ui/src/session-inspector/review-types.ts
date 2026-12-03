@@ -21,6 +21,10 @@ export type InspectorReviewSummaryAction = {
 	body: string;
 	pullRequestUrl?: string;
 	reviewerId: string;
+	/** The Tallpine review run this summary belongs to (source "agent"). */
+	reviewRunId?: string;
+	/** The provider URL of the review this summary belongs to (source "external"). */
+	reviewUrl?: string;
 	source: "agent" | "external";
 	url?: string | null;
 };
@@ -29,6 +33,8 @@ export type InspectorInlineComment = {
 	autoInjectReview?: boolean;
 	body?: string;
 	file?: string;
+	/** The stored provider comment id, the reference review feedback sends. */
+	commentId?: string;
 	line?: number;
 	pullRequestUrl?: string;
 	reviewerId?: string;

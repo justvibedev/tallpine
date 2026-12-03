@@ -160,6 +160,17 @@ type Config struct {
 	// session, for a binding that reads the failure from the agent's own record,
 	// and whether the turn brought any reply text or tool call.
 	SessionPromptResponseFailure func(sessionID string, response acpsdk.PromptResponse, answered bool) error
+	// InfoTurnUsage reads one turn's provider-specific spend from a live
+	// session_info_update's _meta, for an agent that reports a turn's charge as a
+	// notification instead of on the prompt response (Kiro's turn_completion,
+	// sent for aborted turns too). A turn charged this way skips TurnUsage, so it
+	// is never counted twice; replayed history is never charged. model is the
+	// session's current model ("" when unknown).
+	InfoTurnUsage func(meta map[string]any, model string) []domain.ModelUsage
+	// TranscriptUsage reads the session's cumulative usage from the agent's own
+	// record, by provider session id, so session usage stays right when the
+	// stream misses a charge. Nil means the agent keeps no such record.
+	TranscriptUsage func(ctx context.Context, sessionID string) ([]domain.ModelUsage, bool, error)
 	// InfoContextUsage reads context occupancy from a session_info_update's
 	// _meta, for an agent that sends no usage_update. It returns used and window
 	// in whatever unit the agent reports (the UI shows the ratio); false means
@@ -233,7 +244,10 @@ type Driver struct {
 	connectHost func(context.Context, persistenthost.Config) (*persistenthost.Transport, error)
 }
 
-var _ ports.ChatDriver = (*Driver)(nil)
+var (
+	_ ports.ChatDriver                = (*Driver)(nil)
+	_ ports.ChatTranscriptUsageReader = (*Driver)(nil)
+)
 
 // New returns an ACP Chat driver from a provider binding.
 func New(cfg Config, log *slog.Logger) *Driver {
@@ -334,4 +348,21 @@ func (d *Driver) SupportsPermissionMode(mode ports.PermissionMode) bool {
 	}
 	err := d.cfg.ValidateTurnSettings(mode, ports.ChatTurnSettings{Approval: mode})
 	return !errors.Is(err, ports.ErrChatPermissionModeUnsupported)
+}
+
+// TranscriptModelUsage reads the session's cumulative usage from the agent's own
+// record (Config.TranscriptUsage); ok is false when the binding keeps none.
+func (d *Driver) TranscriptModelUsage(ctx context.Context, providerConversationID string) ([]domain.ModelUsage, bool, error) {
+	if d.cfg.TranscriptUsage == nil || providerConversationID == "" {
+		return nil, false, nil
+	}
+	sessionID := providerConversationID
+	if d.cfg.DecodeProviderConversationID != nil {
+		decoded, err := d.cfg.DecodeProviderConversationID(providerConversationID)
+		if err != nil {
+			return nil, false, err
+		}
+		sessionID = decoded
+	}
+	return d.cfg.TranscriptUsage(ctx, sessionID)
 }

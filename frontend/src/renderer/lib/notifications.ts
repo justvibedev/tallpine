@@ -1,15 +1,21 @@
 import { openEventStream } from "./event-stream-socket";
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
-import type { components } from "../../api/schema";
+import {
+	clearNotifications,
+	deleteNotification as deleteNotificationOnHost,
+	listNotifications,
+	markNotificationsRead,
+	type ClearNotificationsResult,
+	type NotificationDTO,
+	type NotificationListStatus,
+	type NotificationsPageResponse as NotificationsPage,
+} from "@tallpine/shared/client/notifications";
 import { tallpineBridge } from "./bridge";
-import { apiClient, apiErrorMessage, getApiBaseUrl, subscribeApiBaseUrl } from "./api-client";
+import { apiClient, getApiBaseUrl, subscribeApiBaseUrl } from "./api-client";
 import { computeSseRetryDelayMs } from "./sse-backoff";
 
-export type NotificationDTO = components["schemas"]["NotificationResponse"];
-export type NotificationsPage = components["schemas"]["ListNotificationsResponse"];
+export type { ClearNotificationsResult, NotificationDTO, NotificationListStatus, NotificationsPage };
 export type NotificationsCache = InfiniteData<NotificationsPage>;
-export type NotificationListStatus = "unread" | "all";
-export type ClearNotificationsResult = components["schemas"]["ClearNotificationsResponse"];
 export type NotificationClear = Pick<ClearNotificationsResult, "clearId" | "clearEpoch" | "clearSequence">;
 
 export const unreadNotificationsQueryKey = ["notifications", "history", "unread"] as const;
@@ -73,23 +79,13 @@ export async function fetchNotificationsPage(
 	cursor = "",
 	signal?: AbortSignal,
 ): Promise<NotificationsPage> {
-	const { data, error } = await apiClient.GET("/api/v1/notifications", {
-		signal,
-		params: {
-			query: {
-				status,
-				limit: NOTIFICATION_PAGE_SIZE,
-				cursor: cursor || undefined,
-			},
-		},
-	});
-	if (error) throw new Error(apiErrorMessage(error, "Could not load notifications"));
-	const notifications = sortNotifications(data?.notifications ?? []);
+	const data = await listNotifications(apiClient, { status, limit: NOTIFICATION_PAGE_SIZE, cursor }, signal);
+	const notifications = sortNotifications(data.notifications ?? []);
 	return {
 		notifications,
-		nextCursor: data?.nextCursor,
-		unreadCount: data?.unreadCount ?? notifications.filter((item) => item.status === "unread").length,
-		unresolvedCount: data?.unresolvedCount ?? notifications.filter(isUnresolved).length,
+		nextCursor: data.nextCursor,
+		unreadCount: data.unreadCount ?? notifications.filter((item) => item.status === "unread").length,
+		unresolvedCount: data.unresolvedCount ?? notifications.filter(isUnresolved).length,
 	};
 }
 
@@ -101,29 +97,18 @@ export async function fetchNotificationsPage(
  * unread pages reachable.
  */
 export async function markAllNotificationsRead(ids: string[]): Promise<number> {
-	const { data, error } = await apiClient.POST("/api/v1/notifications/read-all", {
-		body: ids.length === 0 ? {} : { ids },
-	});
-	if (error) throw new Error(apiErrorMessage(error, "Could not mark notifications read"));
-	return data?.updatedCount ?? 0;
+	return markNotificationsRead(apiClient, ids);
 }
 
 export async function clearAllNotifications(): Promise<ClearNotificationsResult> {
-	const { data, error } = await apiClient.DELETE("/api/v1/notifications");
-	if (error || !data) throw new Error(apiErrorMessage(error, "Could not clear notifications"));
-	return data;
+	return clearNotifications(apiClient);
 }
 
 export async function deleteNotification(notification: NotificationDTO): Promise<NotificationDTO> {
-	const { data, error, response } = await apiClient.DELETE("/api/v1/notifications/{id}", {
-		params: { path: { id: notification.id } },
-	});
 	// Another window may have cleared the same row before its live event reaches
-	// this one. The requested end state already holds, so confirm the optimistic
-	// removal instead of rolling it back and showing an error.
-	if (response.status === 404) return notification;
-	if (error || !data) throw new Error(apiErrorMessage(error, "Could not clear notification"));
-	return data.notification;
+	// this one (null). The requested end state already holds, so confirm the
+	// optimistic removal instead of rolling it back and showing an error.
+	return (await deleteNotificationOnHost(apiClient, notification.id)) ?? notification;
 }
 
 export function mergeUnreadNotification(queryClient: QueryClient, notification: NotificationDTO): boolean {

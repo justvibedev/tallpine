@@ -4,7 +4,7 @@ import type { TallpineBridge } from "../../src/preload";
 import type { DaemonStatus } from "../../src/shared/daemon-status";
 import type { FakeAgentController, FakeAgentOptions } from "./fake-agent-types";
 export type { FakeAgentController, FakeAgentOptions, FakeWorker } from "./fake-agent-types";
-import { coerceUiSettings, DEFAULT_UI_SETTINGS } from "../../src/shared/ui-locale";
+import { coerceUiSettings, DEFAULT_UI_SETTINGS } from "../../src/shared/ui-settings";
 
 // ── Fake-agent timeline harness (FAKE tier) ─────────────────────────────────
 //

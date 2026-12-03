@@ -53,12 +53,7 @@ func (c *Coordinator) deliverWithoutOrchestrator(ctx context.Context, projectID 
 	first := batch.Reports[0]
 	var body strings.Builder
 	body.WriteString("Project " + string(projectID) + " has no orchestrator, so these reports came to you:")
-	for _, r := range coalesceReports(batch.Reports, batch.Superseded) {
-		if _, superseded := batch.Superseded[r.ID]; superseded {
-			continue
-		}
-		fmt.Fprintf(&body, "\n- %s (%s): %s", reportSessionLink(r), r.State, strings.TrimSpace(r.Note))
-	}
+	appendReportLines(&body, batch)
 	if err := c.notifier.Notify(ctx, ports.NotificationIntent{
 		Type: domain.NotificationNeedsInput, SessionID: first.SessionID, ProjectID: projectID,
 		CreatedAt: now, SourceKey: "report-fallback:" + batch.ID,

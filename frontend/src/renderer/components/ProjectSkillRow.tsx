@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { projectSkillsQueryKey } from "../lib/skills-offer";
 import { removeBridgedSkill, setSkillBridged, skillRelativePath } from "../lib/skills-selection";
 import { Button } from "./ui/button";

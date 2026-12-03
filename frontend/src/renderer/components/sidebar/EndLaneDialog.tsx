@@ -2,7 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type WorkspaceSession } from "../../types/workspace";
-import { endLane } from "../../lib/end-lane";
+import { endLane } from "@tallpine/shared/client/sessions";
+import { clientForSessionHost } from "../../lib/host-clients";
 import { workspaceQueryKeyForHost } from "../../hooks/useWorkspaceQuery";
 import { invalidateArchivedSessions } from "../../hooks/useArchivedSessions";
 import { ConfirmDialog } from "../ConfirmDialog";
@@ -32,7 +33,7 @@ export function EndLaneDialog({
 		let cancelled = false;
 		setWorkers(null);
 		setError(null);
-		endLane(session.id, { dryRun: true, hostId: session.hostId }).then(
+		endLane(clientForSessionHost(session.hostId), session.id, { dryRun: true }).then(
 			(result) => !cancelled && setWorkers(result.workers.length),
 			(err: unknown) => !cancelled && setError(err instanceof Error ? err.message : String(err)),
 		);
@@ -44,7 +45,7 @@ export function EndLaneDialog({
 	const confirm = async () => {
 		setBusy(true);
 		try {
-			await endLane(session.id, { hostId: session.hostId });
+			await endLane(clientForSessionHost(session.hostId), session.id);
 			onOpenChange(false);
 			await queryClient.invalidateQueries({ queryKey: workspaceQueryKeyForHost(session.hostId) });
 			void invalidateArchivedSessions(queryClient, session.hostId);

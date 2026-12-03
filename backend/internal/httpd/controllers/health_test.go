@@ -12,8 +12,8 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	"tallpine.eu/tallpine/backend/internal/peeradmit"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	healthsvc "tallpine.eu/tallpine/backend/internal/service/health"
 )
 

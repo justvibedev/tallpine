@@ -16,8 +16,8 @@ import (
 // service wired (nil leaves the Chat driver unwired).
 func newConversationHandler(svc controllers.ConversationService) http.Handler {
 	return httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, httpd.APIDeps{
-		Sessions:      newFakeSessionService(),
-		Conversations: svc,
+		SessionsDeps:      httpd.SessionsDeps{Sessions: newFakeSessionService()},
+		ConversationsDeps: httpd.ConversationsDeps{Conversations: svc},
 	}, httpd.ControlDeps{})
 }
 

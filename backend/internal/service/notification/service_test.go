@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 type fakeStore struct {
@@ -153,7 +153,7 @@ func TestListDefaultsToUnreadAndOneHundred(t *testing.T) {
 
 func TestListRejectsInvalidCursor(t *testing.T) {
 	_, err := New(Deps{Store: &fakeStore{}}).List(context.Background(), ListFilter{Cursor: "not-a-cursor"})
-	var apiErr *apierr.Error
+	var apiErr *apperr.Error
 	if !errors.As(err, &apiErr) || apiErr.Code != "INVALID_NOTIFICATION_CURSOR" {
 		t.Fatalf("err = %v, want invalid cursor", err)
 	}
@@ -180,8 +180,8 @@ func TestMarkReadAddsTarget(t *testing.T) {
 func TestMarkReadMissingReturnsNotFound(t *testing.T) {
 	mgr := New(Deps{Store: &fakeStore{}})
 	_, _, err := mgr.MarkRead(context.Background(), "missing")
-	var apiErr *apierr.Error
-	if !errors.As(err, &apiErr) || apiErr.Kind != apierr.KindNotFound || apiErr.Code != "NOTIFICATION_NOT_FOUND" {
+	var apiErr *apperr.Error
+	if !errors.As(err, &apiErr) || apiErr.Kind != apperr.KindNotFound || apiErr.Code != "NOTIFICATION_NOT_FOUND" {
 		t.Fatalf("err = %v, want notification not found", err)
 	}
 }
@@ -240,8 +240,8 @@ func TestDeletePublishesRemovedNotificationInsideBarrier(t *testing.T) {
 func TestDeleteMissingReturnsNotFound(t *testing.T) {
 	mgr := New(Deps{Store: &fakeStore{}})
 	_, err := mgr.Delete(context.Background(), "missing")
-	var apiErr *apierr.Error
-	if !errors.As(err, &apiErr) || apiErr.Kind != apierr.KindNotFound || apiErr.Code != "NOTIFICATION_NOT_FOUND" {
+	var apiErr *apperr.Error
+	if !errors.As(err, &apiErr) || apiErr.Kind != apperr.KindNotFound || apiErr.Code != "NOTIFICATION_NOT_FOUND" {
 		t.Fatalf("err = %v, want notification not found", err)
 	}
 }

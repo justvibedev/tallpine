@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // browserBackend=chrome hands agents the person's real Chrome logins (B849

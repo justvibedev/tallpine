@@ -78,6 +78,9 @@ func (c *Coordinator) deliverLane(ctx context.Context, projectID domain.ProjectI
 	if err != nil || len(batch.Reports) == 0 {
 		return err
 	}
+	if heldTarget(target) {
+		c.holdForTarget(ctx, target, &batch)
+	}
 	return c.deliverBatch(ctx, target, batch)
 }
 

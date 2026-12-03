@@ -1,4 +1,4 @@
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 
 type ProjectConfig = components["schemas"]["ProjectConfig"];
 export type ClaudePlugins = Record<string, Record<string, boolean>>;

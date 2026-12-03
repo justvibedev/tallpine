@@ -10,7 +10,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { Sidebar } from "./Sidebar";
 import { type WorkspaceSession, type WorkspaceSummary } from "../types/workspace";
 import { agentReadinessQueryKey } from "../hooks/useAgentReadinessQuery";
@@ -116,7 +116,7 @@ vi.mock("@dnd-kit/core", async (importOriginal) => {
 });
 
 
-vi.mock("../lib/rename-session", () => ({ renameSession: renameSessionMock }));
+vi.mock("@tallpine/shared/client/sessions", async (importActual) => ({ ...(await importActual<typeof import("@tallpine/shared/client/sessions")>()), renameSession: renameSessionMock }));
 
 vi.mock("../lib/spawn-orchestrator", () => ({
 	spawnOrchestrator: spawnMock,
@@ -218,6 +218,7 @@ export const workspace: WorkspaceSummary = {
 export const session: WorkspaceSession = {
 	id: "proj-1-1",
 	workspaceId: "proj-1",
+	kanbanColumn: "building",
 	workspaceName: "Project One",
 	title: "fix login",
 	provider: "claude-code",

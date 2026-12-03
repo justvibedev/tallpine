@@ -19,6 +19,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/ports"
 	sessionmanager "tallpine.eu/tallpine/backend/internal/session_manager"
 	"tallpine.eu/tallpine/backend/internal/sessionscratch"
+	"tallpine.eu/tallpine/backend/internal/shellquote"
 )
 
 // reviewerGOOS is the host OS reviewer launches are admitted for; tests swap it.
@@ -358,11 +359,7 @@ func tallpineShimScript(executable string) string {
 	if runtime.GOOS == "windows" {
 		return "@echo off\r\n\"" + executable + "\" %*\r\n"
 	}
-	return "#!/bin/sh\nexec " + shellQuote(executable) + ` "$@"` + "\n"
-}
-
-func shellQuote(value string) string {
-	return "'" + strings.ReplaceAll(value, "'", `'"'"'`) + "'"
+	return "#!/bin/sh\nexec " + shellquote.Single(executable) + ` "$@"` + "\n"
 }
 
 func prependPathDir(dir, path string) string {

@@ -1,4 +1,4 @@
-export const TASK_COMPOSER_PREFERENCES_STORAGE_KEY = "ao.taskComposer.preferences.v1";
+import { TASK_COMPOSER_PREFERENCES_STORAGE_KEY } from "./storage-keys";
 
 export type TaskComposerAgentPreference = {
 	model: string;

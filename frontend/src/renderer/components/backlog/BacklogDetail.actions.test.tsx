@@ -18,6 +18,7 @@ vi.mock("../../hooks/useWorkspaceQuery", async (importActual) => {
 const session = (id: string, extra: Partial<WorkspaceSession> = {}): WorkspaceSession => ({
 	id,
 	workspaceId: "proj-1",
+	kanbanColumn: "building",
 	workspaceName: "Project One",
 	title: `title ${id}`,
 	provider: "claude-code",

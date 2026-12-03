@@ -12,6 +12,7 @@ function session(id: string, projectId: string, overrides: Partial<DashboardSess
 	return {
 		id,
 		projectId,
+		kanbanColumn: "building",
 		status: "working",
 		mode: "chat",
 		branch: null,

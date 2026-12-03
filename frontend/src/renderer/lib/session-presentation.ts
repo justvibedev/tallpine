@@ -1,28 +1,4 @@
-import {
-	attentionZone,
-	attentionZoneOrder,
-	boardAttentionZoneOrder,
-	boardKanbanColumnOrder,
-	getAgentActivityView as getPortableAgentActivityView,
-	getAttentionZoneView as getPortableAttentionZoneView,
-	getAttentionZoneViewForZone as getPortableAttentionZoneViewForZone,
-	getKanbanColumnView as getPortableKanbanColumnView,
-	getSessionStatusView as getPortableSessionStatusView,
-	getSessionTimelinePillView as getPortableSessionTimelinePillView,
-	isAgentActivityWorking,
-	isSessionIdle,
-	isWaitingOnOrchestrator,
-	sessionWantsAttention,
-	type AgentActivityView,
-	type AttentionZone,
-	type AttentionZoneView,
-	type KanbanColumn,
-	type KanbanColumnView,
-	type ProductUITranslator,
-	type SessionStatusView,
-	type SessionTimelinePillStatus,
-	type SessionTimelinePillView,
-} from "@tallpine/product-ui";
+import { attentionZone, attentionZoneOrder, boardKanbanColumnOrder, getAgentActivityView as getPortableAgentActivityView, getAttentionZoneView as getPortableAttentionZoneView, getKanbanColumnView as getPortableKanbanColumnView, getSessionStatusView as getPortableSessionStatusView, getSessionTimelinePillView as getPortableSessionTimelinePillView, isAgentActivityWorking, isSessionIdle, isWaitingOnOrchestrator, sessionWantsAttention, type AgentActivityView, type AttentionZone, type AttentionZoneView, type KanbanColumn, type KanbanColumnView, type ProductUITranslator, type SessionStatusView, type SessionTimelinePillStatus, type SessionTimelinePillView } from "@tallpine/product-ui";
 export { isWaitingOnOrchestrator, sessionWantsAttention };
 import type { TFunction } from "i18next";
 import { appI18n, type MessageKey } from "../i18n";
@@ -63,13 +39,6 @@ export function getAttentionZoneView(
 	t: TFunction = appI18n.t,
 ): AttentionZoneView {
 	return getPortableAttentionZoneView(status, translator(t));
-}
-
-export function getAttentionZoneViewForZone(
-	zone: AttentionZone,
-	t: TFunction = appI18n.t,
-): AttentionZoneView {
-	return getPortableAttentionZoneViewForZone(zone, translator(t));
 }
 
 /**
@@ -190,29 +159,9 @@ export function getSessionTimelinePillView(
 	return getPortableSessionTimelinePillView(status, translator(t));
 }
 
-/** Live labels for the current locale (getters re-resolve on each access). */
-export const attentionZoneLabel: Record<AttentionZone, string> = {
-	get merge() {
-		return getAttentionZoneViewForZone("merge").label;
-	},
-	get action() {
-		return getAttentionZoneViewForZone("action").label;
-	},
-	get pending() {
-		return getAttentionZoneViewForZone("pending").label;
-	},
-	get working() {
-		return getAttentionZoneViewForZone("working").label;
-	},
-	get done() {
-		return getAttentionZoneViewForZone("done").label;
-	},
-};
-
 export {
 	attentionZone,
 	attentionZoneOrder,
-	boardAttentionZoneOrder,
 	boardKanbanColumnOrder,
 	isAgentActivityWorking,
 	isSessionIdle,

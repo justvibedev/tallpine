@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"tallpine.eu/tallpine/backend/internal/brand"
+	"tallpine.eu/tallpine/backend/internal/shellquote"
 )
 
 var pinMu sync.Mutex
@@ -89,11 +90,10 @@ func createShimDir(exe, dataDir string) (string, error) {
 	if err := os.MkdirAll(shimDir, 0o700); err != nil {
 		return "", err
 	}
-	quoted := strings.ReplaceAll(absolute, "'", `'"'"'`)
 	winPath := strings.ReplaceAll(absolute, "%", "%%")
 	// tallpine is the canonical name and tp its alias.
 	for _, name := range []string{brand.CLIName, brand.CLIAlias} {
-		script := "#!/bin/sh\nexec '" + quoted + "' \"$@\"\n"
+		script := "#!/bin/sh\nexec " + shellquote.Single(absolute) + " \"$@\"\n"
 		if runtime.GOOS == "windows" {
 			name += ".cmd"
 			script = "@echo off\r\n\"" + winPath + "\" %*\r\n"

@@ -1,4 +1,5 @@
-import type { ChatSteerOutcome, ConversationSnapshot, QueuedMessageEditOptions } from "../../types/conversation";
+import type { ChatSteerOutcome, QueuedMessageEditOptions } from "@tallpine/shared/chat/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import type { DraftWriteResult } from "../../lib/chat-drafts";
 import { useCallback, useMemo, RefObject } from "react";
 import {

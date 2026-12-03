@@ -8,6 +8,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/reviewfeedback"
 )
 
 // ReviewThreadReader re-reads a PR's review threads from its provider. Review
@@ -102,7 +103,7 @@ func (s *threadSnapshot) load(ctx context.Context) {
 // PR in the message; fallbackSig stands in for a comment with no ids at all.
 func reviewCommentNudge(ident, prURL string, comment ports.PRCommentObservation, fallbackSig string) pendingNudge {
 	commentSlice := []ports.PRCommentObservation{comment}
-	msg := formatReviewCommentsMessage(commentSlice)
+	msg := reviewfeedback.UnresolvedComments(commentSlice)
 	if ident != "your PR" {
 		msg = strings.Replace(msg, "your PR", ident, 1)
 	}

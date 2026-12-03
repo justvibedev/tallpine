@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { reviewerConversationQueryKey } from "../../hooks/useReviewerConversation";
 import { apiErrorMessage } from "../../lib/api-client";
+import { cancelSessionReview, killSessionReviewer, switchSessionReviewer, triggerSessionReview } from "@tallpine/shared/client/reviews";
 import { clientForSessionHost } from "../../lib/host-clients";
 import { sessionUiKey } from "../../lib/hosts";
 import { workspaceQueryKeyForHost } from "../../hooks/useWorkspaceQuery";
@@ -102,14 +103,10 @@ export function LocalReviewsSection({
 					? session.reviewerConfig
 					: undefined;
 			const nextReviewerConfig = buildReviewerAgentConfig(existingReviewerConfig, model, mode);
-			const { data, error } = await clientForSessionHost(hostId).POST("/api/v1/sessions/{sessionId}/reviews/switch", {
-				params: { path: { sessionId: session.id } },
-				body: {
-					harness: harness || undefined,
-					agentConfig: nextReviewerConfig,
-				},
+			const data = await switchSessionReviewer(clientForSessionHost(hostId), session.id, {
+				harness: harness || undefined,
+				agentConfig: nextReviewerConfig,
 			});
-			if (error) throw new Error(apiErrorMessage(error, "Unable to save reviewer"));
 			if (data) queryClient.setQueryData(reviewsKey, data);
 		},
 		onSuccess: () => {
@@ -138,12 +135,13 @@ export function LocalReviewsSection({
 				? { ...(reviewerModel ? { model: reviewerModel } : {}), ...(reviewerMode ? { mode: reviewerMode } : {}) }
 				: undefined;
 			const selectedHarness = reviewerOverride || undefined;
-			const { data, error, response } = await clientForSessionHost(hostId).POST("/api/v1/sessions/{sessionId}/reviews/trigger", {
-				params: { path: { sessionId: session.id } },
-				body: { ...(selectedHarness ? { harness: selectedHarness } : {}), ...(reviewerConfig ? { agentConfig: reviewerConfig } : {}), ...(rerun ? { rerun: true } : {}) },
-			});
-			if (error) throw new Error(apiErrorMessage(error, t("inspector.unableStartReview")));
-			return { data, reused: response?.status === 200, rerun, ownerKey, reviewsKey, workspaceKey };
+			const { data, reused } = await triggerSessionReview(
+				clientForSessionHost(hostId),
+				session.id,
+				{ ...(selectedHarness ? { harness: selectedHarness } : {}), ...(reviewerConfig ? { agentConfig: reviewerConfig } : {}), ...(rerun ? { rerun: true } : {}) },
+				t("inspector.unableStartReview"),
+			);
+			return { data, reused, rerun, ownerKey, reviewsKey, workspaceKey };
 		},
 		onMutate: async () => {
 			await queryClient.cancelQueries({ queryKey: reviewsKey });
@@ -172,10 +170,7 @@ export function LocalReviewsSection({
 	});
 	const cancelReview = useMutation({
 		mutationFn: async () => {
-			const { error } = await clientForSessionHost(hostId).POST("/api/v1/sessions/{sessionId}/reviews/cancel", {
-				params: { path: { sessionId: session.id } },
-			});
-			if (error) throw new Error(apiErrorMessage(error, t("inspector.unableCancelReview")));
+			await cancelSessionReview(clientForSessionHost(hostId), session.id, t("inspector.unableCancelReview"));
 		},
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: reviewsKey });
@@ -184,10 +179,7 @@ export function LocalReviewsSection({
 	});
 	const killReview = useMutation({
 		mutationFn: async () => {
-			const { data, error } = await clientForSessionHost(hostId).POST("/api/v1/sessions/{sessionId}/reviews/kill", {
-				params: { path: { sessionId: session.id } },
-			});
-			if (error) throw new Error(apiErrorMessage(error, t("inspector.unableKillReviewSession")));
+			const data = await killSessionReviewer(clientForSessionHost(hostId), session.id, t("inspector.unableKillReviewSession"));
 			return {
 				data,
 				requestReviewsKey: reviewsKey,

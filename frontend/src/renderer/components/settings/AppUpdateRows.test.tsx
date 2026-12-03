@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { UpdatePreferences, UpdateStatus } from "../../../main/update-settings";
+import type { UpdatePreferences, UpdateStatus } from "../../../shared/ipc-types/update-settings";
 import { tallpineBridge } from "../../lib/bridge";
 import { TooltipProvider } from "../ui/tooltip";
 import { UpdateReadyButton } from "../UpdateReadyButton";

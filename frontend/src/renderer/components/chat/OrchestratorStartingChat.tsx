@@ -1,6 +1,6 @@
 import type { SessionProvisionStep } from "../../types/workspace";
 import { ShellTopbar } from "../ShellTopbar";
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { ChatWorkspace } from "./ChatWorkspace";
 
 export function startingConversationSnapshot(sessionId: string, harness: ConversationSnapshot["harness"]): ConversationSnapshot {

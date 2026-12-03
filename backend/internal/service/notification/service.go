@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 const (
@@ -86,7 +86,7 @@ func (m *Manager) List(ctx context.Context, filter ListFilter) (ListPage, error)
 		filter.Status = ListUnread
 	}
 	if !filter.Status.Valid() {
-		return ListPage{}, apierr.Invalid(
+		return ListPage{}, apperr.Invalid(
 			"INVALID_NOTIFICATION_STATUS",
 			"Notification status must be unread, unresolved, or all",
 			nil,
@@ -130,14 +130,14 @@ func (m *Manager) MarkRead(ctx context.Context, id string) (Notification, bool, 
 		return Notification{}, false, errors.New("notification: store is required")
 	}
 	if id == "" {
-		return Notification{}, false, apierr.Invalid("INVALID_NOTIFICATION_ID", "Notification id is required", nil)
+		return Notification{}, false, apperr.Invalid("INVALID_NOTIFICATION_ID", "Notification id is required", nil)
 	}
 	row, ok, err := m.store.MarkNotificationRead(ctx, id)
 	if err != nil {
 		return Notification{}, false, err
 	}
 	if !ok {
-		return Notification{}, false, apierr.NotFound("NOTIFICATION_NOT_FOUND", "Unknown unread notification")
+		return Notification{}, false, apperr.NotFound("NOTIFICATION_NOT_FOUND", "Unknown unread notification")
 	}
 	return notificationFromRecord(row), true, nil
 }
@@ -163,7 +163,7 @@ func (m *Manager) Delete(ctx context.Context, id string) (Notification, error) {
 		return Notification{}, errors.New("notification: store is required")
 	}
 	if id == "" {
-		return Notification{}, apierr.Invalid("INVALID_NOTIFICATION_ID", "Notification id is required", nil)
+		return Notification{}, apperr.Invalid("INVALID_NOTIFICATION_ID", "Notification id is required", nil)
 	}
 	m.barrier.Lock()
 	defer m.barrier.Unlock()
@@ -172,7 +172,7 @@ func (m *Manager) Delete(ctx context.Context, id string) (Notification, error) {
 		return Notification{}, err
 	}
 	if !ok {
-		return Notification{}, apierr.NotFound("NOTIFICATION_NOT_FOUND", "Unknown notification")
+		return Notification{}, apperr.NotFound("NOTIFICATION_NOT_FOUND", "Unknown notification")
 	}
 	if m.publisher != nil {
 		if err := m.publisher.Publish(ctx, domain.NotificationEvent{Kind: domain.NotificationDeleted, Record: row}); err != nil {
@@ -251,7 +251,7 @@ func decodeCursor(raw string) (time.Time, string, error) {
 }
 
 func invalidCursor() error {
-	return apierr.Invalid("INVALID_NOTIFICATION_CURSOR", "Notification cursor is invalid", nil)
+	return apperr.Invalid("INVALID_NOTIFICATION_CURSOR", "Notification cursor is invalid", nil)
 }
 
 func notificationFromRecord(rec domain.NotificationRecord) Notification {

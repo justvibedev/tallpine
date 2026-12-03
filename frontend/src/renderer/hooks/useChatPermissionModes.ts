@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { clientForSessionHost } from "../lib/host-clients";
-import type { ApprovalMode } from "../types/conversation";
+import type { ApprovalMode } from "@tallpine/shared/chat/conversation-snapshot";
 
 /** The permission modes the picked chat agent runs in, strictest first, as the daemon reports them without starting anything. */
 export function useChatPermissionModes(hostId: string | undefined, pendingHarness: string | undefined) {

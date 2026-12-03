@@ -6,7 +6,7 @@ import { cn } from "../../../lib/utils";
 import { getApiBaseUrl } from "../../../lib/api-client";
 import { ChatMarkdown, SessionLabelLink, SessionLinkedText } from "../ChatMarkdown";
 import { ConversationContentItems } from "../ConversationContentItems";
-import { type ConversationActivity } from "../../../types/conversation";
+import { type ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { ProseWithInlineImages, StagedAttachmentItems } from "./MessageParts";
 import { ORIGIN_REPORT_COLLAPSE_AT, ORIGIN_REPORT_PREVIEW_LENGTH, AutomationMessageFrame, AutomationExpandButton } from "./OriginMessage";
 

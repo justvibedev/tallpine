@@ -5,9 +5,8 @@ import {
 	AUTO_COMPACT_PERCENT_MAX,
 	AUTO_COMPACT_PERCENT_MIN,
 	parseAutoCompactPercent,
-	type AutoCompactChoice,
 } from "../../lib/auto-compact";
-import type { TurnSettings } from "../../types/conversation";
+import type { AutoCompactChoice, TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 
 export interface AutoCompactControl {
 	/** Unset leaves it to the Settings default, else the agent. */

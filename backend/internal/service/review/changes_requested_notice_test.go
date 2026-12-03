@@ -135,22 +135,88 @@ func TestNotifyEndedRunsSkipsOptedOutAndStaleChangesRequested(t *testing.T) {
 	}
 }
 
-func TestNotifyEndedRunsSkipsChangesRequestedForASupersededHead(t *testing.T) {
+// B899: a verdict that lands after the worker pushed again still reaches the
+// worker, marked as for the older head, and wakes the orchestrator.
+func TestNotifyEndedRunsDeliversChangesRequestedForASupersededHead(t *testing.T) {
 	ctx := context.Background()
 	st := sqlitetest.MustOpen(t)
 	t0 := time.Unix(1000, 0).UTC()
 	seedChangesRequestedAt(t, st, true, t0, "sha-newer") // the run reviewed sha-a
 	nudger := &fakeWorkerNudger{}
+	reports := &fakeFailureReports{}
 	svc := New(nil, st, WithClock(func() time.Time { return t0.Add(time.Minute) }))
-	svc.SetFailureNotice(st, &fakeFailureReports{}, nudger)
+	svc.SetFailureNotice(st, reports, nudger)
 	if err := svc.NotifyEndedRuns(ctx); err != nil {
 		t.Fatalf("NotifyEndedRuns: %v", err)
 	}
-	if len(nudger.messages) != 0 {
-		t.Fatalf("nudges = %q, want none for feedback on an old head", nudger.messages)
+	if len(nudger.messages) != 1 {
+		t.Fatalf("nudges = %q, want one wake-up for feedback on an old head", nudger.messages)
+	}
+	for _, want := range []string{"older head (sha-a)", "now at sha-newer", "Missing nil check", "a.go:12"} {
+		if !strings.Contains(nudger.messages[0], want) {
+			t.Fatalf("message %q lacks %q", nudger.messages[0], want)
+		}
+	}
+	if len(reports.inputs) != 1 {
+		t.Fatalf("reports = %+v, want one review_changes_requested report", reports.inputs)
+	}
+	in := reports.inputs[0]
+	if in.ID != changesRequestedReportIDPrefix+"run-cr" || in.Quiet || !in.Synthesized ||
+		!strings.Contains(in.Message, "review_changes_requested") || !strings.Contains(in.Message, "PR is now at sha-newer") {
+		t.Fatalf("report = %+v, want a waking synthesized report naming the moved head", in)
 	}
 	if left, err := st.ListUnnotifiedEndedReviewRuns(ctx, 10); err != nil || len(left) != 0 {
 		t.Fatalf("unnotified = %+v err=%v, want the run claimed", left, err)
+	}
+}
+
+// On the reviewed head the worker acts on the findings itself, so the
+// orchestrator's report is an FYI; an opted-out worker's verdict wakes it.
+func TestChangesRequestedReportsToOrchestrator(t *testing.T) {
+	ctx := context.Background()
+	for name, tc := range map[string]struct {
+		autoInject, quiet bool
+		nudges            int
+	}{"injected": {true, true, 1}, "opted out": {false, false, 0}} {
+		t.Run(name, func(t *testing.T) {
+			st := sqlitetest.MustOpen(t)
+			t0 := time.Unix(1000, 0).UTC()
+			seedChangesRequested(t, st, tc.autoInject, t0)
+			nudger := &fakeWorkerNudger{}
+			reports := &fakeFailureReports{}
+			svc := New(nil, st, WithClock(func() time.Time { return t0.Add(time.Minute) }))
+			svc.SetFailureNotice(st, reports, nudger)
+			if err := svc.NotifyEndedRuns(ctx); err != nil {
+				t.Fatalf("NotifyEndedRuns: %v", err)
+			}
+			if len(nudger.messages) != tc.nudges || (tc.nudges > 0 && strings.Contains(nudger.messages[0], "older head")) {
+				t.Fatalf("nudges = %q, want %d without an older-head note", nudger.messages, tc.nudges)
+			}
+			if len(reports.inputs) != 1 || reports.inputs[0].Quiet != tc.quiet || strings.Contains(reports.inputs[0].Message, "re-review needed") {
+				t.Fatalf("reports = %+v, want one report with quiet=%v", reports.inputs, tc.quiet)
+			}
+		})
+	}
+}
+
+// A report that cannot be filed leaves the run unclaimed and un-nudged, so the
+// next sweep retries both instead of losing the orchestrator's notice.
+func TestChangesRequestedReportFailureRetriesNextSweep(t *testing.T) {
+	ctx := context.Background()
+	st := sqlitetest.MustOpen(t)
+	t0 := time.Unix(1000, 0).UTC()
+	seedChangesRequested(t, st, true, t0)
+	nudger := &fakeWorkerNudger{}
+	reports := &fakeFailureReports{fail: 1}
+	svc := New(nil, st, WithClock(func() time.Time { return t0.Add(time.Minute) }))
+	svc.SetFailureNotice(st, reports, nudger)
+	for i := 0; i < 2; i++ {
+		if err := svc.NotifyEndedRuns(ctx); err != nil {
+			t.Fatalf("NotifyEndedRuns %d: %v", i, err)
+		}
+	}
+	if len(reports.inputs) != 1 || len(nudger.messages) != 1 {
+		t.Fatalf("reports=%d nudges=%d, want one each after the retry", len(reports.inputs), len(nudger.messages))
 	}
 }
 

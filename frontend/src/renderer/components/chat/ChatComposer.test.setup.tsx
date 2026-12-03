@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { vi } from "vitest";
 import { ChatComposer } from "./ChatComposer";
 import { TooltipProvider } from "../ui/tooltip";
-import type { ChatSkill } from "../../types/conversation";
+import type { ChatSkill } from "@tallpine/shared/chat/conversation-snapshot";
 import { type ChatDraftExcerptReference } from "../../lib/chat-drafts";
 import { lexicalEditorText, typeInLexicalEditor } from "../../test/lexical";
 

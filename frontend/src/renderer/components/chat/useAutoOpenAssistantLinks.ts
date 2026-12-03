@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { isWebLink, isWorkspaceHtmlLink } from "../../lib/external-link-policy";
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { isOrchestratorSession, type WorkspaceSession } from "../../types/workspace";
 
 const HTTP_LINK_PATTERN = /https?:\/\/[^\s<>()\[\]{}"']+/i;

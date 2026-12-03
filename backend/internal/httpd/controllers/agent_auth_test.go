@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/service/agentauth"
 	"tallpine.eu/tallpine/backend/internal/service/shellterm"
 )
@@ -36,7 +36,7 @@ func (f *fakeAgentAuthService) Start(_ context.Context, agentID string) (agentau
 func newAgentAuthTestServer(t *testing.T, svc *fakeAgentAuthService) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	server := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{AgentAuth: svc}, httpd.ControlDeps{}))
+	server := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{MiscDeps: httpd.MiscDeps{AgentAuth: svc}}, httpd.ControlDeps{}))
 	t.Cleanup(server.Close)
 	return server
 }
@@ -121,7 +121,7 @@ func TestAgentAuthErrorsPreserveEnvelope(t *testing.T) {
 		{name: "documentation", code: "AGENT_AUTH_DOCUMENTATION_ONLY"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			svc := &fakeAgentAuthService{startErr: apierr.Invalid(tc.code, tc.name, nil)}
+			svc := &fakeAgentAuthService{startErr: apperr.Invalid(tc.code, tc.name, nil)}
 			server := newAgentAuthTestServer(t, svc)
 
 			body, status, _ := doRequest(t, server, http.MethodPost, "/api/v1/agents/codex/auth", "")
@@ -163,8 +163,8 @@ func TestAgentLogoutRouteIgnoresClientCommandsAndPreservesErrors(t *testing.T) {
 		want   string
 	}{
 		{"success", nil, http.StatusCreated, `"action":"logout"`},
-		{"unsupported", apierr.Invalid("AGENT_LOGOUT_UNSUPPORTED", "unsupported", nil), http.StatusBadRequest, `"code":"AGENT_LOGOUT_UNSUPPORTED"`},
-		{"terminal error", apierr.Internal("TERMINAL_FAILED", "failed"), http.StatusInternalServerError, `"code":"TERMINAL_FAILED"`},
+		{"unsupported", apperr.Invalid("AGENT_LOGOUT_UNSUPPORTED", "unsupported", nil), http.StatusBadRequest, `"code":"AGENT_LOGOUT_UNSUPPORTED"`},
+		{"terminal error", apperr.Internal("TERMINAL_FAILED", "failed"), http.StatusInternalServerError, `"code":"TERMINAL_FAILED"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &fakeAgentAuthService{startResult: agentauth.StartResult{AgentID: "codex", Action: "logout"}, startErr: tc.err}

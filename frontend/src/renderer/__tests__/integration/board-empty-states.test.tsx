@@ -99,6 +99,7 @@ import { workspaceQueryKey } from "../../hooks/useWorkspaceQuery";
 import type { WorkspaceSummary } from "../../types/workspace";
 import { ShellProvider, type ShellContextValue } from "../../lib/shell-context";
 import { useUiStore } from "../../stores/ui-store";
+import { fixtureSession } from "../../test/fixture-lane";
 
 type Project = { id: string; name: string; path: string; orchestratorAgent?: string };
 type Session = Record<string, unknown>;
@@ -158,21 +159,17 @@ const workerSession: Session = {
 	harness: "claude-code",
 	kind: "worker",
 	status: "working",
+	kanbanColumn: "building",
 	isTerminated: false,
 	updatedAt: "2026-07-04T10:00:00Z",
 	prs: [],
 };
 
 const orchestratorSession: Session = {
+	...workerSession,
 	id: "proj-1-orchestrator",
-	projectId: "proj-1",
 	displayName: "orchestrator",
-	harness: "claude-code",
 	kind: "orchestrator",
-	status: "working",
-	isTerminated: false,
-	updatedAt: "2026-07-04T10:00:00Z",
-	prs: [],
 };
 
 const createProjectMock = vi.fn().mockResolvedValue(undefined);
@@ -685,10 +682,7 @@ describe.each([false, true])("shared project board actions, in-panel header=%s",
 			expect(useUiStore.getState().newTaskRequest?.projectId).toBe("proj-1");
 		}
 
-		const worker: WorkspaceSummary["sessions"][number] = {
-			id: "worker-1", workspaceId: "proj-1", workspaceName: "my-app", title: "First task",
-			provider: "claude-code", kind: "worker", status: "working", updatedAt: "2026-07-04T10:00:00Z", prs: [],
-		};
+		const worker = fixtureSession({ id: "worker-1", title: "First task", updatedAt: "2026-07-04T10:00:00Z" });
 		for (const session of [worker, { ...worker, status: "terminated" as const, isTerminated: true }]) {
 			updateWorkers([session]);
 			await waitFor(() => expect(screen.queryByTestId("project-board-empty")).not.toBeInTheDocument());

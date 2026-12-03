@@ -10,6 +10,8 @@ This document describes package ownership for the Go backend. It defines where c
 - [Interface Placement Rules](#interface-placement-rules)
 - [Import Graph](#import-graph)
 - [Adding New Code](#adding-new-code)
+- [New Route Checklist](#new-route-checklist)
+- [Code Health Rules](#code-health-rules)
 - [Examples](#examples)
 
 ---
@@ -109,6 +111,12 @@ graph TD
     Bad3[Core] -.->|FORBIDDEN| CLI
 
 ```
+
+Services never import `httpd`. The two packages both layers share live outside it:
+`internal/apperr` (the structured error services return and controllers render) and
+`internal/requestscope` (request facts such as the scoped agent and the LAN marker).
+`internal/archtest/layering_test.go` enforces these edges; see
+[Code Health Rules](#code-health-rules).
 
 ---
 
@@ -304,6 +312,16 @@ graph TD
 - Terminal WebSocket framing
 
 **Intentional split:** `service/session` is the product/API boundary; `session_manager` is the internal command engine.
+
+**Sub-packages.** New cohesive behaviour goes in a sub-package, not in another file at the package root. A sub-package never imports `session_manager`; it states what it needs from the Manager as a small interface that a Manager adapter implements, and the Manager's public methods stay as thin delegators so `service/session` does not change.
+
+| Sub-package | Belongs here | Stays in `session_manager` |
+|---|---|---|
+| `transition` | Terminal↔Chat and account switching: the durable saga and its phases, the in-memory workers, startup and deferred recovery, the queued-message outbox, transition error codes and sentinels. Reaches the Manager only through `transition.Host` (`transition_host.go`). | Draining and stopping the source controller (`transition_source_drain.go`) and native-conversation lookup and launch preflight (`transition_native.go`), because provider switch, chat handoff and resume use them too. |
+| `spawn` | The parts of starting a session that need no Manager state: attachment naming and the prompt's attachment block, the diff base a new session is measured from, the workspace (multi-repository) prompt sections and which harnesses need a system-prompt file. New pure spawn logic goes here. | The spawn sequence and its rollback (`spawn.go`, `spawn_*.go`): every step reads or writes Manager state (store, runtime, workspace, locks), and the prompt, config and rollback helpers are shared with restore, relaunch and chat spawn. The rollback budget stays because tests shorten it. |
+| `sessionerr` | Session sentinel errors a sub-package returns (`ErrNotFound`, `ErrTerminated`). `session_manager` re-exports each under its old name, so `errors.Is` matches either. | Every other sentinel. |
+
+Tests that build a whole Manager from the package's fakes stay in `session_manager`, split by scenario (`interface_transition_<scenario>_test.go`); tests of the sub-package's own logic live in the sub-package.
 
 ---
 
@@ -821,12 +839,7 @@ flowchart LR
 
 ```
 
-**Steps:**
-
-1. Add controller in `httpd/controllers/`
-2. Call a `service/*` package
-3. Update OpenAPI generation
-4. Add spec tests
+**Steps:** follow the [New Route Checklist](#new-route-checklist).
 
 ### New Product Resource
 
@@ -869,6 +882,35 @@ flowchart LR
 4. Add conformance tests
 
 ---
+
+## New Route Checklist
+
+A new route lands complete in one PR. Missing pieces are how stale agent-scope rows
+and half-wired routes reach `main`.
+
+1. **Controller** in `httpd/controllers/`, calling a `service/*` package (never storage or adapters directly).
+2. **Dependency** as a field of the feature sub-struct of `APIDeps` it belongs to (`httpd/api_deps_<feature>.go`: `PlansDeps`, `BacklogDeps`, `SessionsDeps`, `ConversationsDeps`, `ShellDeps`, `MobileDeps`, `SettingsDeps`, `MiscDeps`; never a direct `APIDeps` field, `TestAPIDepsIsOnlyFeatureSubStructs` checks it) and its wiring in the daemon (`daemon/wire_http.go`, inside the same sub-struct literal).
+3. **Registration** in `httpd/router.go`.
+4. **Spec operation** in `httpd/apispec/specgen/` (the file for its surface, named by seam), then regenerate `openapi.yaml` and `packages/shared/api/schema.ts`.
+5. **Agent scope**: a row in the agent-scope rules (`httpd/agent_scope_rules.go`, plus `agent_scope_<feature>.go` for feature tables appended in `agent_scope_release.go`) or a deliberate decision that agents cannot reach it; rules that add agent reach need the ADR 0008 update and a boundary test. `TestAgentRulesMatchMountedRoutes` (`httpd/agent_scope_routes_test.go`) fails when a rule names a method and path the router does not mount, so rename the rule with the route.
+6. **CLI DTO** mirrored in `internal/cli` when the CLI calls it (`dto_mirror_guard_test.go` checks the mirror).
+7. **Tests** for the handler, the scope decision and the CLI command.
+
+## Code Health Rules
+
+Detail for the backend lines of [AGENTS.md "Code health rules"](../AGENTS.md#code-health-rules).
+
+- **Agent-facing text.** Text sent to an agent (prompts, review feedback, nudges) is composed only in the backend, from the existing Go formatters; clients send a reference (session, review, comment ids) and never text. Prompt text is never trimmed, reworded or moved without owner approval. Review feedback a person sends from a review card goes through `POST /api/v1/sessions/{sessionId}/review-feedback` with a reference (`review_run` id, `external_review` URL, `inline_comment` URL); `internal/reviewfeedback` looks it up, composes and sanitizes the text (the auto-forward reaction messages live there too) and delivers it through the session send path. Desktop and mobile both send references only.
+- **Capabilities.** The daemon decides what a session can do and lists it in `capabilities`; clients only read that list and never re-derive it from status, harness or mode. Rules such as "no compaction or rollback while hibernated" are applied where the snapshot is built (`service/chat/service_snapshot.go`, `snapshotCapabilities`); the controller's own capability checks are unchanged.
+- **Go helpers.** Search before writing a helper. Each of these has one home; call it instead of writing a local copy:
+  - Path components: `pathx.ValidateComponent` rejects blank, `.`, `..`, `/`, `\` and NUL. Adapters wrap its error in their own sentinel (gitworktree: `ErrUnsafePath`). Containment checks are `pathx.Within` and friends.
+  - UTF-8-safe truncation: `textutil.TruncateUTF8(s, max)`, or `textutil.HeadBytes` when the caller also needs to know whether it cut. Rune-count or word-boundary truncation (with an ellipsis) is a different rule and stays with its caller.
+  - POSIX shell quoting: `shellquote.Single`. It uses the backslash-escaped quote form, which git's `GIT_CONFIG_PARAMETERS` parser also reads. PowerShell, cmd.exe, TOML and YAML quote differently and keep their own helpers.
+- **Import direction.** Services never import `httpd`. Errors that services return and handlers map go through `internal/apperr`; request-scoped values through `internal/requestscope`. `internal/archtest/layering_test.go` enforces the direction (run by `go-invariants` in `scripts/verify`): services and review never import `httpd`; `domain` imports only the standard library, itself, `brand`, `sshconfig` and `pkg/contract`; adapters never import core (`session_manager`, `lifecycle`) or the layers above it. Services that import `storage/sqlite` directly are tracked in `serviceStoreAllowed` (entries only leave; a new importer takes a port wired in daemon).
+- **Shims and fallbacks.** Every compatibility shim (migrations of old state, legacy protocol paths) carries a `// Sunset:` line with a date (`// Sunset: 2027-05-01.`) or a condition (`// Sunset: when ...`), and is listed in `internal/archtest/sunset_test.go`, which checks the line is there. Do not add old-daemon fallbacks: the daemon is assumed same-or-newer than the phone build.
+- **Session packages.** `session_manager` is being re-cut incrementally: the transition and spawn logic move to sub-packages in PR 7. New cohesive behaviour goes in a sub-package with its own tests, not in the root package.
+- **SQL queries.** One `.sql` file per query family under `storage/sqlite/queries/`. Each file stays under 1000 lines; start a new family file instead of growing a large one. Conversation queries are split by family (`conversations.sql` for the conversation row and its metadata, `conversation_{branches,turns,queue,messages,activities,provider_events,retries,deliveries}.sql`); the file-level header comment lives only in `conversations.sql`, because sqlc folds a header into the first query's doc comment. Generated code in `storage/sqlite/gen/` is never read or hand-edited.
+- **File size.** The 500-line target and 1000-line ceiling apply to Go, SQL and test files alike (`scripts/size-ratchet`). Split by a real seam and name the file after it; numbered names (`_2.go`, `_more.go`) are rejected. Test files are split by scenario into seam-named files (`launcher_preflight_cancel_test.go`), with shared fakes in a helpers file (`fake_store_test.go`).
 
 ## Examples
 

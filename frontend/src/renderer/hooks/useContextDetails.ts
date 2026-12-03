@@ -3,7 +3,7 @@ import { useSettings, useUpdateHarnessDefault } from "./useSettings";
 import { useRestartAgent } from "./useRestartAgent";
 import { effectiveAutoCompact, supportsAutoCompact } from "../lib/auto-compact";
 import type { ContextDetails } from "../lib/context-view";
-import type { ConversationCompaction, ConversationRateLimits, TurnSettings } from "../types/conversation";
+import type { ConversationCompaction, ConversationRateLimits, TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 
 interface ContextDetailsInput {
 	sessionId?: string;

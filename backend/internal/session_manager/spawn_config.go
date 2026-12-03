@@ -111,13 +111,27 @@ func (m *Manager) resolveAgentConfigStrict(ctx context.Context, decision agentpo
 		}
 		return resolved, nil
 	}
+	if cfg.Harness == domain.HarnessKiro {
+		// Kiro takes one session-wide level from a fixed set (terminal `chat
+		// --effort`, chat ACP `effortLevel`); its model list reports none per
+		// model, so no catalog is consulted.
+		if effort := strings.TrimSpace(resolved.Effort); effort != "" && !containsString(domain.AgentEfforts[string(domain.HarnessKiro)], effort) {
+			if !cfg.EffortOverride {
+				resolved.Effort = ""
+				return resolved, nil
+			}
+			return ports.AgentConfig{}, fmt.Errorf("%w for harness %q: %q is not one of %s", ports.ErrUnsupportedEffort, cfg.Harness, effort,
+				strings.Join(domain.AgentEfforts[string(domain.HarnessKiro)], ", "))
+		}
+		return resolved, nil
+	}
 	if cfg.Harness != domain.HarnessCodex && cfg.Harness != domain.HarnessClaudeCode {
 		// Only a flagged explicit override (the spawn API and delegation mark
 		// request-carried effort) fails loudly: the caller asked for something
 		// the harness cannot honor. Unflagged or inherited effort still clears
 		// silently so role/project defaults keep working for every harness.
 		if cfg.EffortOverride && strings.TrimSpace(requested.Effort) != "" {
-			return ports.AgentConfig{}, fmt.Errorf("%w for harness %q: effort is only supported for codex, claude-code and deepseek-harness agents", ports.ErrUnsupportedEffort, cfg.Harness)
+			return ports.AgentConfig{}, fmt.Errorf("%w for harness %q: effort is only supported for codex, claude-code, deepseek-harness and kiro agents", ports.ErrUnsupportedEffort, cfg.Harness)
 		}
 		resolved.Effort = ""
 		return resolved, nil

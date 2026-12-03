@@ -37,7 +37,7 @@ func (f *fakeImportService) PrepareGit(_ context.Context, in importsvc.GitPrepar
 func newImportTestServer(t *testing.T, svc controllers.ImportService) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Import: svc}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{MiscDeps: httpd.MiscDeps{Import: svc}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv
 }

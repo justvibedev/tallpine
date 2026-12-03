@@ -1,8 +1,5 @@
-import {
-	type ConversationActivity,
-	type ConversationItem,
-	type ConversationTurn,
-} from "../../types/conversation";
+import { type ConversationTurn } from "@tallpine/shared/chat/conversation";
+import { type ConversationActivity, type ConversationItem } from "@tallpine/shared/chat/conversation-activity";
 
 
 /**

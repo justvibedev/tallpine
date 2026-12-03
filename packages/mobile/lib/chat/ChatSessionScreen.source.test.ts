@@ -34,7 +34,7 @@ describe("active turn controls", () => {
 	});
 
 	it("promotes the exact queued turn when the user steers its dock row", () => {
-		expect(apiSource).toContain('`/turns/${encodeURIComponent(turnId)}/steer`');
+		expect(apiSource).toContain("await steerQueuedTurn(apiClient(cfg), sessionId, turnId);");
 		expect(screenSource).toContain("onPromoteQueuedTurn={conversation.promoteQueuedTurn}");
 		expect(composerSource).toContain('accessibilityLabel={`Steer queued message: ${entry.message.text}`}');
 	});

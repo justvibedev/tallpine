@@ -8,4 +8,6 @@
 // The procedure is a resumable list of idempotent steps (see steps.go). The
 // plan and per-step done flags live in a plan file next to the home dir, so a
 // crash at any point is resumed by re-running the command.
+//
+// Sunset: 2027-05-01. Remove the migrator (and the vo shim) after that date.
 package migratevo

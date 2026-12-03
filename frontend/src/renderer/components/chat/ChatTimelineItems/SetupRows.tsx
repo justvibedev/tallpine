@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight, CircleAlert, KeyRound, SquareTerminal } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { stripAnsi } from "../../../lib/ansi";
-import { type ConversationActivity } from "../../../types/conversation";
+import { type ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { setupDuration } from "./format";
 import { TwoRowTimelineMarker } from "./markers";
 

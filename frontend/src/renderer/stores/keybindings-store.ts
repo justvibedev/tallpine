@@ -1,12 +1,6 @@
 import { create } from "zustand";
-import {
-	effectiveShortcutBindings,
-	type AppShortcutId,
-	type KeybindingOverrides,
-	type ShortcutBinding,
-} from "../../shared/shortcuts";
+import { type AppShortcutId, type KeybindingOverrides, type ShortcutBinding } from "../../shared/shortcuts";
 import { tallpineBridge } from "../lib/bridge";
-import { isMacPlatform } from "../lib/platform";
 
 type KeybindingsState = {
 	overrides: KeybindingOverrides;
@@ -50,6 +44,3 @@ export const useKeybindingsStore = create<KeybindingsState>((set, get) => ({
 	},
 }));
 
-export function currentShortcutBindings(id: AppShortcutId): readonly ShortcutBinding[] {
-	return effectiveShortcutBindings(id, isMacPlatform(), useKeybindingsStore.getState().overrides);
-}

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	"tallpine.eu/tallpine/backend/internal/service/shellterm"
 )
@@ -24,13 +24,13 @@ func (m *codexAccountManager) openLoginTerminal(ctx context.Context, targetAccou
 	}
 	defer release()
 	if m.terminal == nil || m.executable == nil {
-		return AccountLoginTerminalStart{}, apierr.Unavailable("CODEX_LOGIN_TERMINAL_UNAVAILABLE", "Codex login terminal is unavailable")
+		return AccountLoginTerminalStart{}, apperr.Unavailable("CODEX_LOGIN_TERMINAL_UNAVAILABLE", "Codex login terminal is unavailable")
 	}
 	targetAccountID = strings.TrimSpace(targetAccountID)
 	deviceCredential, deviceState, deviceErr := readCodexDeviceFileState(m.globalCredentialPath(), true)
 	if deviceErr != nil {
 		if targetAccountID != "" {
-			return AccountLoginTerminalStart{}, apierr.Unavailable("CODEX_ACCOUNT_RECONCILIATION_UNAVAILABLE", "The device Codex account could not be refreshed")
+			return AccountLoginTerminalStart{}, apperr.Unavailable("CODEX_ACCOUNT_RECONCILIATION_UNAVAILABLE", "The device Codex account could not be refreshed")
 		}
 		// Normal Add remains available when the device store cannot be inspected,
 		// but it must never auto-activate based on an unsafe absence assumption.
@@ -39,7 +39,7 @@ func (m *codexAccountManager) openLoginTerminal(ctx context.Context, targetAccou
 	if targetAccountID != "" {
 		record, ok := m.catalog.record(targetAccountID)
 		if !ok || (record.Snapshot.Status != domain.CodexAccountStatusValid && record.Snapshot.Status != domain.CodexAccountStatusSignedOut) {
-			return AccountLoginTerminalStart{}, apierr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found")
+			return AccountLoginTerminalStart{}, apperr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found")
 		}
 	}
 	id := m.newID()
@@ -55,7 +55,7 @@ func (m *codexAccountManager) openLoginTerminal(ctx context.Context, targetAccou
 	m.mu.Lock()
 	if m.login != nil && !terminalLoginStatus(m.login.snapshot.Status) {
 		m.mu.Unlock()
-		return AccountLoginTerminalStart{}, apierr.Conflict("CODEX_ACCOUNT_LOGIN_IN_PROGRESS", "A Codex account login is already in progress", nil)
+		return AccountLoginTerminalStart{}, apperr.Conflict("CODEX_ACCOUNT_LOGIN_IN_PROGRESS", "A Codex account login is already in progress", nil)
 	}
 	previous := m.login
 	m.login = &accountLoginOperation{
@@ -72,13 +72,13 @@ func (m *codexAccountManager) openLoginTerminal(ctx context.Context, targetAccou
 	pendingDir, home, err := createPendingCredentialHome(m.pendingRoot, id)
 	if err != nil {
 		m.clearLoginReservation(id)
-		return AccountLoginTerminalStart{}, apierr.Unavailable("CODEX_LOGIN_TERMINAL_UNAVAILABLE", "Codex login could not be prepared")
+		return AccountLoginTerminalStart{}, apperr.Unavailable("CODEX_LOGIN_TERMINAL_UNAVAILABLE", "Codex login could not be prepared")
 	}
 	executable, err := m.executable()
 	if err != nil || strings.TrimSpace(executable) == "" {
 		_ = os.RemoveAll(pendingDir)
 		m.clearLoginReservation(id)
-		return AccountLoginTerminalStart{}, apierr.Unavailable("CODEX_LOGIN_TERMINAL_UNAVAILABLE", "Codex login terminal is unavailable")
+		return AccountLoginTerminalStart{}, apperr.Unavailable("CODEX_LOGIN_TERMINAL_UNAVAILABLE", "Codex login terminal is unavailable")
 	}
 	title := "Add Codex account"
 	if targetAccountID != "" {
@@ -88,14 +88,14 @@ func (m *codexAccountManager) openLoginTerminal(ctx context.Context, targetAccou
 	if err != nil {
 		_ = os.RemoveAll(pendingDir)
 		m.clearLoginReservation(id)
-		return AccountLoginTerminalStart{}, apierr.Unavailable("CODEX_LOGIN_TERMINAL_UNAVAILABLE", "Codex login terminal could not be opened")
+		return AccountLoginTerminalStart{}, apperr.Unavailable("CODEX_LOGIN_TERMINAL_UNAVAILABLE", "Codex login terminal could not be opened")
 	}
 	m.mu.Lock()
 	if m.login == nil || m.login.snapshot.OperationID != id {
 		m.mu.Unlock()
 		_ = m.terminal.CloseShellTerminal(context.WithoutCancel(ctx), terminal.HandleID)
 		_ = os.RemoveAll(pendingDir)
-		return AccountLoginTerminalStart{}, apierr.Conflict("CODEX_ACCOUNT_LOGIN_IN_PROGRESS", "A Codex account login changed concurrently", nil)
+		return AccountLoginTerminalStart{}, apperr.Conflict("CODEX_ACCOUNT_LOGIN_IN_PROGRESS", "A Codex account login changed concurrently", nil)
 	}
 	m.login.pendingDir, m.login.home, m.login.terminalHandle = pendingDir, home, terminal.HandleID
 	m.login.terminalTitle, m.login.terminalCreated = terminal.Title, terminal.CreatedAt
@@ -165,7 +165,7 @@ func (m *codexAccountManager) verifyLogin(ctx context.Context, operationID strin
 	op := m.login
 	if op == nil || op.snapshot.OperationID != operationID {
 		m.mu.Unlock()
-		return domain.CodexAccountLoginOperation{}, apierr.NotFound("CODEX_ACCOUNT_LOGIN_NOT_FOUND", "Codex account login operation not found")
+		return domain.CodexAccountLoginOperation{}, apperr.NotFound("CODEX_ACCOUNT_LOGIN_NOT_FOUND", "Codex account login operation not found")
 	}
 	if terminalLoginStatus(op.snapshot.Status) {
 		result := op.snapshot
@@ -384,7 +384,7 @@ func (m *codexAccountManager) cancelLogin(ctx context.Context, operationID strin
 		op := m.login
 		if op == nil || op.snapshot.OperationID != operationID {
 			m.mu.Unlock()
-			return domain.CodexAccountLoginOperation{}, apierr.NotFound("CODEX_ACCOUNT_LOGIN_NOT_FOUND", "Codex account login operation not found")
+			return domain.CodexAccountLoginOperation{}, apperr.NotFound("CODEX_ACCOUNT_LOGIN_NOT_FOUND", "Codex account login operation not found")
 		}
 		if terminalLoginStatus(op.snapshot.Status) {
 			result := op.snapshot
@@ -420,7 +420,7 @@ func (m *codexAccountManager) cancelLogin(ctx context.Context, operationID strin
 				}
 				m.mu.Unlock()
 				m.publish()
-				return domain.CodexAccountLoginOperation{}, apierr.Unavailable("CODEX_LOGIN_TERMINAL_UNAVAILABLE", "Codex login terminal could not be closed")
+				return domain.CodexAccountLoginOperation{}, apperr.Unavailable("CODEX_LOGIN_TERMINAL_UNAVAILABLE", "Codex login terminal could not be closed")
 			}
 		}
 		_ = os.RemoveAll(pending)

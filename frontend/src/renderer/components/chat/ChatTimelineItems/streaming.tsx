@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type ConversationMessage } from "../../../types/conversation";
+import { type ConversationMessage } from "@tallpine/shared/chat/conversation";
 
 /**
  * Each update reveals the share of the backlog that decays over STREAM_SETTLE_MS, so

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import type { TallpineBridge } from "../../src/preload";
 import type { DaemonStatus } from "../../src/shared/daemon-status";
-import { coerceUiSettings, DEFAULT_UI_SETTINGS } from "../../src/shared/ui-locale";
+import { coerceUiSettings, DEFAULT_UI_SETTINGS } from "../../src/shared/ui-settings";
 
 
 // The e2e suite runs the renderer under `dev:web` (VITE_NO_ELECTRON=1) with no

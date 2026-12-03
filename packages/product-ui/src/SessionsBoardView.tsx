@@ -25,7 +25,6 @@ import {
 	getDisplayStatusLabel,
 	getKanbanColumnView,
 	getSessionStatusView,
-	toKanbanColumn,
 	type KanbanColumnView,
 	type ProductUITranslator,
 } from "./session-presentation";
@@ -39,11 +38,10 @@ export type BoardSessionPresentation = {
 	branch?: string;
 	id: string;
 	/**
-	 * Daemon-derived lane placement. Absent only for fixtures and for a daemon
-	 * too old to send one; {@link toKanbanColumn} then keeps the placement the
-	 * session's status already implied.
+	 * Daemon-derived lane placement. The board groups by it and never re-derives
+	 * a lane from status (the daemon is the same age as, or newer than, the client).
 	 */
-	kanbanColumn?: KanbanColumn;
+	kanbanColumn: KanbanColumn;
 	/**
 	 * Daemon-derived phrase for what is happening inside {@link kanbanColumn}
 	 * ("Fixing CI failures", "Needs human review"), replacing {@link status} as
@@ -144,7 +142,7 @@ export function SessionsBoardGridView<TSession extends BoardSessionPresentation>
 }: SessionsBoardGridViewProps<TSession>) {
 	const byColumn = new Map<KanbanColumn, TSession[]>();
 	for (const session of sessions) {
-		const column = toKanbanColumn(session.kanbanColumn, session.status);
+		const column = session.kanbanColumn;
 		const sessionsForColumn = byColumn.get(column);
 		if (sessionsForColumn) sessionsForColumn.push(session);
 		else byColumn.set(column, [session]);
@@ -275,7 +273,7 @@ export function SessionCardView({
 	const statusPresentation = session.statusPresentation;
 	const needsAttention = boardSessionNeedsAttention(session);
 	const needsAttentionChip = needsAttention;
-	const column = getKanbanColumnView(toKanbanColumn(session.kanbanColumn, session.status), translate);
+	const column = getKanbanColumnView(session.kanbanColumn, translate);
 	const statusClassName =
 		session.displayStatus === "Closed without merge"
 			? "text-status-exited"

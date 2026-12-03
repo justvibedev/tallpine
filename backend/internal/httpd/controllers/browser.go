@@ -9,9 +9,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/browserruntime"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/apispec"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
 )
@@ -104,12 +104,12 @@ func (c *BrowserController) execute(w http.ResponseWriter, r *http.Request) {
 
 func writeBrowserError(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, browserruntime.ErrReconnecting) {
-		captureBrowserFailure(r, apierr.KindUnavailable, "BROWSER_RUNTIME_RECONNECTING")
+		captureBrowserFailure(r, apperr.KindUnavailable, "BROWSER_RUNTIME_RECONNECTING")
 		envelope.WriteAPIError(w, r, http.StatusServiceUnavailable, "unavailable", "BROWSER_RUNTIME_RECONNECTING", "Desktop browser runtime is reconnecting; retry shortly", nil)
 		return
 	}
 	if errors.Is(err, browserruntime.ErrUnavailable) {
-		captureBrowserFailure(r, apierr.KindUnavailable, "BROWSER_RUNTIME_UNAVAILABLE")
+		captureBrowserFailure(r, apperr.KindUnavailable, "BROWSER_RUNTIME_UNAVAILABLE")
 		envelope.WriteAPIError(w, r, http.StatusServiceUnavailable, "unavailable", "BROWSER_RUNTIME_UNAVAILABLE", "Desktop browser runtime is not connected", nil)
 		return
 	}
@@ -138,22 +138,22 @@ func writeBrowserError(w http.ResponseWriter, r *http.Request, err error) {
 			typeName = "unavailable"
 		}
 		if status >= http.StatusInternalServerError {
-			captureBrowserFailure(r, apierr.KindUnavailable, commandErr.Code)
+			captureBrowserFailure(r, apperr.KindUnavailable, commandErr.Code)
 		}
 		envelope.WriteAPIError(w, r, status, typeName, commandErr.Code, commandErr.Message, nil)
 		return
 	}
-	var apiErr *apierr.Error
+	var apiErr *apperr.Error
 	if errors.As(err, &apiErr) {
 		envelope.WriteError(w, r, err)
 		return
 	}
-	captureBrowserFailure(r, apierr.KindInternal, "BROWSER_COMMAND_FAILED")
+	captureBrowserFailure(r, apperr.KindInternal, "BROWSER_COMMAND_FAILED")
 	envelope.WriteAPIError(w, r, http.StatusInternalServerError, "internal", "BROWSER_COMMAND_FAILED", "Browser command failed; retry the action", nil)
 }
 
-func captureBrowserFailure(r *http.Request, kind apierr.Kind, code string) {
+func captureBrowserFailure(r *http.Request, kind apperr.Kind, code string) {
 	// Keep the captured error message generic: command errors can contain
 	// provider/page details, while the access log only needs the stable code.
-	envelope.CaptureError(r, apierr.New(kind, code, "browser command failed", nil))
+	envelope.CaptureError(r, apperr.New(kind, code, "browser command failed", nil))
 }

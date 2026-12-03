@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "./ui/tooltip";
+import { readRendererCss } from "../test/renderer-css";
 
 const { navigateMock } = vi.hoisted(() => ({
   navigateMock: vi.fn(),
@@ -205,7 +206,7 @@ describe("WindowTitlebar", () => {
   });
 
   it("keeps Windows spacing and overlays scoped to Windows", () => {
-    const css = readFileSync("src/renderer/styles.css", "utf8");
+    const css = readRendererCss();
     const tokens = readFileSync("src/styles/tokens.css", "utf8");
 
     expect(css).toContain(".platform-windows .window-titlebar__controls");

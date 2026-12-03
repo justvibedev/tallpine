@@ -21,7 +21,7 @@ func stagingServer(t *testing.T, svc *fakeSessionService) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil,
-		httpd.APIDeps{Sessions: svc}, httpd.ControlDeps{}))
+		httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: svc}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv
 }

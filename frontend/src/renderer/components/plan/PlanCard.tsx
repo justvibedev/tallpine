@@ -1,3 +1,4 @@
+import { apiClient } from "../../lib/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { useId, useState } from "react";
@@ -6,7 +7,7 @@ import { useBacklogInvalidate } from "../../hooks/useBacklogInvalidate";
 import {
 	acceptPlanDefaults, answerPlan, approvePlan, cancelPlan, commentOnPlan, replanItem, startPlan,
 	type PlanView,
-} from "../../lib/plan-api";
+} from "@tallpine/shared/client/plans";
 import { formatUsageReset } from "@tallpine/shared/format/usage-reset";
 import { cn } from "../../lib/utils";
 import { planCommentState } from "@tallpine/shared/plan/plan-comments";
@@ -54,7 +55,7 @@ export function PlanCard({ projectId, itemRef, itemTitle, plan, collapsed: contr
 	const busy = act.isPending;
 	const answered = () => { clearPlanDraft(plan.id); setOwnCollapsed(true); onAnswered?.(); };
 	const cancel = (
-		<button type="button" disabled={busy} onClick={() => act.mutate(async () => { const p = await cancelPlan(projectId, itemRef); clearPlanDraft(plan.id); return p; })} className={cn(QUIET_ACTION_PILL, "mr-auto")}>
+		<button type="button" disabled={busy} onClick={() => act.mutate(async () => { const p = await cancelPlan(apiClient, projectId, itemRef); clearPlanDraft(plan.id); return p; })} className={cn(QUIET_ACTION_PILL, "mr-auto")}>
 			{t("planCard.cancel")}
 		</button>
 	);
@@ -92,8 +93,8 @@ export function PlanCard({ projectId, itemRef, itemTitle, plan, collapsed: contr
 							plan={plan}
 							busy={busy}
 							cancel={cancel}
-							onSend={(draft) => act.mutate(() => answerPlan(projectId, itemRef, toAnswersRequest(plan, draft)), { onSuccess: answered })}
-							onDefaults={() => act.mutate(() => acceptPlanDefaults(projectId, itemRef), { onSuccess: answered })}
+							onSend={(draft) => act.mutate(() => answerPlan(apiClient, projectId, itemRef, toAnswersRequest(plan, draft)), { onSuccess: answered })}
+							onDefaults={() => act.mutate(() => acceptPlanDefaults(apiClient, projectId, itemRef), { onSuccess: answered })}
 						/>
 					) : null}
 					{phase === "writing" && plan.answers ? (
@@ -104,9 +105,9 @@ export function PlanCard({ projectId, itemRef, itemTitle, plan, collapsed: contr
 							plan={plan}
 							busy={busy}
 							cancel={cancel}
-							onComment={(text, sent) => act.mutate(() => commentOnPlan(projectId, itemRef, text), { onSuccess: sent })}
-							onReplan={(comment, sent) => act.mutate(() => replanItem(projectId, itemRef, comment), { onSuccess: sent })}
-							onApprove={(comment, sent) => act.mutate(() => approvePlan(projectId, itemRef, comment), { onSuccess: sent })}
+							onComment={(text, sent) => act.mutate(() => commentOnPlan(apiClient, projectId, itemRef, text), { onSuccess: sent })}
+							onReplan={(comment, sent) => act.mutate(() => replanItem(apiClient, projectId, itemRef, comment), { onSuccess: sent })}
+							onApprove={(comment, sent) => act.mutate(() => approvePlan(apiClient, projectId, itemRef, comment), { onSuccess: sent })}
 						/>
 					) : null}
 					{phase === "failed" ? (
@@ -116,7 +117,7 @@ export function PlanCard({ projectId, itemRef, itemTitle, plan, collapsed: contr
 							</div>
 							<Footer>
 								{cancel}
-								<button type="button" disabled={busy} onClick={() => act.mutate(() => startPlan(projectId, itemRef))} className={ACCENT_ACTION_PILL}>
+								<button type="button" disabled={busy} onClick={() => act.mutate(() => startPlan(apiClient, projectId, itemRef))} className={ACCENT_ACTION_PILL}>
 									{t("planCard.planAgain")}
 								</button>
 							</Footer>

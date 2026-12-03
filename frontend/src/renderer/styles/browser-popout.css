@@ -1,0 +1,346 @@
+.browser-panel {
+	display: flex;
+	height: 100%;
+	min-height: 320px;
+	flex-direction: column;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: 0;
+	background: var(--bg);
+	transition: border-color var(--duration-normal) ease;
+}
+
+/* Maximized browser overlay: a fixed layer over the app workspace (portaled to
+   <body>, so it covers the sidebar + topbar too, not just the session area).
+   Windows paints its own titlebar, so overlays start below that row. macOS
+   hides the shell topbar; windowed mode reserves the native traffic-light band,
+   while native fullscreen keeps a 0px top inset. Linux keeps its ShellTopbar
+   offset below. */
+/* Maximized files use the same geometry as the maximized browser (backdrop,
+   titlebar band, inset frame) but their own rules, so the native-view
+   composition overrides for the browser never reach the files overlay. */
+.files-popout-overlay {
+	--browser-popout-top: env(titlebar-area-height, 0px);
+	/* Maximized files use the window's full width: no inset strip beside the frame. */
+	--browser-popout-inline-inset: 0px;
+	box-sizing: border-box;
+	position: fixed;
+	inset: var(--browser-popout-top) 0 0;
+	z-index: 40;
+	overflow: hidden;
+	background: transparent;
+	/* The macOS shell has a separate traffic-light drag strip. Keep the
+	   maximized surface interactive even if those regions overlap while the
+	   window is transitioning between layouts. */
+	-webkit-app-region: no-drag;
+}
+
+/* Browser maximize switches geometry atomically. A live WebContentsView cannot
+   share a compositor timeline with DOM layout; animating its box would resize
+   Chromium over IPC every frame and make the controls visibly trail the page. */
+.browser-popout-overlay {
+	--browser-popout-top: env(titlebar-area-height, 0px);
+	--browser-popout-inline-inset: var(--size-center-panel-inline-inset);
+	box-sizing: border-box;
+	position: fixed;
+	inset: var(--browser-popout-top) 0 0;
+	z-index: 40;
+	overflow: hidden;
+	background: transparent;
+	-webkit-app-region: no-drag;
+}
+
+.browser-popout-backdrop {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	background: color-mix(in srgb, var(--bg) 94%, black);
+}
+
+.browser-popout-frame {
+	position: absolute;
+	top: 0;
+	right: var(--browser-popout-inline-inset);
+	left: var(--browser-popout-inline-inset);
+	display: flex;
+	height: 100%;
+	flex-direction: column;
+	overflow: hidden;
+	border-radius: 0;
+	background: var(--bg);
+	box-shadow: none;
+}
+
+.files-popout-backdrop {
+	position: absolute;
+	inset: 0;
+	background: color-mix(in srgb, var(--bg) 94%, black);
+}
+
+.files-popout-frame {
+	position: absolute;
+	top: 0;
+	right: var(--browser-popout-inline-inset);
+	left: var(--browser-popout-inline-inset);
+	display: flex;
+	height: 100%;
+	flex-direction: column;
+	overflow: hidden;
+	background: var(--bg);
+}
+
+.files-popout-frame > * {
+	min-height: 0;
+	flex: 1 1 auto;
+}
+
+/* Keep native browser/files surfaces below the custom Windows titlebar. The
+   Browser frame is positioned inside that inset overlay, so its measured dock
+   top subtracts this same value during the geometry transition. */
+html[data-native-browser-composition="true"][data-tallpine-platform="win32"] .browser-popout-overlay,
+html[data-native-browser-composition="true"][data-tallpine-platform="win32"] .files-popout-overlay {
+	top: var(--size-window-titlebar);
+	--browser-popout-top: var(--size-window-titlebar);
+}
+
+/* Web preview has no preload platform attribute. The popouts are direct body
+   portals, so detect the Windows shell in #root instead of using a descendant
+   selector that cannot reach them. */
+body:has(#root .platform-windows) > .browser-popout-overlay,
+body:has(#root .platform-windows) > .files-popout-overlay {
+	top: var(--size-window-titlebar);
+	--browser-popout-top: var(--size-window-titlebar);
+}
+
+/* macOS keeps the native traffic lights visible while the window is not in
+   native fullscreen. Reserve that band instead of rendering beneath them. */
+.browser-popout-overlay--mac-windowed,
+.files-popout-overlay--mac-windowed {
+	top: var(--size-traffic-light-clearance);
+	--browser-popout-top: var(--size-traffic-light-clearance);
+}
+
+/* The files popout has no titlebar row of its own. Its content starts below
+   the native traffic-light band, so without a mask the session topbar from
+   underneath the portal remains visible through that band (half of the row
+   is visible on macOS windowed maximization). Keep the reserved band opaque,
+   matching the browser popout's titlebar surface. */
+.files-popout-overlay--mac-windowed::before {
+	position: absolute;
+	top: calc(-1 * var(--size-traffic-light-clearance));
+	right: 0;
+	left: 0;
+	height: var(--size-traffic-light-clearance);
+	content: "";
+	background: var(--bg);
+	border-bottom: 1px solid var(--border);
+	pointer-events: none;
+}
+
+.browser-popout-overlay--mac-windowed {
+	--browser-popout-inline-inset: var(--size-center-panel-inset-mac);
+}
+
+/* Maximized files keep the full width on macOS too (see .files-popout-overlay). */
+.files-popout-overlay--mac-windowed {
+	--browser-popout-inline-inset: 0px;
+}
+
+.browser-popout-overlay .browser-panel__toolbar,
+.browser-popout-overlay .browser-panel__toolbar *,
+.browser-panel__address-bar,
+.browser-panel__address-bar * {
+	-webkit-app-region: no-drag;
+}
+
+.platform-linux .browser-popout-overlay,
+.platform-linux .files-popout-overlay {
+	top: var(--size-shell-topbar);
+	--browser-popout-top: var(--size-shell-topbar);
+}
+
+body:has(#root .platform-linux) > .browser-popout-overlay {
+	top: var(--size-shell-topbar);
+	--browser-popout-top: var(--size-shell-topbar);
+}
+
+body:has(#root .platform-linux) > .files-popout-overlay {
+	top: var(--size-shell-topbar);
+	--browser-popout-top: var(--size-shell-topbar);
+}
+
+.browser-popout-overlay .browser-panel {
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+/* Pin the URL bar into the reserved titlebar band (macOS traffic lights,
+   Windows custom titlebar, Linux shell topbar) instead of consuming a second
+   row inside the popout frame. The popout overlay itself still begins below
+   that band; this host is viewport-fixed so it fills the empty strip. */
+.browser-popout-titlebar {
+	position: fixed;
+	top: 0;
+	right: 0;
+	left: 0;
+	z-index: 41;
+	display: flex;
+	height: var(--browser-popout-top);
+	min-width: 0;
+	align-items: center;
+	border-bottom: 1px solid var(--border);
+	background: var(--bg);
+	-webkit-app-region: no-drag;
+}
+
+.browser-popout-titlebar--mac-windowed {
+	padding-right: var(--space-3);
+	padding-left: var(--size-titlebar-content-offset);
+}
+
+.browser-popout-titlebar > .browser-panel__address-bar {
+	position: absolute;
+	left: 50%;
+	width: min(480px, calc(100vw - 32px));
+	flex: none;
+	height: auto;
+	min-height: 0;
+	transform: translateX(-50%);
+	transition: width var(--duration-fast) ease;
+}
+
+.browser-popout-titlebar > .browser-panel__address-bar--editing {
+	width: min(760px, calc(100vw - 32px));
+}
+
+.browser-popout-titlebar .browser-panel__url-wrap {
+	max-width: none;
+}
+
+.browser-popout-titlebar--mac-windowed > .browser-panel__address-bar {
+	max-width: calc(100vw - (2 * var(--size-titlebar-content-offset)));
+}
+
+/* Native macOS fullscreen drops the traffic-light reserve: keep a titlebar
+   row for the URL and push the animated frame below it. */
+.browser-popout-overlay:not(.browser-popout-overlay--mac-windowed) .browser-popout-titlebar {
+	height: max(var(--browser-popout-top), var(--size-inspector-tabs));
+}
+
+.browser-popout-overlay:not(.browser-popout-overlay--mac-windowed) .browser-popout-frame {
+	top: max(var(--browser-popout-top), var(--size-inspector-tabs));
+	height: calc(100% - max(var(--browser-popout-top), var(--size-inspector-tabs)));
+}
+
+.browser-popout-frame > .browser-panel {
+	min-height: 0;
+	flex: 1 1 auto;
+}
+
+/* The Files filter takes the browser address bar's slot: centred in the
+   titlebar band and widening the same way while focused. */
+.files-popout-titlebar {
+	position: fixed;
+	top: 0;
+	right: 0;
+	left: 0;
+	z-index: 41;
+	display: flex;
+	height: var(--browser-popout-top);
+	min-width: 0;
+	align-items: center;
+	border-bottom: 1px solid var(--border);
+	background: var(--bg);
+	-webkit-app-region: no-drag;
+}
+
+.files-popout-titlebar--mac-windowed {
+	padding-right: var(--space-3);
+	padding-left: var(--size-titlebar-content-offset);
+}
+
+.files-popout-titlebar > label {
+	position: absolute;
+	left: 50%;
+	width: min(480px, calc(100vw - 32px));
+	transform: translateX(-50%);
+	transition: width var(--duration-fast) ease;
+}
+
+.files-popout-titlebar > label:focus-within {
+	width: min(760px, calc(100vw - 32px));
+}
+
+.files-popout-titlebar--mac-windowed > label {
+	max-width: calc(100vw - (2 * var(--size-titlebar-content-offset)));
+}
+
+/* Without the traffic-light reserve (native macOS fullscreen) the band is at
+   least a tab row tall; the frame starts right below it. Subtracting the
+   overlay's own top keeps that exact where the overlay already sits below a
+   Windows or Linux titlebar. */
+.files-popout-overlay:not(.files-popout-overlay--mac-windowed) .files-popout-titlebar {
+	height: max(var(--browser-popout-top), var(--size-inspector-tabs));
+}
+
+.files-popout-overlay:not(.files-popout-overlay--mac-windowed) .files-popout-frame {
+	top: calc(max(var(--browser-popout-top), var(--size-inspector-tabs)) - var(--browser-popout-top));
+	height: calc(100% - (max(var(--browser-popout-top), var(--size-inspector-tabs)) - var(--browser-popout-top)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.files-popout-titlebar > label {
+		transition: none;
+	}
+}
+
+/* Maximized Files moves its header into the band: the pickers, the filter,
+   then the view controls and minimize, in one row. The filter's auto margins
+   split the free space evenly, so it sits the same distance from the pickers
+   as from the controls; when the row is tight the pickers truncate first. */
+.files-popout-titlebar:has(> .files-popout-titlebar__start) {
+	gap: var(--space-3);
+	padding-inline: 0;
+}
+
+/* In flow, but still the positioning box for the filter's search icon. It
+   keeps its width while focused: widening would push the pickers aside. */
+.files-popout-titlebar:has(> .files-popout-titlebar__start) > label,
+.files-popout-titlebar:has(> .files-popout-titlebar__start) > label:focus-within {
+	position: relative;
+	left: auto;
+	order: 1;
+	width: auto;
+	flex: 0 1 min(480px, calc(100vw - 32px));
+	margin-inline: auto;
+	transform: none;
+}
+
+.files-popout-titlebar__start {
+	display: flex;
+	min-width: 0;
+	flex: 0 1 auto;
+	order: 0;
+	overflow: hidden;
+	align-items: center;
+	/* The 12px gutter the frame's rows start on. */
+	padding-left: var(--space-3);
+}
+
+/* Only the native traffic lights share the band: the titlebar's own
+   navigation cluster sits below this overlay. */
+.files-popout-titlebar--mac-windowed > .files-popout-titlebar__start {
+	padding-left: var(--size-titlebar-cluster-left);
+}
+
+.files-popout-titlebar__end {
+	flex: none;
+	order: 2;
+}
+
+.files-popout-titlebar--mac-windowed > .files-popout-titlebar__end {
+	padding-right: calc(var(--space-3) + var(--space-2));
+}

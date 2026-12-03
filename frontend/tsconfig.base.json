@@ -32,7 +32,10 @@
 		"paths": {
 			"@/*": ["./src/renderer/*"],
 			"@tallpine/product-ui": ["../packages/product-ui/src/index.ts"],
-			"@tallpine/shared/*": ["../packages/shared/*"]
+			"@tallpine/shared/*": ["../packages/shared/*"],
+			// packages/shared has no install of its own; its one runtime dependency
+			// resolves to the frontend copy (see vite.renderer.config.ts).
+			"openapi-fetch": ["./node_modules/openapi-fetch"]
 		}
 	}
 }

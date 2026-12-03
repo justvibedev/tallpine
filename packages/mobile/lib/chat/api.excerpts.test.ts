@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock("../api", () => ({ apiRequest: request, ApiError: class extends Error {}, ATTACHMENT_REQUEST_TIMEOUT_MS: 1 }));
+vi.mock("../api/http", async () => ({ apiClient: (await import("../../test/requestBackedClient")).requestBackedClient(request) }));
 vi.mock("../config", () => ({ authHeaders: () => ({}), httpBase: () => "http://host" }));
 import { getConversationPage, sendConversationMessage } from "./api";
 import type { ServerConfig } from "../config";

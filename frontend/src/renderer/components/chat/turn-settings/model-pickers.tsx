@@ -8,7 +8,7 @@ import { cn } from "../../../lib/utils";
 import { effortDisplayLabel, EffortMenuItems, EffortPicker } from "../../settings/EffortPicker";
 import { claudeChoiceModel } from "../../../lib/agent-model-choices";
 import { ModelMenuChoices } from "../ModelMenuChoices";
-import type { ChatConfigOption, ChatConfigOptionValue, ChatModel, ModelReroute, TurnSettings } from "../../../types/conversation";
+import type { ChatConfigOption, ChatConfigOptionValue, ChatModel, ModelReroute, TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 import { TRIGGER_CLASS, CHAT_MENU_CLASS } from "./approval-copy";
 import { restoreComposerFocus, PlanModeToggle, ConfigToggle, MoreOptionsSubmenu, ExecutionModePicker, ConfigOptionPicker, OptionSubmenu } from "./config-pickers";
 import { focusModelSearch, optionCurrentLabel } from "./config-options";

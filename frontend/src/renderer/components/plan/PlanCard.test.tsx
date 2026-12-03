@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({
 	startPlan: vi.fn(),
 	commentOnPlan: vi.fn(),
 }));
-vi.mock("../../lib/plan-api", async (importActual) => ({ ...(await importActual<typeof import("../../lib/plan-api")>()), ...api }));
+vi.mock("@tallpine/shared/client/plans", async (importActual) => ({ ...(await importActual<typeof import("@tallpine/shared/client/plans")>()), ...api }));
 
 beforeEach(() => {
 	localStorage.clear();
@@ -89,7 +89,7 @@ describe("PlanCard", () => {
 		await userEvent.type(screen.getByRole("textbox", { name: /Correction for: No new dependency/ }), "DuckDB is fine");
 		await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
 		await waitFor(() => expect(api.answerPlan).toHaveBeenCalledTimes(1));
-		expect(api.answerPlan).toHaveBeenCalledWith("p1", "B7", {
+		expect(api.answerPlan).toHaveBeenCalledWith(expect.anything(), "p1", "B7", {
 			questions: { q1: { other: "Use DuckDB" }, q2: { option: "no" } },
 			corrections: { a1: "DuckDB is fine" },
 		});
@@ -99,7 +99,7 @@ describe("PlanCard", () => {
 	it("takes the defaults route when nothing was changed", async () => {
 		card();
 		await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
-		await waitFor(() => expect(api.acceptPlanDefaults).toHaveBeenCalledWith("p1", "B7"));
+		await waitFor(() => expect(api.acceptPlanDefaults).toHaveBeenCalledWith(expect.anything(), "p1", "B7"));
 		expect(api.answerPlan).not.toHaveBeenCalled();
 	});
 
@@ -107,7 +107,7 @@ describe("PlanCard", () => {
 		card();
 		await userEvent.click(screen.getByRole("radio", { name: /Keep SQLite/ }));
 		await userEvent.click(screen.getByRole("button", { name: "Go with defaults" }));
-		await waitFor(() => expect(api.acceptPlanDefaults).toHaveBeenCalledWith("p1", "B7"));
+		await waitFor(() => expect(api.acceptPlanDefaults).toHaveBeenCalledWith(expect.anything(), "p1", "B7"));
 		expect(api.answerPlan).not.toHaveBeenCalled();
 	});
 
@@ -121,7 +121,7 @@ describe("PlanCard", () => {
 		card(planFixture({ status: "awaiting_approval", decisionsMarkdown: "| Q | A |\n|---|---|\n| Store | Postgres |", prSplit: [{ title: "Add store" }], planMarkdown: "# Plan" }));
 		expect(screen.getByText("Add store")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Approve plan" }));
-		await waitFor(() => expect(api.approvePlan).toHaveBeenCalledWith("p1", "B7", ""));
+		await waitFor(() => expect(api.approvePlan).toHaveBeenCalledWith(expect.anything(), "p1", "B7", ""));
 	});
 
 	it("keeps the assumptions collapsed until the owner opens them", async () => {
@@ -142,7 +142,7 @@ describe("PlanCard", () => {
 		const box = screen.getByRole("textbox", { name: "Comment on the whole plan" });
 		await userEvent.type(box, "Why two PRs?");
 		await userEvent.click(comment);
-		await waitFor(() => expect(api.commentOnPlan).toHaveBeenCalledWith("p1", "B7", "Why two PRs?"));
+		await waitFor(() => expect(api.commentOnPlan).toHaveBeenCalledWith(expect.anything(), "p1", "B7", "Why two PRs?"));
 		await waitFor(() => expect(box).toHaveValue(""));
 		expect(api.approvePlan).not.toHaveBeenCalled();
 	});
@@ -152,10 +152,10 @@ describe("PlanCard", () => {
 		const box = screen.getByRole("textbox", { name: "Comment on the whole plan" });
 		await userEvent.type(box, "Keep the old flag");
 		await userEvent.click(screen.getByRole("button", { name: "Approve with comment" }));
-		await waitFor(() => expect(api.approvePlan).toHaveBeenCalledWith("p1", "B7", "Keep the old flag"));
+		await waitFor(() => expect(api.approvePlan).toHaveBeenCalledWith(expect.anything(), "p1", "B7", "Keep the old flag"));
 		await userEvent.type(box, "One PR please");
 		await userEvent.click(screen.getByRole("button", { name: "Re-plan with comment" }));
-		await waitFor(() => expect(api.replanItem).toHaveBeenCalledWith("p1", "B7", "One PR please"));
+		await waitFor(() => expect(api.replanItem).toHaveBeenCalledWith(expect.anything(), "p1", "B7", "One PR please"));
 	});
 
 	it("waits for the planner on a pending comment and lists every comment with its outcome", () => {
@@ -175,7 +175,7 @@ describe("PlanCard", () => {
 		card(planFixture({ status: "failed", failure: "the planner ended without submitting" }));
 		expect(screen.getByText("the planner ended without submitting")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Plan again" }));
-		await waitFor(() => expect(api.startPlan).toHaveBeenCalledWith("p1", "B7"));
+		await waitFor(() => expect(api.startPlan).toHaveBeenCalledWith(expect.anything(), "p1", "B7"));
 	});
 
 	it("shows an API failure on the card", async () => {
@@ -190,7 +190,7 @@ describe("PlanCard cancel", () => {
 	it.each(["awaiting_answers", "awaiting_approval", "failed"] as const)("offers Cancel plan while %s and calls the cancel route", async (status) => {
 		card(planFixture({ status }));
 		await userEvent.click(screen.getByRole("button", { name: "Cancel plan" }));
-		await waitFor(() => expect(api.cancelPlan).toHaveBeenCalledWith("p1", "B7"));
+		await waitFor(() => expect(api.cancelPlan).toHaveBeenCalledWith(expect.anything(), "p1", "B7"));
 	});
 
 	it("shows no Cancel plan while the planner is still writing", async () => {
@@ -220,7 +220,7 @@ describe("PlanCards", () => {
 	it("draws nothing while no plan waits", async () => {
 		api.listProjectPlans.mockResolvedValue([]);
 		const { container } = renderWithClient(<PlanCards projectId="p1" />);
-		await waitFor(() => expect(api.listProjectPlans).toHaveBeenCalledWith("p1"));
+		await waitFor(() => expect(api.listProjectPlans).toHaveBeenCalledWith(expect.anything(), "p1"));
 		expect(container).toBeEmptyDOMElement();
 	});
 
@@ -299,7 +299,7 @@ describe("PlanCards", () => {
 		renderWithClient(<PlanCards projectId="p1" />);
 		await screen.findAllByTestId("plan-card");
 		await userEvent.click(screen.getAllByRole("button").find((b) => /default/i.test(b.textContent ?? ""))!);
-		await waitFor(() => expect(api.acceptPlanDefaults).toHaveBeenCalledWith("p1", "B1"));
+		await waitFor(() => expect(api.acceptPlanDefaults).toHaveBeenCalledWith(expect.anything(), "p1", "B1"));
 		await waitFor(() => expect(screen.getAllByTestId("plan-card").map((c) => c.querySelector("button")?.getAttribute("aria-expanded"))).toEqual(["false", "true"]));
 	});
 

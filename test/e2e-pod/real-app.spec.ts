@@ -64,6 +64,8 @@ async function launchIsolated() {
 			TALLPINE_PORT: String(port),
 			TALLPINE_RUN_FILE: runFile,
 			TALLPINE_DATA_DIR: dataDir,
+			// Never take focus or ask on quit when app.close() ends the run (B896).
+			TALLPINE_TEST_BACKGROUND: "1",
 		},
 	});
 	launched.push({ app, tmpDir });

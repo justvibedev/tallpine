@@ -1,7 +1,7 @@
 /** Props of the TurnSettingsBar. */
 import type { ReactNode } from "react";
 import type { AgentSwitchProps } from "../AgentSwitchPicker";
-import type { ApprovalMode, ChatConfigOption, ChatConfigOptionValue, ChatModel, ModelReroute, TurnSettings } from "../../../types/conversation";
+import type { ApprovalMode, ChatConfigOption, ChatConfigOptionValue, ChatModel, ModelReroute, TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 
 export interface TurnSettingsBarProps {
 	models: ChatModel[];

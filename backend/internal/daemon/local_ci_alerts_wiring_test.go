@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/service/localcialerts"
 )
 
@@ -92,7 +92,7 @@ func TestLocalCIAlertSendUnconfirmedIsNotRetried(t *testing.T) {
 		Target: func(_ context.Context, id domain.SessionID) (domain.SessionID, bool) { return id, true },
 		Send: localCIAlertSend(func(context.Context, domain.SessionID, string) error {
 			sends++
-			return apierr.Conflict(deliveryUnconfirmedCode, "unconfirmed", nil)
+			return apperr.Conflict(deliveryUnconfirmedCode, "unconfirmed", nil)
 		}),
 	}
 	for i := 0; i < 3; i++ {

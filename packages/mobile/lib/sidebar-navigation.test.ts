@@ -20,6 +20,7 @@ vi.mock("@expo/ui/swift-ui/modifiers", () => ({
 function session(overrides: Partial<DashboardSession> & Pick<DashboardSession, "id">): DashboardSession {
 	return {
 		projectId: "project-a",
+		kanbanColumn: "building",
 		status: "working",
 		mode: "chat",
 		branch: null,

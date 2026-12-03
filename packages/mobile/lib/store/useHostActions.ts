@@ -1,5 +1,7 @@
+import { renameSession } from "@tallpine/shared/client/sessions";
 import { useCallback } from "react";
-import { delegateTask, killSession, launchOrchestrator as apiLaunchOrchestrator, mergePR as apiMergePR, pinSession as apiPinSession, renameSession as apiRenameSession, restoreSession, resumeSessionAgent, sendMessage, spawnSession, unpinSession as apiUnpinSession, type DashboardPR, type ProjectInfo, type SessionMode } from "../api";
+import { delegateTask, killSession, launchOrchestrator as apiLaunchOrchestrator, mergePR as apiMergePR, pinSession as apiPinSession, restoreSession, resumeSessionAgent, sendMessage, spawnSession, unpinSession as apiUnpinSession, type DashboardPR, type ProjectInfo, type SessionMode } from "../api";
+import { apiClient } from "../api/http";
 import { LaneStoppedError, resolveSpawnTarget } from "../laneSelection";
 import { selectedLaneId } from "../laneSelectionStore";
 import { type ServerConfig } from "../config";
@@ -104,7 +106,7 @@ export function useHostActions({
 	const renameWorker = useCallback(
 		async (id: string, displayName: string, hostId?: string) => {
 			const c = requireConfig(hostId);
-			await apiRenameSession(c, id, displayName);
+			await renameSession(apiClient(c), id, displayName);
 			await refreshHost(c.hostId ?? "");
 		},
 		[requireConfig, refreshHost],

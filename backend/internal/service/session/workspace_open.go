@@ -4,7 +4,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 )
 
 // afterWorkspaceFileCheck lets tests swap the path between check and open.
@@ -25,33 +25,33 @@ func openConfinedWorkspaceFile(root, rel string, flag int) (*os.File, os.FileInf
 	}
 	rootAbs, err := filepath.Abs(root)
 	if err != nil {
-		return nil, nil, apierr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
+		return nil, nil, apperr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
 	}
 	rootResolved, err := resolvedFilesystemPath(rootAbs)
 	if err != nil {
-		return nil, nil, apierr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
+		return nil, nil, apperr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
 	}
 	within, err := filepath.Rel(rootResolved, resolved)
 	if err != nil {
-		return nil, nil, apierr.Invalid("INVALID_WORKSPACE_PATH", "path escapes session workspace", nil)
+		return nil, nil, apperr.Invalid("INVALID_WORKSPACE_PATH", "path escapes session workspace", nil)
 	}
 	scope, err := os.OpenRoot(rootResolved)
 	if err != nil {
-		return nil, nil, apierr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
+		return nil, nil, apperr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace not found")
 	}
 	defer func() { _ = scope.Close() }()
 	handle, err := scope.OpenFile(within, flag, 0)
 	if err != nil {
-		return nil, nil, apierr.NotFound("WORKSPACE_FILE_NOT_FOUND", "Workspace file not found")
+		return nil, nil, apperr.NotFound("WORKSPACE_FILE_NOT_FOUND", "Workspace file not found")
 	}
 	info, err := handle.Stat()
 	if err != nil {
 		_ = handle.Close()
-		return nil, nil, apierr.NotFound("WORKSPACE_FILE_NOT_FOUND", "Workspace file not found")
+		return nil, nil, apperr.NotFound("WORKSPACE_FILE_NOT_FOUND", "Workspace file not found")
 	}
 	if info.IsDir() {
 		_ = handle.Close()
-		return nil, nil, apierr.Invalid("WORKSPACE_PATH_IS_DIRECTORY", "Workspace path is a directory", nil)
+		return nil, nil, apperr.Invalid("WORKSPACE_PATH_IS_DIRECTORY", "Workspace path is a directory", nil)
 	}
 	return handle, info, nil
 }

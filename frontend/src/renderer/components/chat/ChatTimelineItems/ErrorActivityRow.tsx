@@ -1,7 +1,7 @@
 import { AppLink } from "../../AppLink";
 import { type ReactNode } from "react";
 import { isWebLink, openLinkInSystemBrowser } from "../../../lib/external-link-policy";
-import { type ConversationActivity } from "../../../types/conversation";
+import { type ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 
 /**
  * A provider error item — reconnect storms, credit exhaustion, and similar.

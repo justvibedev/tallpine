@@ -1,5 +1,5 @@
 /** Empty view states and per-session registries for preview triggers and closed tabs. */
-import type { BrowserDevToolsState, BrowserFindState, BrowserNavState, BrowserTabsState } from "../../../main/browser-view-host";
+import type { BrowserDevToolsState, BrowserFindState, BrowserNavState, BrowserTabsState } from "../../../shared/ipc-types/browser-view";
 import type { BrowserProfileViewState } from "../../../shared/browser-profiles";
 import { ClosedBrowserTab } from "./browser-view-types";
 

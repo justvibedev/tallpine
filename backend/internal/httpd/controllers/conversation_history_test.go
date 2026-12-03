@@ -217,7 +217,7 @@ func newChatTestServer(t *testing.T, svc *fakeChatService) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewServer(httpd.NewRouterWithControl(
-		config.Config{}, log, nil, httpd.APIDeps{Conversations: svc}, httpd.ControlDeps{}))
+		config.Config{}, log, nil, httpd.APIDeps{ConversationsDeps: httpd.ConversationsDeps{Conversations: svc}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv
 }

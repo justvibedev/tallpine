@@ -11,7 +11,7 @@
 import { useTranslation } from "react-i18next";
 import { formatTokenCount } from "../../lib/format-token-count";
 import { PopoverContent } from "../ui/popover";
-import type { ConversationUsage } from "../../types/conversation";
+import type { ConversationUsage } from "@tallpine/shared/chat/conversation-snapshot";
 import { resolveContextView, type ContextDetails } from "../../lib/context-view";
 import { formatResetIn, worstWindow } from "./contextQuota";
 import { compactionLine } from "./compactionLine";

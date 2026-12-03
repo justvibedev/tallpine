@@ -4,13 +4,16 @@ package modelcatalog
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
 	"tallpine.eu/tallpine/backend/internal/adapters/agent/authprobe"
+	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -91,7 +94,31 @@ func (c *signInCheck) check(ctx context.Context, agentID, binary, workingDir str
 var ansiPattern = regexp.MustCompile(`\x1b\[[0-9;]*[[:alpha:]]`)
 
 var commandSpecs = map[string]commandSpec{
-	"kiro": {args: []string{"chat", "--list-models", "--format", "json"}, parser: parseJSONModels, signIn: kiroSignIn},
+	"kiro": {args: []string{"chat", "--list-models", "--format", "json"}, parser: parseKiroModels, signIn: kiroSignIn},
+}
+
+// parseKiroModels reads `kiro-cli chat --list-models --format json` and gives
+// every model Kiro's effort levels. The list names no levels per model; Kiro
+// takes one session-wide level (`chat --effort`, the ACP effortLevel option)
+// and runs a model without effort at its own level, so the pickers offer the
+// fixed set. The top-level default_model marks the default, which a role with
+// no model override tunes.
+func parseKiroModels(output []byte) ([]ports.AgentModelInfo, error) {
+	models, err := parseJSONModels(output)
+	if err != nil {
+		return nil, err
+	}
+	var top struct {
+		DefaultModel string `json:"default_model"`
+	}
+	_ = json.Unmarshal(output, &top)
+	for i := range models {
+		models[i].Efforts = slices.Clone(domain.AgentEfforts[string(domain.HarnessKiro)])
+		if id := strings.TrimSpace(top.DefaultModel); id != "" && models[i].ID == id {
+			models[i].IsDefault = true
+		}
+	}
+	return normalize(models), nil
 }
 
 // Accepts reports whether model may launch agentID. It rejects a model only

@@ -416,13 +416,13 @@ func TestToolPrecedence_ReaperTerminationReleasesFlight(t *testing.T) {
 	// tool-flight state. A leaked entry would otherwise persist for the
 	// daemon's life (later observations return early on cur.IsTerminated).
 	m, st, _ := newManager()
-	// A live session with an in-flight tool tracked in the flights map.
-	st.sessions["mer-1"] = domain.SessionRecord{
-		ID: "mer-1", ProjectID: "mer",
-		Activity:      domain.Activity{State: domain.ActivityActive, LastActivityAt: time.Now().Add(-2 * time.Minute)},
-		FirstSignalAt: time.Now(),
-	}
+	// A live session with an in-flight tool tracked in the flights map, whose
+	// last activity (that tool's start) is past the reaper's window.
+	seedSignaled(st, "mer-1", domain.ActivityActive)
 	mustApply(t, m, "mer-1", sig(domain.ActivityActive, "pre-tool-use", "Bash", "toolu_1"))
+	rec := st.sessions["mer-1"]
+	rec.Activity.LastActivityAt = time.Now().Add(-2 * time.Minute)
+	st.sessions["mer-1"] = rec
 	if _, ok := m.flights["mer-1"]; !ok {
 		t.Fatal("setup: expected a flights entry after pre-tool-use")
 	}

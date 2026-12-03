@@ -245,7 +245,7 @@ describe("useOpenShellTerminal", () => {
 		const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
 		const { result } = renderHook(() => useOpenShellTerminal(), { wrapper: wrapper(queryClient) });
 
-		await expect(act(async () => result.current.mutateAsync({}))).rejects.toEqual({
+		await expect(act(async () => result.current.mutateAsync({}))).rejects.toMatchObject({
 			code: "SHELL_TERMINAL_SHELL_UNAVAILABLE",
 		});
 		await waitFor(() => expect(shellStoreMock.setPreference).toHaveBeenCalledWith({ kind: "auto" }));

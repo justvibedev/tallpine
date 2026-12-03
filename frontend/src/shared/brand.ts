@@ -45,20 +45,15 @@ export const LAUNCHD_LABEL_PREFIX = "ee.justdev.tallpine";
 export const MOBILE_WAKE_LABEL = `${LAUNCHD_LABEL_PREFIX}.mobile-wake`;
 /** Probe identity reported by the daemon's /healthz. */
 export const DAEMON_SERVICE_NAME = "tallpine-daemon";
-/** Windows named-pipe base name for the supervisor/watchdog pipe. */
-export const SUPERVISE_PIPE_BASENAME = "tallpine-supervise";
 /** Daemon binary file name for a platform. */
 export function daemonBinaryName(platform: string): string {
 	return platform === "win32" ? `${CLI_NAME}.exe` : CLI_NAME;
 }
 
-/** Legacy (pre-rename) identity, still recognised during the transition. */
-export const LEGACY_HOME_DIR_NAME = ".vo";
 /** Pre-rename CLI name (recognised in old process names and CLI links). */
 export const LEGACY_CLI_NAME = "vo";
 /** Pre-rename product name; its app bundle holds the old CLI. */
 export const LEGACY_PRODUCT_NAME = "Vibe Orchestrator";
-export const LEGACY_URL_SCHEME = "vo-app";
 export const LEGACY_IN_APP_LINK_SCHEME = "vo";
 /** Mobile app id and scheme (iOS + Android). */
 export const MOBILE_BUNDLE_ID = `${BUNDLE_ID}.mobile`;

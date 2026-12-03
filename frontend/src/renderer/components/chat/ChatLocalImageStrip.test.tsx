@@ -5,7 +5,7 @@ import { tallpineBridge } from "../../lib/bridge";
 import { ChatLocalImageStrip } from "./ChatLocalImageStrip";
 import { ChatImageSourceProvider } from "./chat-image-source";
 import { AssistantMessage } from "./ChatTimelineItems/AssistantMessage";
-import type { ConversationMessage } from "../../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
 import type { LocalImageSource } from "../../../shared/local-path";
 
 const BASE = "http://127.0.0.1:3101";

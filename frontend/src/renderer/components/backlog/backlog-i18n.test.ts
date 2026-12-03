@@ -1,8 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { appCatalogs } from "../../i18n/all-messages";
-import { APP_LOCALES } from "../../i18n/locales";
+import { enMessages } from "../../i18n";
 
 const here = path.resolve(process.cwd(), "src/renderer/components/backlog");
 const sidebarDir = path.resolve(process.cwd(), "src/renderer/components/sidebar");
@@ -31,16 +30,15 @@ const DYNAMIC: Record<string, readonly string[]> = {
 const PLURAL = new Set(["backlog.stale"]);
 // Keys c2 adds outside the backlog components: the shortcut label and the two palette rows.
 const EXTRA_KEYS = ["shortcut.backlog-capture", "command.addToBacklog", "command.addQueryToBacklog"];
-const EXTRA_PLURAL: Record<string, readonly string[]> = { es: ["many"], fr: ["many"], "pt-BR": ["many"] };
 
 const literalKeys = [...text.matchAll(/\bt\("(backlog\.[A-Za-z.]+)"/g)].map((match) => match[1]);
 const dynamicPrefixes = [...text.matchAll(/\bt\(`(backlog\.[^$`]*)\$\{/g)].map((match) => match[1]);
 
-function expectedKeys(locale?: string): string[] {
+function expectedKeys(): string[] {
 	const keys = new Set<string>();
 	for (const key of literalKeys) {
 		if (PLURAL.has(key)) {
-			for (const category of ["one", "other", ...(locale ? EXTRA_PLURAL[locale] ?? [] : [])]) keys.add(`${key}_${category}`);
+			for (const category of ["one", "other"]) keys.add(`${key}_${category}`);
 		} else keys.add(key);
 	}
 	for (const key of EXTRA_KEYS) keys.add(key);
@@ -58,18 +56,9 @@ describe("backlog i18n", () => {
 		for (const prefix of new Set(dynamicPrefixes)) expect(DYNAMIC, `add ${prefix} to DYNAMIC`).toHaveProperty([prefix]);
 	});
 
-	it.each(APP_LOCALES)("has every backlog key, non-empty, in %s", (locale) => {
-		const catalog = appCatalogs[locale] as unknown as Record<string, string>;
-		const missing = expectedKeys(locale).filter((key) => !catalog[key]);
+	it("has every backlog key, non-empty, in the English catalog", () => {
+		const catalog = enMessages as unknown as Record<string, string>;
+		const missing = expectedKeys().filter((key) => !catalog[key]);
 		expect(missing).toEqual([]);
-	});
-
-	it("keeps the placeholders of each message in every locale", () => {
-		const placeholders = (value: string) => [...value.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1]).sort();
-		const english = appCatalogs.en as unknown as Record<string, string>;
-		for (const locale of APP_LOCALES) {
-			const catalog = appCatalogs[locale] as unknown as Record<string, string>;
-			for (const key of expectedKeys()) expect(placeholders(catalog[key]), `${locale} ${key}`).toEqual(placeholders(english[key]));
-		}
 	});
 });

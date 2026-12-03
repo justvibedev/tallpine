@@ -9,7 +9,8 @@ import type { ProjectKind } from "../../types/workspace";
 import { type CloneRepositoryDetails, type CloneRepositorySelection } from "../CloneRepositoryDialog";
 import type { CreateProjectFlowProps } from "./create-project-props";
 import { createProjectViewReducer, initialCloneDetails, RemoteBrowseRequest, ImportValidationResult, GitPreparationEvent, ProjectGitHubRepository, ProjectImportStep, ProjectSource } from "./create-project-types";
-import { sameProjectPath, validateImportFolder, importNeedsRemoteSetup, defaultProjectGitHubRepository, githubRepositoryRemoteUrl, importValidationMessage } from "./create-project-helpers";
+import { validateImportFolder, importNeedsRemoteSetup, defaultProjectGitHubRepository, githubRepositoryRemoteUrl, importValidationMessage } from "./create-project-helpers";
+import { sameProjectPath } from "./repository-remote";
 
 /** View, selection and source-selection state for the create-project flow. */
 export function useCreateProjectState(props: CreateProjectFlowProps) {

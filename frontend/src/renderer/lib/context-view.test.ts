@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveContextView } from "./context-view";
-import type { ConversationUsage } from "../types/conversation";
+import type { ConversationUsage } from "@tallpine/shared/chat/conversation-snapshot";
 
 // Claude Code reports Tallpine's own 400k compaction limit as its window.
 const reported: ConversationUsage = { contextUsed: 123_700, contextWindow: 400_000, inputTokens: 0, outputTokens: 0, cachedTokens: 0, totalTokens: 0 };

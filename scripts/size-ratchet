@@ -17,16 +17,24 @@
 # "# raise-approved: <path> <reason>" for that path (it must be new in the PR diff; a marker already at the base is spent).
 # --changed: count only files that differ from the merge-base with --base (plus untracked ones); a fast
 # pre-push check for workers. The allow-file raise check still runs; "under the cap" notes are skipped.
-# Options: --root <dir> (default: the repo), --allow <file>, --max <lines>, --base <ref>.
+# Counted: *.go *.ts *.tsx *.mjs *.js *.py *.sh *.css *.sql, i18n catalogs (*/i18n/*.json) and
+# extensionless scripts/*. Skipped: generated code (*/gen/*, *.gen.*, schema.ts, *.pb.go, *.d.ts).
+# Hard ceiling: a counted file over --ceiling lines (default 1000) fails (CEILING), with no
+# exemptions; a raise-approved marker never lifts an allowance above the ceiling. The old
+# "ceiling <path>" debt lines are gone: an allow file that still carries one fails (DEBT).
+# Numbered names: a counted file whose name ends in _2/-2, _more/-more or holds part1 fails
+# (NUMBERED); split by a real seam and name the file after it. Migrations are exempt.
+# Options: --root <dir> (default: the repo), --allow <file>, --max <lines>, --ceiling <lines>, --base <ref>.
 # Allow file format: "<max-lines> <path>" per line, '#' comments.
 set -uo pipefail
 
-root="$(cd "$(dirname "$0")/.." && pwd)" allow="" max=500 write=0 add=0 base="" only=0
+root="$(cd "$(dirname "$0")/.." && pwd)" allow="" max=500 ceiling=1000 write=0 add=0 base="" only=0
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--root) root="$(cd "$2" && pwd)"; shift ;;
 	--allow) allow="$2"; shift ;;
 	--max) max="$2"; shift ;;
+	--ceiling) ceiling="$2"; shift ;;
 	--base) base="$2"; shift ;;
 	--changed) only=1 ;;
 	--write) write=1 ;;
@@ -47,9 +55,8 @@ changed_base() {
 	git -C "$root" merge-base "$b" HEAD 2>/dev/null || echo "$b"
 }
 
-# sizes: "<lines> <path>" for every counted source file over $max lines.
-sizes() {
-	# One awk per batch of files instead of head|grep|wc forks per tracked file (7000+ files took ~2 min).
+# counted: NUL-separated paths of every counted (hand-written) source file in scope.
+counted() {
 	{
 		if [ "$only" = 1 ]; then
 			{
@@ -62,17 +69,23 @@ sizes() {
 	} |
 		while IFS= read -r -d '' f; do
 			case "$f" in
-			*.go | *.ts | *.tsx | *.mjs | *.js | *.py | *.sh) ;;
+			*.go | *.ts | *.tsx | *.mjs | *.js | *.py | *.sh | *.css | *.sql) ;;
+			*/i18n/*.json | i18n/*.json) ;;
 			scripts/*) case "$f" in *.*) continue ;; esac ;;
 			*) continue ;;
 			esac
 			case "$f" in
-			*node_modules/* | */testdata/* | */gen/* | */vendor/* | *.d.ts | *.pb.go | */schema.ts) continue ;;
+			*node_modules/* | */testdata/* | */gen/* | */vendor/* | *.d.ts | *.pb.go | */schema.ts | *.gen.*) continue ;;
 			esac
 			[ -f "$root/$f" ] || continue
 			printf '%s\0' "$f"
-		done |
-		(cd "$root" && xargs -0 awk -v MAX="$max" '
+		done
+}
+
+# sizes: "<lines> <path>" for every counted source file over $max lines.
+sizes() {
+	# One awk per batch of files instead of head|grep|wc forks per tracked file (7000+ files took ~2 min).
+	counted | (cd "$root" && xargs -0 awk -v MAX="$max" '
 			function flush() { if (name != "" && !gen && n > MAX) printf "%d %s\n", n, name }
 			FNR == 1 { flush(); name = FILENAME; n = 0; gen = 0 }
 			{ n++ }
@@ -80,8 +93,19 @@ sizes() {
 			END { flush() }')
 }
 
+# numbered: counted paths named like a numbered split (foo_2.go, foo_more.go, Foo-2.tsx, part1).
+numbered() {
+	counted | tr '\0' '\n' | awk '
+		/(^|\/)migrations\// { next }
+		{
+			b = $0; sub(/.*\//, "", b); sub(/\.[^.]*$/, "", b)
+			sub(/(_test|\.test|\.spec)$/, "", b)
+			if (b ~ /[_-]([0-9]+|more)$/ || b ~ /[Pp]art[_-]?[0-9]/) print $0
+		}'
+}
 now="$(sizes | LC_ALL=C sort -k2)"
-listed="$(grep -vE '^[[:space:]]*(#|$)' "$allow" 2>/dev/null | LC_ALL=C sort -k2)"
+listed="$(grep -vE '^[[:space:]]*(#|$|ceiling[[:space:]])' "$allow" 2>/dev/null | LC_ALL=C sort -k2)"
+debt="$(awk '$1 == "ceiling" { print $2 }' "$allow" 2>/dev/null | LC_ALL=C sort -u)"
 
 if [ "$write" = 1 ]; then
 	# Only entries for files this branch changed (vs the merge-base) are rewritten; every other
@@ -128,7 +152,16 @@ while read -r n f; do
 	elif [ "$n" -lt "$old" ]; then
 		echo "note  $f shrank to $n (allowed $old); run scripts/size-ratchet --write to lock it in"
 	fi
+	if [ "$n" -gt "$ceiling" ]; then
+		echo "CEILING $f: $n lines, over the $ceiling-line hard ceiling; split it by a seam"
+		fail=1
+	fi
 done < <(printf '%s\n' "$now")
+while read -r f; do
+	[ -n "$f" ] || continue
+	echo "NUMBERED $f: numbered split names (_2, _more, part1) are not allowed; split by a seam and name the file after it"
+	fail=1
+done < <(numbered)
 [ "$only" = 1 ] || printf '%s\n' "$listed" | while read -r old f; do
 	[ -n "$f" ] || continue
 	printf '%s\n' "$now" | awk -v f="$f" '$2 == f { found = 1 } END { exit !found }' ||
@@ -143,21 +176,30 @@ mb=""
 [ -n "$base" ] && mb="$(git -C "$root" merge-base "$base" HEAD 2>/dev/null)"
 allowrel="${allow#"$root"/}"
 if [ -n "$mb" ] && baseallow="$(git -C "$root" show "$mb:$allowrel" 2>/dev/null)"; then
-	baselisted="$(printf '%s\n' "$baseallow" | grep -vE '^[[:space:]]*(#|$)')"
+	baselisted="$(printf '%s\n' "$baseallow" | grep -vE '^[[:space:]]*(#|$|ceiling[[:space:]])')"
 	while read -r n f; do
 		[ -n "$f" ] || continue
 		# A marker counts only when this change adds it: one already in the base allow file
-		# was spent by an earlier approved raise.
+		# was spent by an earlier approved raise. A marker never raises an allowance above the
+		# ceiling; it may admit a new entry for an existing file (the ceiling checks still apply).
 		mk="^#[[:space:]]*raise-approved:[[:space:]]+$f([[:space:]]|$)"
-		if grep -qE "$mk" "$allow" && ! printf '%s\n' "$baseallow" | grep -qE "$mk"; then continue; fi
+		marked=0
+		grep -qE "$mk" "$allow" && ! printf '%s\n' "$baseallow" | grep -qE "$mk" && marked=1
 		old="$(printf '%s\n' "$baselisted" | awk -v f="$f" '$2 == f { print $1 }')"
 		if [ -n "$old" ]; then
+			[ "$marked" = 1 ] && [ "$n" -le "$ceiling" ] && continue
 			[ "$n" -gt "$old" ] && { echo "RAISED $f: allowance $n, was $old at the merge-base; entries only shrink (reviewed override: '# raise-approved: $f <reason>')"; fail=1; }
-		elif git -C "$root" cat-file -e "$mb:$f" 2>/dev/null; then
+		elif [ "$marked" = 0 ] && git -C "$root" cat-file -e "$mb:$f" 2>/dev/null; then
 			echo "ADDED $f: new allow entry ($n) for a file that existed at the merge-base; split it instead (reviewed override: '# raise-approved: $f <reason>')"
 			fail=1
 		fi
 	done < <(printf '%s\n' "$listed")
 fi
+# The ceiling has no exemptions: a "ceiling <path>" debt line is never valid.
+while read -r f; do
+	[ -n "$f" ] || continue
+	echo "DEBT  ${f}: the ceiling debt list is gone and no file is exempt from the $ceiling-line ceiling; split the file and drop the line"
+	fail=1
+done < <(printf '%s\n' "$debt")
 [ "$fail" = 0 ] && echo "size-ratchet: ok ($(printf '%s\n' "$now" | grep -c .) files over $max, all within their allowance)"
 exit "$fail"

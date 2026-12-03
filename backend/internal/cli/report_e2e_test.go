@@ -46,7 +46,7 @@ func TestReportRoundTrip(t *testing.T) {
 		NewID: func() string { return "rpt_roundtrip" },
 	})
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	router := httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Reports: service}, httpd.ControlDeps{})
+	router := httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Reports: service}}, httpd.ControlDeps{})
 	server := httptest.NewServer(router)
 	writeRunFileFor(t, cfg, server)
 

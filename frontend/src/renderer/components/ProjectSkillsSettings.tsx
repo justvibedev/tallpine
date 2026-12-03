@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ProjectSettingsSection } from "@tallpine/product-ui";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { applyProjectSkillOffer, fetchProjectSkills, offerItemLine, projectSkillsQueryKey, setSkillsOfferOff } from "../lib/skills-offer";
 import { cn } from "../lib/utils";
 import { CustomSkillsSection } from "./project-settings/CustomSkillsSection";

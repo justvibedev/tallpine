@@ -5,14 +5,14 @@ import (
 	"errors"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
 func (m *codexAccountManager) ensure(ctx context.Context, ids []string, includeUsage, forceAuthentication bool, installation domain.AgentInstallationState) (Accounts, error) {
 	if err := m.catalog.refresh(); err != nil {
-		return Accounts{}, apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account discovery is unavailable")
+		return Accounts{}, apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account discovery is unavailable")
 	}
 	records, err := m.catalog.recordsFor(ids)
 	if err != nil {

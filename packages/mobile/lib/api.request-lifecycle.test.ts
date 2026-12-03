@@ -107,3 +107,15 @@ it("does not revoke the pairing on a 401 that is not a credential code", async (
 	await expect(apiRequest(config, "/api/v1/github/x")).rejects.toMatchObject({ status: 401 });
 	expect(fetch).toHaveBeenCalledTimes(2);
 });
+
+// A string body defaults a fetch Request to text/plain; the daemon's API is JSON.
+it("sends JSON bodies as application/json, with the pairing's credentials", async () => {
+	vi.mocked(fetch).mockResolvedValue(new Response("{}"));
+	await apiRequest(config, "/api/v1/sessions", { method: "POST", body: JSON.stringify({ a: 1 }) });
+	const [url, init] = vi.mocked(fetch).mock.calls[0];
+	expect(url).toBe("https://tallpine.test:3011/api/v1/sessions");
+	const headers = new Headers(init?.headers);
+	expect(headers.get("Content-Type")).toBe("application/json");
+	expect(headers.get("Authorization")).toBe("Bearer secret");
+	expect(init?.body).toBe(JSON.stringify({ a: 1 }));
+});

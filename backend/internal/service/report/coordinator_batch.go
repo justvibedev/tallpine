@@ -19,6 +19,8 @@ type PreparedBatch struct {
 	// Superseded records only status claims replaced by a later claim from
 	// the same worker/task. Original reports remain durable; outputs survive.
 	Superseded map[string]domain.ReportRecord
+	// retryCap, when set, bounds a failed delivery's retry time (holdForTarget).
+	retryCap time.Time
 }
 
 func (c *Coordinator) claim(ctx context.Context, projectID domain.ProjectID, lane string, target domain.SessionID, roster projectRoster) (PreparedBatch, error) {

@@ -173,6 +173,7 @@ func (s *Service) RelaySessionChatTurnReceipt(ctx context.Context, id domain.Ses
 		if until, paused := controller.usageLimitPausedUntil(ctx); paused && msg.Origin != domain.MessageOriginHuman {
 			receipt.HeldUntil = until
 		}
+		s.noteQueuedBehindTurn(ctx, id, controller, options, &receipt)
 		return receipt, nil
 	}
 	if reauthRequired {

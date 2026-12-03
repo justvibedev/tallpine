@@ -12,8 +12,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/apispec"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
 	"tallpine.eu/tallpine/backend/internal/ports"
@@ -349,7 +349,7 @@ func SetCodexAccountStreamRetryForTest(d time.Duration) func() {
 }
 
 func codexAccountStreamQuiet(err error) bool {
-	var api *apierr.Error
+	var api *apperr.Error
 	if !errors.As(err, &api) {
 		return false
 	}

@@ -12,6 +12,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/lifecycle"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/shellquote"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite/sqlitetest"
 	"tallpine.eu/tallpine/backend/internal/testenv"
 )
@@ -75,7 +76,7 @@ func TestObserverIntegrationReconcilesRealTmuxOutputIntoSQLite(t *testing.T) {
 			handle, err := runtime.Create(ctx, ports.RuntimeConfig{
 				SessionID:     session.ID,
 				WorkspacePath: workspace,
-				Argv:          []string{"sh", "-c", "printf '%s' " + shellQuote(tt.output) + "; sleep 30"},
+				Argv:          []string{"sh", "-c", "printf '%s' " + shellquote.Single(tt.output) + "; sleep 30"},
 			})
 			if err != nil {
 				t.Fatal(err)
@@ -130,8 +131,4 @@ func waitForTerminalOutput(t *testing.T, runtime *tmux.Runtime, handle ports.Run
 		time.Sleep(100 * time.Millisecond)
 	}
 	t.Fatalf("terminal output never contained %q", want)
-}
-
-func shellQuote(value string) string {
-	return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'"
 }

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"syscall"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/sessionartifacts"
 )
 
@@ -24,22 +24,22 @@ func (s *Service) WorkspaceLocation(ctx context.Context, id domain.SessionID) (s
 		return "", fmt.Errorf("get session %s workspace: %w", id, err)
 	}
 	if !ok {
-		return "", apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return "", apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 
 	workspacePath := strings.TrimSpace(record.Metadata.WorkspacePath)
 	if workspacePath == "" || !filepath.IsAbs(workspacePath) {
-		return "", apierr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace is not available")
+		return "", apperr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace is not available")
 	}
 	// Only a definite absence is "not found"; any other stat failure may be transient
 	// and must not tell callers the worktree is gone.
 	info, err := os.Stat(workspacePath)
 	if errors.Is(err, os.ErrNotExist) || (err == nil && !info.IsDir()) {
-		return "", apierr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace is not available")
+		return "", apperr.NotFound("SESSION_WORKSPACE_NOT_FOUND", "Session workspace is not available")
 	}
 	// These won't clear on their own, so a 500 would only make the caller retry forever.
 	if errors.Is(err, fs.ErrPermission) || errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.ELOOP) {
-		return "", apierr.Conflict("SESSION_WORKSPACE_UNREADABLE", "Tallpine can't read this session's folder. Check its permissions.", nil)
+		return "", apperr.Conflict("SESSION_WORKSPACE_UNREADABLE", "Tallpine can't read this session's folder. Check its permissions.", nil)
 	}
 	if err != nil {
 		return "", fmt.Errorf("stat session %s workspace: %w", id, err)
@@ -55,13 +55,13 @@ func (s *Service) ArtifactLocation(ctx context.Context, id domain.SessionID) (st
 		return "", fmt.Errorf("get session %s artifact dir: %w", id, err)
 	}
 	if !ok {
-		return "", apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return "", apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	dir := strings.TrimSpace(record.Metadata.ArtifactDir)
 	if dir == "" {
 		dir = sessionartifacts.Resolve(s.dataDir, record.ID, "")
 	}
-	notFound := apierr.NotFound("SESSION_ARTIFACTS_NOT_FOUND", "This session has no artifacts folder yet.")
+	notFound := apperr.NotFound("SESSION_ARTIFACTS_NOT_FOUND", "This session has no artifacts folder yet.")
 	if dir == "" || !filepath.IsAbs(dir) {
 		return "", notFound
 	}

@@ -5,7 +5,7 @@
  */
 
 import { useTranslation } from "react-i18next";
-import type { TurnSettings } from "../../types/conversation";
+import type { TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 import { AutoCompactSelect } from "./AutoCompactRow";
 
 export interface CompactionControlProps {

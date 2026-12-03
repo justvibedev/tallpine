@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { File as FileIcon } from "lucide-react";
 import { cn } from "../../../lib/utils";
-import { type DeliveryState } from "../../../types/conversation";
+import { type DeliveryState } from "@tallpine/shared/chat/conversation";
 import { formatMessageTimestamp } from "./format";
 
 /**

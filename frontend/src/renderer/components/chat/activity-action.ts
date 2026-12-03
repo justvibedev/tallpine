@@ -1,7 +1,8 @@
 import { appI18n } from "../../i18n/instance";
 import { isSessionLink } from "../../lib/session-links";
 import { isWebLink } from "../../lib/external-link-policy";
-import type { ActivityStatus, ConversationActivity, ConversationItem } from "../../types/conversation";
+import type { ActivityStatus } from "@tallpine/shared/chat/conversation";
+import type { ConversationActivity, ConversationItem } from "@tallpine/shared/chat/conversation-activity";
 
 export type ActivityDisplayState = "running" | "success" | "failed" | "cancelled" | "recovered" | "pending";
 

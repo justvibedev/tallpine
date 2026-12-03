@@ -1,12 +1,11 @@
-import createClient from "openapi-fetch";
-import type { paths } from "../../api/schema";
+import { createApiClient, type ApiClient } from "@tallpine/shared/client/api-client";
 import { tallpineBridge } from "./bridge";
 import { apiClient } from "./api-client";
 import { LOCAL_HOST, type HostId } from "./hosts";
 
 type ConnectedHost = { hostId: HostId; label: string; url: string; base: string };
 const hosts = new Map<HostId, ConnectedHost>();
-const clients = new Map<HostId, ReturnType<typeof createClient<paths>>>();
+const clients = new Map<HostId, ApiClient>();
 const listeners = new Set<() => void>();
 let snapshot: HostId[] = [];
 
@@ -47,14 +46,14 @@ export function clientForHost(hostId: HostId) {
 	if (!host) throw new Error(`Host ${hostId} is not connected`);
 	let client = clients.get(hostId);
 	if (!client) {
-		client = createClient<paths>({ baseUrl: host.base });
+		client = createApiClient({ baseUrl: host.base });
 		clients.set(hostId, client);
 	}
 	return client;
 }
 
 /** Resolve the daemon that owns a session at the point a request is made. */
-export function clientForSessionHost(hostId?: HostId) {
+export function clientForSessionHost(hostId?: HostId): ApiClient {
 	return hostId && hostId !== LOCAL_HOST ? clientForHost(hostId) : apiClient;
 }
 

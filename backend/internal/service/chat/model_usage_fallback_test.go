@@ -243,3 +243,31 @@ func TestModelUsageTurnsNotDoubleCountedWhenMergingIntoCreditsRow(t *testing.T) 
 		t.Fatalf("turns summed over rows = %d, want 2: %+v", sum, rows)
 	}
 }
+
+// Kiro reports credits and a context percentage but no tokens: session usage
+// shows the credits with the context fill on the same row, and no tokens.
+func TestModelUsageCarriesContextPercentBesideCredits(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	conversation, err := h.st.ConversationForSession(ctx, testSession)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := h.st.AddModelUsage(ctx, conversation.ID, []domain.ModelUsage{{Model: "claude-sonnet-5.5", Credits: 23.17, Turns: 1}}, time.Now().UTC()); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.st.RecordUsage(ctx, conversation.ID, domain.ConversationUsage{ContextUsed: 12, ContextWindow: 100}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := h.svc.ModelUsage(ctx, testSession)
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("rows=%v err=%v", rows, err)
+	}
+	got := rows[0]
+	if got.Credits != 23.17 || got.InputTokens+got.OutputTokens+got.CacheReadTokens != 0 {
+		t.Fatalf("got %+v", got)
+	}
+	if got.ContextPercent == nil || *got.ContextPercent != 12 {
+		t.Fatalf("context percent = %v, want 12", got.ContextPercent)
+	}
+}

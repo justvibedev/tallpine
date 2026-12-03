@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ActivityRow, OriginMessage, SteerMessage } from "./ChatTimelineItems";
 import { ChatLinkProvider } from "./ChatMarkdown";
-import type { ConversationActivity, ConversationMessage } from "../../types/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { tallpineBridge } from "../../lib/bridge";
 import { TooltipProvider } from "../ui/tooltip";
 
@@ -329,7 +329,7 @@ describe("steer message", () => {
 	});
 
 	it("renders an idle automation message with the same sender header and link", () => {
-		const message: ConversationMessage = {
+		render(<OriginMessage message={{
 			kind: "message",
 			id: "message-1",
 			sequence: 1,
@@ -342,8 +342,7 @@ describe("steer message", () => {
 			senderProjectId: "project-1",
 			senderDisplayName: "Backend worker",
 			createdAt: new Date().toISOString(),
-		};
-		render(<OriginMessage message={message} />);
+		}} />);
 
 		expect(screen.getByRole("link", { name: "Backend worker" })).toHaveAttribute(
 			"href",

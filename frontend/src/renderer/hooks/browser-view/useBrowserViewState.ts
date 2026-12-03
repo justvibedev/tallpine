@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { BrowserAgentActivityState, BrowserDevToolsState, BrowserFindState, BrowserNavState, BrowserTabsState } from "../../../main/browser-view-host";
+import type { BrowserAgentActivityState, BrowserDevToolsState, BrowserFindState, BrowserNavState, BrowserTabsState } from "../../../shared/ipc-types/browser-view";
 import type { BrowserProfileViewState } from "../../../shared/browser-profiles";
 import { UseBrowserViewOptions, ClosedBrowserTab } from "./browser-view-types";
 import { EMPTY_NAV_STATE, EMPTY_TABS_STATE, EMPTY_DEVTOOLS_STATE, EMPTY_FIND_STATE, EMPTY_PROFILE_STATE, PreviewTrigger, closedTabsBySession, consumedPreviewTriggers } from "./browser-view-registry";

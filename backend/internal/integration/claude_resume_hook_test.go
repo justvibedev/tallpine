@@ -67,7 +67,7 @@ func TestClaudeResumeHookConfirmsNativeIdentityForCurrentLaunch(t *testing.T) {
 		config.Config{},
 		slog.New(slog.DiscardHandler),
 		nil,
-		httpd.APIDeps{Activity: st.lcm},
+		httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Activity: st.lcm}},
 		httpd.ControlDeps{},
 	))
 	defer server.Close()

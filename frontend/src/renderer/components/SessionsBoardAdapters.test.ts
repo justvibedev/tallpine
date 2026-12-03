@@ -6,6 +6,7 @@ import { toBoardSessionPresentation } from "./SessionsBoardAdapters";
 const base = {
 	id: "s1",
 	workspaceId: "w",
+	kanbanColumn: "building",
 	workspaceName: "w",
 	title: "t",
 	provider: "claude-code",

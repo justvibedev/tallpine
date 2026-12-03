@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 func TestPRFilesUsePersistedBaseAndHeadWithoutReadingWorkspaceChanges(t *testing.T) {
@@ -152,7 +152,7 @@ func TestPRCommitListStopsAtTheCapButEveryPRCommitStillOpens(t *testing.T) {
 	escaped := filepath.Join(t.TempDir(), "escaped")
 	for _, sha := range []string{base, outside, commits[0][:12], strings.ToUpper(commits[0]), "--output=" + escaped} {
 		_, err := svc.GetPRFileAtCommit(ctx, "tp-1", 42, "", "changes.txt", sha)
-		var apiErr *apierr.Error
+		var apiErr *apperr.Error
 		if !errors.As(err, &apiErr) || apiErr.Code != "PR_COMMIT_NOT_FOUND" {
 			t.Fatalf("commitSha %q: error = %v, want PR_COMMIT_NOT_FOUND", sha, err)
 		}

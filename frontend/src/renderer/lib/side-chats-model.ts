@@ -1,6 +1,6 @@
 /* Pure side-chat state transitions, split out of chat/IndependentSideChats.tsx (B298, P56). */
 
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import {
 	emptySideChatDraft,
 	type SideChatDraft,

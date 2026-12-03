@@ -58,9 +58,14 @@ type SpawnConfig struct {
 	// AgentConfigResolved means AgentConfig already contains the fully merged
 	// project/role/task settings and may intentionally clear inherited values.
 	AgentConfigResolved bool
-	// AgentAccountID is the provider account the agent runs under. Empty uses
-	// the provider's default account.
+	// AgentAccountID is the provider account the agent runs under. Empty
+	// inherits the account of AccountSourceSessionID (else ParentSessionID)
+	// when there is one, and otherwise uses the provider's default account.
 	AgentAccountID string
+	// AccountSourceSessionID is the session whose account a spawn without
+	// AgentAccountID inherits in place of ParentSessionID's: the orchestrator a
+	// clean replacement retires. Set by the daemon only.
+	AccountSourceSessionID domain.SessionID
 
 	// RequestedMode is the caller's explicit session mode, or empty to let the
 	// daemon resolve its default. It is validated and persisted before any

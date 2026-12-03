@@ -1,10 +1,7 @@
 // Package textutil holds small string helpers shared across packages.
 package textutil
 
-import (
-	"strings"
-	"unicode/utf8"
-)
+import "strings"
 
 // FirstNonBlank returns the first value that is not empty after trimming
 // whitespace, unmodified, or "" if there is none. (For plain non-empty use
@@ -26,20 +23,4 @@ func FirstTrimmed(values ...string) string {
 		}
 	}
 	return ""
-}
-
-// HeadBytes returns the first limit bytes of s, cut back to a rune boundary,
-// and whether anything was cut.
-func HeadBytes(s string, limit int) (string, bool) {
-	if limit < 0 {
-		limit = 0
-	}
-	if len(s) <= limit {
-		return s, false
-	}
-	cut := limit
-	for cut > 0 && !utf8.RuneStart(s[cut]) {
-		cut--
-	}
-	return s[:cut], true
 }

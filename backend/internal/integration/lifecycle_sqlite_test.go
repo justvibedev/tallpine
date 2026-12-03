@@ -259,7 +259,7 @@ func TestDelegateEndpointDoesNotDependOnCodexDeviceReconciliation(t *testing.T) 
 	manager.SetAgentReadiness(agents)
 	lcm.SetCompletionTerminator(manager)
 	sessions := sessionsvc.New(manager, store)
-	router := httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, httpd.APIDeps{Sessions: sessions}, httpd.ControlDeps{})
+	router := httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: sessions}}, httpd.ControlDeps{})
 	server := httptest.NewServer(router)
 	t.Cleanup(server.Close)
 

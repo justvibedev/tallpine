@@ -26,11 +26,8 @@ import { SessionStartup } from "./SessionStartup";
 import { ActivityRun } from "./ActivityRun";
 import { TurnPlan } from "./TurnPlan";
 import { PlanUpdateRow } from "./PlanUpdateRow";
-import {
-	type ConversationActivity,
-	type ConversationBranchPoint,
-	type ConversationMessage,
-} from "../../types/conversation";
+import { type ConversationBranchPoint, type ConversationMessage } from "@tallpine/shared/chat/conversation";
+import { type ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { ChatWorkspaceProps, MessageEditDraft } from "./ChatWorkspaceProps";
 import { TimelineItem, TurnLiveStatus } from "./TimelineItem";
 import { TimelineGroup, TimelineRun, compactionRuns, isHumanRun, isNoticeRun, keepsEarlyAnswer, rendersNothing, runsOf } from "./timeline-groups";

@@ -19,7 +19,6 @@ describe("terminal-shell-store", () => {
 		getUiSettings.mockReset();
 		setUiSettings.mockReset();
 		getUiSettings.mockResolvedValue({
-			locale: "en",
 			soundNotificationsEnabled: true,
 			terminalShell: { kind: "auto" },
 		});
@@ -34,7 +33,6 @@ describe("terminal-shell-store", () => {
 
 	it("loads the persisted terminal shell", async () => {
 		getUiSettings.mockResolvedValue({
-			locale: "en",
 			soundNotificationsEnabled: true,
 			terminalShell: { kind: "git-bash" },
 		});

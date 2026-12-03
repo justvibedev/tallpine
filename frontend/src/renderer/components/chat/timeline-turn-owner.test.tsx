@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type {
-	ConversationActivity,
-	ConversationItem,
-	ConversationMessage,
-	ConversationSnapshot,
-	ConversationTurn,
-} from "../../types/conversation";
+import type { ConversationMessage, ConversationTurn } from "@tallpine/shared/chat/conversation";
+import type { ConversationActivity, ConversationItem } from "@tallpine/shared/chat/conversation-activity";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { groupByTurn } from "./timeline-groups";
 
 const T = (clock: string) => `2026-11-17T21:${clock}Z`;

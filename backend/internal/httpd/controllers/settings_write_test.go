@@ -19,7 +19,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	cleanupsvc "tallpine.eu/tallpine/backend/internal/service/cleanup"
 	projectsvc "tallpine.eu/tallpine/backend/internal/service/project"
 	settingssvc "tallpine.eu/tallpine/backend/internal/service/settings"
@@ -76,8 +76,13 @@ func newWriteServer(t *testing.T, managedJSON string, env map[string]string) wri
 	view := &settingsview.Service{AppSettings: app, CleanupPolicy: cleanup, AgentPolicy: engine, Projects: projects,
 		LookupEnv: func(name string) (string, bool) { v, ok := env[name]; return v, ok }}
 	router := httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Projects: projects, SettingsValues: view, SettingsChanges: store, AgentPolicy: engine,
-		SettingsWriter: &settingswrite.Writer{View: view, Projects: projects, AppSettings: app, CleanupPolicy: cleanup, AgentPolicy: engine, Audit: audit},
+		SettingsDeps: httpd.SettingsDeps{
+			SettingsValues:  view,
+			SettingsChanges: store,
+			AgentPolicy:     engine,
+			SettingsWriter:  &settingswrite.Writer{View: view, Projects: projects, AppSettings: app, CleanupPolicy: cleanup, AgentPolicy: engine, Audit: audit},
+		},
+		MiscDeps: httpd.MiscDeps{Projects: projects},
 	}, httpd.ControlDeps{})
 	srv := httptest.NewServer(router)
 	t.Cleanup(srv.Close)

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // checkWorkerTasks lets an agent stop background tasks of its own session, and

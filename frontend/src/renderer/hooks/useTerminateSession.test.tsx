@@ -27,6 +27,7 @@ import { remoteWorkspaceQueryKey, workspaceQueryKey } from "./useWorkspaceQuery"
 const localSession: WorkspaceSession = {
 	id: "session-1",
 	workspaceId: "project-1",
+	kanbanColumn: "building",
 	workspaceName: "Project",
 	title: "Local worker",
 	provider: "claude-code",

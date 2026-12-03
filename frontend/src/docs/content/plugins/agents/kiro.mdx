@@ -15,6 +15,10 @@ tallpine spawn --project my-app --name kiro-task --agent kiro
 - **Terminal UI:** runs the native Kiro CLI in the session worktree. Tallpine installs its activity hooks during workspace setup, so session status follows Kiro's own lifecycle events.
 - **Chat:** connects to `kiro-cli acp` (v3 engine) for streaming, tool calls, approvals, interrupt, resume and a model picker.
 
+## Models and reasoning effort
+
+Kiro takes one reasoning effort level for the session: `low`, `medium`, `high`, `xhigh` or `max`. Set it per spawn with `tallpine spawn --agent kiro --effort high`, per review pass with `tallpine review trigger --effort`, or as a role default in Settings and project roles. The terminal passes it as `kiro-cli chat --effort`; Chat sets Kiro's `effortLevel` option, which kiro-cli 3.6 and later offer. On an older kiro-cli, or a model without effort levels, Kiro keeps its own level. Tallpine never changes Kiro's own settings (`chat.modelDefaults`).
+
 Kiro can also review pull requests as a reviewer. Use `tallpine agent ls --refresh --json` for install and authentication diagnostics.
 
 ## Permissions and restore

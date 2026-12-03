@@ -48,7 +48,7 @@ func newLinkPreviewRigWithHandler(t *testing.T, handler http.HandlerFunc) linkPr
 
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	daemon := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		LinkPreview: linkpreview.New(origin.Client()),
+		ConversationsDeps: httpd.ConversationsDeps{LinkPreview: linkpreview.New(origin.Client())},
 	}, httpd.ControlDeps{}))
 	t.Cleanup(daemon.Close)
 	return linkPreviewRig{daemon: daemon, origin: origin, originHit: hits}

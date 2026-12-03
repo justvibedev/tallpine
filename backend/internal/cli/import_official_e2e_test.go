@@ -36,7 +36,7 @@ func startImportDaemon(t *testing.T, targetDir string) {
 	store := sqlitetest.MustOpenAt(t, targetDir)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	router := httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		AOImport: officialimportsvc.New(officialimportsvc.Deps{Store: store, Settings: &importSettings{}, TargetDataDir: targetDir}),
+		MiscDeps: httpd.MiscDeps{AOImport: officialimportsvc.New(officialimportsvc.Deps{Store: store, Settings: &importSettings{}, TargetDataDir: targetDir})},
 	}, httpd.ControlDeps{})
 	srv := httptest.NewServer(router)
 	t.Cleanup(srv.Close)

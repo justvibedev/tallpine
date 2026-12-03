@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // SetRulesInput is the body of PUT /api/v1/projects/{id}/rules: the project's
@@ -37,7 +37,7 @@ func (m *Service) SetRules(ctx context.Context, id domain.ProjectID, in SetRules
 		return Project{}, err
 	}
 	if in.AgentRules == nil && in.OrchestratorRules == nil && in.OrchestratorAutoCompactWindow == nil && in.OrchestratorIdleCompactAt == nil && in.OrchestratorResearchCompactWindow == nil {
-		return Project{}, apierr.Invalid("INVALID_PROJECT_RULES", "Set agentRules, orchestratorRules, orchestratorAutoCompactWindow, orchestratorIdleCompactAt, orchestratorResearchCompactWindow or a combination", nil)
+		return Project{}, apperr.Invalid("INVALID_PROJECT_RULES", "Set agentRules, orchestratorRules, orchestratorAutoCompactWindow, orchestratorIdleCompactAt, orchestratorResearchCompactWindow or a combination", nil)
 	}
 	m.configMu.Lock()
 	defer m.configMu.Unlock()
@@ -46,7 +46,7 @@ func (m *Service) SetRules(ctx context.Context, id domain.ProjectID, in SetRules
 		return Project{}, projectStoreError(err, "PROJECT_LOAD_FAILED", "Failed to load project")
 	}
 	if !ok || !row.ArchivedAt.IsZero() {
-		return Project{}, apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
+		return Project{}, apperr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
 	}
 	before := row.Config
 	next := row.Config
@@ -66,13 +66,13 @@ func (m *Service) SetRules(ctx context.Context, id domain.ProjectID, in SetRules
 		next.Orchestrator.ResearchCompactWindow = *in.OrchestratorResearchCompactWindow
 	}
 	if err := next.Validate(); err != nil {
-		return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+		return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 	}
 	if err := next.ValidateAgentRulesCap(before.AgentRules); err != nil {
-		return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+		return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 	}
 	if err := validateOrchestratorRulesCap(next.OrchestratorRules, before.OrchestratorRules); err != nil {
-		return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+		return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 	}
 	row.Config = next
 	if err := m.store.UpsertProject(ctx, row); err != nil {

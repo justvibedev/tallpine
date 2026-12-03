@@ -36,7 +36,7 @@ func (s *promptSuggestionStub) PromptSuggestion(_ context.Context, id domain.Ses
 func promptSuggestionServer(t *testing.T, svc controllers.ConversationService) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil,
-		httpd.APIDeps{Conversations: svc}, httpd.ControlDeps{}))
+		httpd.APIDeps{ConversationsDeps: httpd.ConversationsDeps{Conversations: svc}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -103,7 +103,7 @@ func TestPromptSuggestionRouteDoesNotReportCanceledRequestReads(t *testing.T) {
 		}
 		svc := &promptSuggestionStub{fakeChatService: &fakeChatService{}, err: err}
 		router := httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil,
-			httpd.APIDeps{Conversations: svc}, httpd.ControlDeps{})
+			httpd.APIDeps{ConversationsDeps: httpd.ConversationsDeps{Conversations: svc}}, httpd.ControlDeps{})
 		req := loopbackRequest(http.MethodPost, "/api/v1/sessions/tp-1/conversation/prompt-suggestion", strings.NewReader(`{"turnId":"turn-7"}`)).WithContext(ctx)
 		response := httptest.NewRecorder()
 		router.ServeHTTP(response, req)

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionContextMeter } from "./SessionContextMeter";
-import type { ConversationUsage, TurnSettings } from "../../types/conversation";
+import type { ConversationUsage, TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 
 const updateDefault = vi.fn().mockResolvedValue(undefined);
 const restart = vi.fn();

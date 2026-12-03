@@ -4,32 +4,14 @@
  * an assumption is accepted unless corrected, and "go with defaults" is a
  * separate explicit action. Pure, so the rules are unit-tested.
  */
-export type PlanOption = { id: string; label: string };
-export type PlanQuestion = { id: string; text: string; reason?: string; options: PlanOption[]; recommended: string };
-export type PlanAssumption = { id: string; text: string; scopeCut?: boolean };
+import type { components } from "@tallpine/shared/api/schema";
+
+export type PlanOption = components["schemas"]["PlanOption"];
+export type PlanQuestion = components["schemas"]["PlanQuestion"];
+export type PlanAssumption = components["schemas"]["PlanAssumption"];
 /** The owner's comment on the whole plan and what the planner made of it (B831). */
-export type PlanComment = {
-	id: string; text: string; by: string; at: string; approve?: boolean; replan?: boolean;
-	outcome: "pending" | "accepted" | "revised" | "questions" | "instructions" | "unanswered";
-};
-export type PlanView = {
-	id: string;
-	status: "drafting" | "awaiting_answers" | "writing" | "awaiting_approval" | "approved" | "superseded" | "failed";
-	questions: PlanQuestion[];
-	assumptions: PlanAssumption[];
-	prSplit: { title: string; summary?: string }[];
-	answers?: { questions?: Record<string, PlanAnswer>; corrections?: Record<string, string> };
-	decisionsMarkdown?: string;
-	planMarkdown?: string;
-	failure?: string;
-	stale?: boolean;
-	itemChanged?: boolean;
-	buildAnyway?: boolean;
-	/** The planner's provider account is out of quota until this time (ISO); it resumes by itself. */
-	pausedUntil?: string;
-	comments?: PlanComment[];
-};
-export type ProjectPlan = { itemRef: string; itemTitle: string; plan: PlanView };
+export type PlanComment = components["schemas"]["PlanComment"];
+export type { PlanView, ProjectPlan } from "@tallpine/shared/client/plans";
 export type { PlanAnswer, PlanAnswersBody as PlanAnswersRequest } from "@tallpine/shared/plan/plan-draft";
 
 export {

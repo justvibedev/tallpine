@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { ConversationBranchPoint } from "../../types/conversation";
+import type { ConversationBranchPoint } from "@tallpine/shared/chat/conversation";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 export function ConversationBranchNavigator({

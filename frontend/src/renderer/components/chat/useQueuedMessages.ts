@@ -1,7 +1,8 @@
 import { useMemo, useRef } from "react";
 import { sameContent } from "../../lib/stable-list";
 import { type QueuedMessage } from "./QueuedMessageDock";
-import { type ConversationSnapshot, type ConversationMessage } from "../../types/conversation";
+import { type ConversationMessage } from "@tallpine/shared/chat/conversation";
+import { type ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 
 
 /**

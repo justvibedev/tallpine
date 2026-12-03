@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // Store is the report service's persistence and ownership boundary.
@@ -127,7 +127,7 @@ func (s *Service) ListProject(ctx context.Context, projectID domain.ProjectID) (
 		return nil, errors.New("report: store is required")
 	}
 	if projectID == "" {
-		return nil, apierr.Invalid("REPORT_PROJECT_REQUIRED", "Project id is required", nil)
+		return nil, apperr.Invalid("REPORT_PROJECT_REQUIRED", "Project id is required", nil)
 	}
 	reader, ok := s.store.(interface {
 		ListReportsByProject(context.Context, domain.ProjectID) ([]domain.ReportRecord, error)
@@ -155,24 +155,24 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (domain.ReportR
 		return domain.ReportRecord{}, errors.New("report: store is required")
 	}
 	if input.SessionID == "" {
-		return domain.ReportRecord{}, apierr.Invalid("INVALID_REPORT_SESSION", "Worker session id is required", nil)
+		return domain.ReportRecord{}, apperr.Invalid("INVALID_REPORT_SESSION", "Worker session id is required", nil)
 	}
 	if err := domain.ValidateReportContent(input.State, input.Note, input.Message, input.Outputs); err != nil {
-		return domain.ReportRecord{}, apierr.Invalid("INVALID_REPORT", "Report state, note, message, or outputs are invalid", nil)
+		return domain.ReportRecord{}, apperr.Invalid("INVALID_REPORT", "Report state, note, message, or outputs are invalid", nil)
 	}
 	deferLines, err := domain.ValidateDeferLines(input.Defer)
 	if err != nil {
-		return domain.ReportRecord{}, apierr.Invalid("INVALID_DEFER", "At most 3 --defer lines per report, each 1-200 characters", nil)
+		return domain.ReportRecord{}, apperr.Invalid("INVALID_DEFER", "At most 3 --defer lines per report, each 1-200 characters", nil)
 	}
 	session, ok, err := s.store.GetSession(ctx, input.SessionID)
 	if err != nil {
 		return domain.ReportRecord{}, err
 	}
 	if !ok {
-		return domain.ReportRecord{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.ReportRecord{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if session.Kind != domain.KindWorker {
-		return domain.ReportRecord{}, apierr.Invalid("REPORT_WORKER_REQUIRED", "Reports can only be created by worker sessions", nil)
+		return domain.ReportRecord{}, apperr.Invalid("REPORT_WORKER_REQUIRED", "Reports can only be created by worker sessions", nil)
 	}
 
 	now := s.now().UTC()
@@ -221,7 +221,7 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (domain.ReportR
 			rec, refused = dropUnlinkedPRs(rec, s.claimReportedPRs(ctx, session, rec.Outputs))
 			if len(refused) > 0 && rec.State == "" && rec.Message == "" && len(rec.Outputs) == 0 {
 				// An outputs-only report whose PRs were all refused has nothing left to say.
-				return domain.ReportRecord{}, apierr.Invalid("REPORT_PR_NOT_LINKABLE", "Reported PR is not this session's PR and could not be linked: "+strings.Join(refused, ", "), nil)
+				return domain.ReportRecord{}, apperr.Invalid("REPORT_PR_NOT_LINKABLE", "Reported PR is not this session's PR and could not be linked: "+strings.Join(refused, ", "), nil)
 			}
 		}
 		created, err = s.store.CreateReport(ctx, rec)

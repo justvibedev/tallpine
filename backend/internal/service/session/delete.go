@@ -5,8 +5,8 @@ import (
 	"errors"
 	"os"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/sessionartifacts"
 )
 
@@ -23,7 +23,7 @@ type sessionDeleteCommander interface {
 func (s *Service) Delete(ctx context.Context, id domain.SessionID, cleanup bool) error {
 	deleter, ok := s.manager.(sessionDeleteCommander)
 	if !ok {
-		return apierr.NotImplemented("SESSION_DELETE_UNSUPPORTED", "Session deletion is not supported by this daemon")
+		return apperr.NotImplemented("SESSION_DELETE_UNSUPPORTED", "Session deletion is not supported by this daemon")
 	}
 	// Read before the record goes: a session created before the per-project
 	// layout keeps its artifacts at the flat path its row names.

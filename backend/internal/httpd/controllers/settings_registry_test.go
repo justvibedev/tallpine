@@ -39,7 +39,7 @@ func newRegistryServer(t *testing.T, withValues bool) *httptest.Server {
 		t.Fatal(err)
 	}
 	projects := projectsvc.New(store)
-	deps := httpd.APIDeps{Projects: projects}
+	deps := httpd.APIDeps{MiscDeps: httpd.MiscDeps{Projects: projects}}
 	if withValues {
 		deps.SettingsValues = &settingsview.Service{
 			AppSettings:   settingssvc.New(newMemSettings(), nil, settingssvc.Offering{}, nil),

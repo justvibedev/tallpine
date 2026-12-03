@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	"tallpine.eu/tallpine/backend/internal/sessionartifacts"
 )
@@ -32,16 +32,16 @@ func (s *Service) HandoffOrchestrator(ctx context.Context, id domain.SessionID, 
 		return domain.Session{}, fmt.Errorf("get %s: %w", id, err)
 	}
 	if !ok {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if old.Kind != domain.KindOrchestrator {
-		return domain.Session{}, apierr.Invalid("NOT_AN_ORCHESTRATOR", "Only an orchestrator session can be handed off", nil)
+		return domain.Session{}, apperr.Invalid("NOT_AN_ORCHESTRATOR", "Only an orchestrator session can be handed off", nil)
 	}
 	if old.IsTerminated {
 		if next := s.handoffSuccessors[id]; next != "" {
 			return s.Get(ctx, next)
 		}
-		return domain.Session{}, apierr.Conflict("ORCHESTRATOR_NOT_ACTIVE", "This orchestrator has already ended", nil)
+		return domain.Session{}, apperr.Conflict("ORCHESTRATOR_NOT_ACTIVE", "This orchestrator has already ended", nil)
 	}
 	project, err := s.requireProject(ctx, old.ProjectID)
 	if err != nil {
@@ -50,7 +50,7 @@ func (s *Service) HandoffOrchestrator(ctx context.Context, id domain.SessionID, 
 	// Checked before anything is retired: a refusal must leave the current
 	// orchestrator running.
 	if project.Config.Orchestrator.Harness == "" {
-		return domain.Session{}, apierr.Conflict("ORCHESTRATOR_AGENT_NOT_CONFIGURED",
+		return domain.Session{}, apperr.Conflict("ORCHESTRATOR_AGENT_NOT_CONFIGURED",
 			"This project has no orchestrator agent configured; set one in the project settings before handing off", nil)
 	}
 	if strings.TrimSpace(notePath) == "" && !s.agentCanWriteNote(old) && newestNote(sessionartifacts.Resolve(s.dataDir, id, old.Metadata.ArtifactDir)) == "" {
@@ -106,14 +106,14 @@ func (s *Service) agentCanWriteNote(rec domain.SessionRecord) bool {
 // point the new orchestrator outside it.
 func (s *Service) handoffNote(id domain.SessionID, notePath, storedDir string) (string, error) {
 	invalid := func(msg string) error {
-		return apierr.Invalid("HANDOFF_NOTE_INVALID", msg, nil)
+		return apperr.Invalid("HANDOFF_NOTE_INVALID", msg, nil)
 	}
 	notePath = strings.TrimSpace(notePath)
 	dir := sessionartifacts.Resolve(s.dataDir, id, storedDir)
 	if notePath == "" {
 		latest := newestNote(dir)
 		if latest == "" {
-			return "", apierr.Conflict("HANDOFF_NOTE_REQUIRED", "The orchestrator has no state note in its artifact directory yet; ask it to write one first", nil)
+			return "", apperr.Conflict("HANDOFF_NOTE_REQUIRED", "The orchestrator has no state note in its artifact directory yet; ask it to write one first", nil)
 		}
 		notePath = latest
 	}

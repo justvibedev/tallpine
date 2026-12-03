@@ -60,6 +60,7 @@ func (s *Service) buildController(ctx context.Context, l *launch) error {
 	l.controller.transientRetry.policy = s.transientRetryPolicy()
 	s.carryResearchToController(ctx, l.controller)
 	l.controller.onTurnEnded = s.researchTurnEnded
+	l.controller.onUndelivered = s.notifyUndelivered
 	controller := l.controller
 	controller.prepareWorkerQueue = func(ctx context.Context, queued domain.QueuedTurn) (domain.QueuedTurn, error) {
 		return s.prepareWorkerQueue(ctx, controller, queued)

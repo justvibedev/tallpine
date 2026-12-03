@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	codexacct "tallpine.eu/tallpine/backend/internal/service/agentaccounts/codex"
@@ -139,7 +139,7 @@ func codexAccountsFixture() codexacct.Accounts {
 
 func newCodexAccountServer(t *testing.T, fake *fakeCodexAccounts) *httptest.Server {
 	t.Helper()
-	return httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, slog.New(slog.DiscardHandler), nil, httpd.APIDeps{CodexAccounts: fake}, httpd.ControlDeps{}))
+	return httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, slog.New(slog.DiscardHandler), nil, httpd.APIDeps{MiscDeps: httpd.MiscDeps{CodexAccounts: fake}}, httpd.ControlDeps{}))
 }
 
 func TestCodexAccountRoutesExposeSafeCachedAndEnsureShapes(t *testing.T) {
@@ -297,7 +297,7 @@ func TestCodexAccountCachedAndEventResponsesExposeSafeActiveLogin(t *testing.T) 
 func TestCodexAccountEventStreamStaysOpenWhileManagementIsUnavailable(t *testing.T) {
 	events := make(chan codexacct.Accounts)
 	fake := &fakeCodexAccounts{
-		subscribeErr: apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable"),
+		subscribeErr: apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable"),
 		events:       events,
 	}
 	srv := newCodexAccountServer(t, fake)
@@ -330,7 +330,7 @@ func TestCodexAccountEventStreamStaysOpenWhileManagementIsUnavailable(t *testing
 
 func TestCodexAccountEventStreamStaysOpenWhileSetupIsIncomplete(t *testing.T) {
 	fake := &fakeCodexAccounts{
-		subscribeErr: apierr.Unavailable("CODEX_ACCOUNT_SETUP_INCOMPLETE", "Codex account setup did not complete"),
+		subscribeErr: apperr.Unavailable("CODEX_ACCOUNT_SETUP_INCOMPLETE", "Codex account setup did not complete"),
 	}
 	srv := newCodexAccountServer(t, fake)
 	defer srv.Close()
@@ -357,7 +357,7 @@ func TestCodexAccountEventStreamContinuesAfterManagementReturns(t *testing.T) {
 	events := make(chan codexacct.Accounts, 1)
 	events <- codexacct.Accounts{AccountRevision: 1}
 	fake := &fakeCodexAccounts{
-		subscribeErr: apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable"),
+		subscribeErr: apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable"),
 		events:       events,
 	}
 	srv := newCodexAccountServer(t, fake)

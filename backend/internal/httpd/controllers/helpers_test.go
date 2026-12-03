@@ -10,10 +10,11 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	previewutil "tallpine.eu/tallpine/backend/internal/preview"
 	projectsvc "tallpine.eu/tallpine/backend/internal/service/project"
@@ -161,6 +162,15 @@ type denySessionCapability struct{}
 
 func (denySessionCapability) Valid(domain.SessionID, string, string) bool { return false }
 
+// previewDeps wires what every preview-server route test needs: the session
+// service, its capability check and the managed preview server.
+func previewDeps(svc controllers.SessionService, caps controllers.SessionCapabilityValidator, managed controllers.ManagedPreviewServer) httpd.APIDeps {
+	return httpd.APIDeps{
+		SessionsDeps: httpd.SessionsDeps{Sessions: svc, SessionCapabilities: caps},
+		ShellDeps:    httpd.ShellDeps{PreviewServer: managed},
+	}
+}
+
 type fixedShellPreviewCapability struct {
 	token   string
 	revoked bool
@@ -258,7 +268,7 @@ func (f *fakeSessionService) SpawnOrchestrator(ctx context.Context, projectID do
 func (f *fakeSessionService) Get(_ context.Context, id domain.SessionID) (domain.Session, error) {
 	s, ok := f.sessions[id]
 	if !ok {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return s, nil
 }
@@ -271,7 +281,7 @@ func (f *fakeSessionService) GetRecord(ctx context.Context, id domain.SessionID)
 func (f *fakeSessionService) SetPreview(_ context.Context, id domain.SessionID, previewURL string) (domain.Session, error) {
 	s, ok := f.sessions[id]
 	if !ok {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	s.Metadata.PreviewURL = previewURL
 	// Mirror the store: every set bumps the revision, even when the URL is
@@ -284,7 +294,7 @@ func (f *fakeSessionService) SetPreview(_ context.Context, id domain.SessionID, 
 func (f *fakeSessionService) SetTerminateOnPRMerge(_ context.Context, id domain.SessionID, terminate bool) (domain.Session, error) {
 	s, ok := f.sessions[id]
 	if !ok {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	s.TerminateOnPRMerge = terminate
 	f.sessions[id] = s
@@ -294,7 +304,7 @@ func (f *fakeSessionService) SetTerminateOnPRMerge(_ context.Context, id domain.
 func (f *fakeSessionService) SetAutoInjectReview(_ context.Context, id domain.SessionID, autoInject bool) (domain.Session, error) {
 	s, ok := f.sessions[id]
 	if !ok {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	s.AutoInjectReview = autoInject
 	f.sessions[id] = s
@@ -304,7 +314,7 @@ func (f *fakeSessionService) SetAutoInjectReview(_ context.Context, id domain.Se
 func (f *fakeSessionService) SetAutoInjectCI(_ context.Context, id domain.SessionID, autoInject bool) (domain.Session, error) {
 	s, ok := f.sessions[id]
 	if !ok {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	f.autoInjectCISession = id
 	f.autoInjectCIEnabled = autoInject
@@ -316,7 +326,7 @@ func (f *fakeSessionService) SetAutoInjectCI(_ context.Context, id domain.Sessio
 func (f *fakeSessionService) Pin(_ context.Context, id domain.SessionID) (domain.Session, error) {
 	s, ok := f.sessions[id]
 	if !ok {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	s.IsPinned = true
 	now := time.Now().UTC()
@@ -328,7 +338,7 @@ func (f *fakeSessionService) Pin(_ context.Context, id domain.SessionID) (domain
 func (f *fakeSessionService) Unpin(_ context.Context, id domain.SessionID) (domain.Session, error) {
 	s, ok := f.sessions[id]
 	if !ok {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	s.IsPinned = false
 	s.PinnedAt = nil
@@ -339,7 +349,7 @@ func (f *fakeSessionService) Unpin(_ context.Context, id domain.SessionID) (doma
 func (f *fakeSessionService) SetReviewerHarness(_ context.Context, id domain.SessionID, harness domain.ReviewerHarness, config domain.AgentConfig) (domain.Session, error) {
 	s, ok := f.sessions[id]
 	if !ok {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	s.ReviewerHarness = harness
 	s.ReviewerConfig = config
@@ -350,7 +360,7 @@ func (f *fakeSessionService) SetReviewerHarness(_ context.Context, id domain.Ses
 func (f *fakeSessionService) SetAutoReview(_ context.Context, id domain.SessionID, enabled bool) (domain.Session, error) {
 	s, ok := f.sessions[id]
 	if !ok {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	s.AutoReviewEnabled = enabled
 	f.sessions[id] = s
@@ -417,7 +427,7 @@ func (f *fakeSessionService) Cleanup(_ context.Context, project domain.ProjectID
 func (f *fakeSessionService) Rename(_ context.Context, id domain.SessionID, displayName string) error {
 	s, ok := f.sessions[id]
 	if !ok {
-		return apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	s.DisplayName = displayName
 	f.sessions[id] = s
@@ -467,7 +477,7 @@ func (f *fakeSessionService) ListPRs(_ context.Context, id domain.SessionID) ([]
 		return nil, f.listPRErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return nil, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return nil, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return []domain.PRFacts{{URL: "https://github.com/justvibedev/tallpine-dev/pull/142", Number: 142, CI: domain.CIPassing, Review: domain.ReviewRequired, Mergeability: domain.MergeMergeable, UpdatedAt: time.Date(2026, 6, 4, 12, 0, 0, 0, time.UTC)}}, nil
 }
@@ -477,7 +487,7 @@ func (f *fakeSessionService) ListPRSummaries(_ context.Context, id domain.Sessio
 		return nil, f.listPRErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return nil, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return nil, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return []sessionsvc.PRSummary{{
 		URL:          "https://github.com/justvibedev/tallpine-dev/pull/142",
@@ -532,7 +542,7 @@ func (f *fakeSessionService) ClaimPR(_ context.Context, id domain.SessionID, ref
 		return sessionsvc.ClaimPRResult{}, f.claimErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return sessionsvc.ClaimPRResult{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return sessionsvc.ClaimPRResult{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	prs, _ := f.ListPRs(context.Background(), id)
 	return sessionsvc.ClaimPRResult{PRs: prs, TakenOverFrom: []domain.SessionID{}, BranchChanged: true}, nil
@@ -547,7 +557,7 @@ func (f *fakeSessionService) StageAttachments(
 		return nil, f.stageErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return nil, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return nil, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	f.staged = attachments
 	return f.stagedPaths, nil
@@ -563,7 +573,7 @@ func (f *fakeSessionService) ListWorkspaceFiles(ctx context.Context, id domain.S
 		return sessionsvc.WorkspaceFiles{}, f.workspaceErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return sessionsvc.WorkspaceFiles{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return sessionsvc.WorkspaceFiles{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if f.workspaceFiles.SessionID != "" {
 		return f.workspaceFiles, nil
@@ -626,7 +636,7 @@ func (f *fakeSessionService) ListWorkspaceBranches(_ context.Context, id domain.
 		return sessionsvc.WorkspaceBranches{}, f.workspaceErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return sessionsvc.WorkspaceBranches{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return sessionsvc.WorkspaceBranches{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	branches := f.workspaceBranches
 	branches.SessionID = id
@@ -635,7 +645,7 @@ func (f *fakeSessionService) ListWorkspaceBranches(_ context.Context, id domain.
 
 func (f *fakeSessionService) ListPRFiles(_ context.Context, id domain.SessionID, _ int, _ string) (sessionsvc.PRFiles, error) {
 	if _, ok := f.sessions[id]; !ok {
-		return sessionsvc.PRFiles{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return sessionsvc.PRFiles{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if f.prFiles.SessionID != "" {
 		return f.prFiles, nil
@@ -645,7 +655,7 @@ func (f *fakeSessionService) ListPRFiles(_ context.Context, id domain.SessionID,
 
 func (f *fakeSessionService) GetPRFile(_ context.Context, id domain.SessionID, _ int, _ string, path string, _ *string) (sessionsvc.WorkspaceFileDetail, error) {
 	if _, ok := f.sessions[id]; !ok {
-		return sessionsvc.WorkspaceFileDetail{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return sessionsvc.WorkspaceFileDetail{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return sessionsvc.WorkspaceFileDetail{SessionID: id, Path: path}, nil
 }
@@ -661,7 +671,7 @@ func (f *fakeSessionService) WorkspaceWatchPaths(_ context.Context, id domain.Se
 	}
 	session, ok := f.sessions[id]
 	if !ok {
-		return nil, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return nil, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if len(f.workspacePaths) > 0 {
 		return f.workspacePaths, nil
@@ -675,7 +685,7 @@ func (f *fakeSessionService) GetWorkspaceFile(_ context.Context, id domain.Sessi
 		return sessionsvc.WorkspaceFileDetail{}, f.workspaceErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return sessionsvc.WorkspaceFileDetail{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return sessionsvc.WorkspaceFileDetail{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if f.workspaceFile.SessionID != "" {
 		return f.workspaceFile, nil
@@ -702,7 +712,7 @@ func (f *fakeSessionService) GetWorkspaceFileBlob(_ context.Context, id domain.S
 		return sessionsvc.WorkspaceFileBlob{}, f.workspaceErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return sessionsvc.WorkspaceFileBlob{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return sessionsvc.WorkspaceFileBlob{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if f.workspaceBlob.MediaType != "" {
 		blob := f.workspaceBlob
@@ -718,7 +728,7 @@ func (f *fakeSessionService) GetWorkspaceDiffs(_ context.Context, id domain.Sess
 		return sessionsvc.WorkspaceDiffs{}, f.workspaceErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return sessionsvc.WorkspaceDiffs{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return sessionsvc.WorkspaceDiffs{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if f.workspaceDiffs.SessionID != "" {
 		return f.workspaceDiffs, nil
@@ -736,7 +746,7 @@ func (f *fakeSessionService) GetWorkspaceFileRevision(_ context.Context, id doma
 		return sessionsvc.WorkspaceFileRevision{}, f.workspaceErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return sessionsvc.WorkspaceFileRevision{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return sessionsvc.WorkspaceFileRevision{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if f.workspaceRevision.SessionID != "" {
 		return f.workspaceRevision, nil
@@ -766,7 +776,7 @@ func (f *fakeSessionService) GetWorkspaceCommitSelection(_ context.Context, id d
 		return sessionsvc.WorkspaceCommitSelection{}, f.workspaceErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return sessionsvc.WorkspaceCommitSelection{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return sessionsvc.WorkspaceCommitSelection{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	selection := f.workspaceSelection
 	selection.SessionID = id
@@ -779,7 +789,7 @@ func (f *fakeSessionService) ResolveWorkspacePath(_ context.Context, id domain.S
 		return sessionsvc.WorkspacePathResolution{}, f.workspaceErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return sessionsvc.WorkspacePathResolution{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return sessionsvc.WorkspacePathResolution{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return f.workspaceResolution, nil
 }
@@ -792,7 +802,7 @@ func (f *fakeSessionService) SearchWorkspaceFiles(_ context.Context, id domain.S
 		return sessionsvc.WorkspaceFileSearch{}, f.workspaceErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return sessionsvc.WorkspaceFileSearch{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return sessionsvc.WorkspaceFileSearch{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if f.workspaceSearch.SessionID != "" {
 		return f.workspaceSearch, nil
@@ -806,7 +816,7 @@ func (f *fakeSessionService) ListWorkspaceTree(_ context.Context, id domain.Sess
 		return sessionsvc.WorkspaceTree{}, f.workspaceErr
 	}
 	if _, ok := f.sessions[id]; !ok {
-		return sessionsvc.WorkspaceTree{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return sessionsvc.WorkspaceTree{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if f.workspaceTree.SessionID != "" {
 		return f.workspaceTree, nil
@@ -827,7 +837,7 @@ func newSessionTestServerWithPreview(
 ) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	deps := httpd.APIDeps{Sessions: svc}
+	deps := httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: svc}}
 	if managed != nil {
 		deps.PreviewServer = managed
 		deps.SessionCapabilities = allowSessionCapability{}
@@ -933,7 +943,7 @@ func (f *fakeSessionService) HandoffOrchestrator(ctx context.Context, id domain.
 	f.handoffID, f.handoffNote = id, notePath
 	old, ok := f.sessions[id]
 	if !ok {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return f.SpawnOrchestrator(ctx, old.ProjectID, true, old.Mode, "")
 }

@@ -12,7 +12,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CONTINUE_STOPPED_TURN_PROMPT, ChatWorkspace } from "./ChatWorkspace";
 import { chatFixture } from "../../lib/chat-fixture";
-import type { ConversationSnapshot, ConversationTurn } from "../../types/conversation";
+import type { ConversationTurn } from "@tallpine/shared/chat/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { renderChat as render } from "../../test/render-chat";
 
 /** turn-1 completed and turn-2 stopped by the user, with nothing in flight. */

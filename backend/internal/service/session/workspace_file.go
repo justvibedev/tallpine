@@ -8,8 +8,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/textutil"
 )
 
 // GetWorkspaceFile returns one session-worktree file's current text content and
@@ -54,7 +55,7 @@ func (s *Service) GetWorkspaceFileAtCommit(ctx context.Context, id domain.Sessio
 		}
 	}
 	if summary == nil {
-		return WorkspaceFileDetail{}, apierr.NotFound("WORKSPACE_COMMIT_FILE_NOT_FOUND", "File was not changed by this commit")
+		return WorkspaceFileDetail{}, apperr.NotFound("WORKSPACE_COMMIT_FILE_NOT_FOUND", "File was not changed by this commit")
 	}
 	detail, err := workspaceCommitFileDetail(ctx, id, target.root, target.prefix, target.rel, commit.SHA, *summary)
 	if err != nil {
@@ -74,13 +75,13 @@ func (s *Service) GetWorkspaceFileAtCommit(ctx context.Context, id domain.Sessio
 // effects.
 func (s *Service) UpdateWorkspaceFile(ctx context.Context, id domain.SessionID, input UpdateWorkspaceFileInput) (WorkspaceFileDetail, error) {
 	if input.ExpectedFileFingerprint == "" {
-		return WorkspaceFileDetail{}, apierr.Invalid("WORKSPACE_FILE_FINGERPRINT_REQUIRED", "expectedFileFingerprint is required", nil)
+		return WorkspaceFileDetail{}, apperr.Invalid("WORKSPACE_FILE_FINGERPRINT_REQUIRED", "expectedFileFingerprint is required", nil)
 	}
 	if len(input.Content) > maxWorkspaceFileBytes {
-		return WorkspaceFileDetail{}, apierr.Invalid("WORKSPACE_FILE_TOO_LARGE", "File is too large to edit", map[string]any{"limitBytes": maxWorkspaceFileBytes})
+		return WorkspaceFileDetail{}, apperr.Invalid("WORKSPACE_FILE_TOO_LARGE", "File is too large to edit", map[string]any{"limitBytes": maxWorkspaceFileBytes})
 	}
 	if !utf8.ValidString(input.Content) || isBinary([]byte(input.Content)) {
-		return WorkspaceFileDetail{}, apierr.Invalid("WORKSPACE_FILE_BINARY", "Only UTF-8 text files can be edited", nil)
+		return WorkspaceFileDetail{}, apperr.Invalid("WORKSPACE_FILE_BINARY", "Only UTF-8 text files can be edited", nil)
 	}
 	if err := ctx.Err(); err != nil {
 		return WorkspaceFileDetail{}, err
@@ -94,13 +95,13 @@ func (s *Service) UpdateWorkspaceFile(ctx context.Context, id domain.SessionID, 
 		return WorkspaceFileDetail{}, err
 	}
 	if current.Deleted {
-		return WorkspaceFileDetail{}, apierr.Conflict("WORKSPACE_FILE_DELETED", "Deleted files cannot be edited", nil)
+		return WorkspaceFileDetail{}, apperr.Conflict("WORKSPACE_FILE_DELETED", "Deleted files cannot be edited", nil)
 	}
 	if current.Binary || current.ContentTruncated {
-		return WorkspaceFileDetail{}, apierr.Invalid("WORKSPACE_FILE_NOT_EDITABLE", "Only complete text files can be edited", nil)
+		return WorkspaceFileDetail{}, apperr.Invalid("WORKSPACE_FILE_NOT_EDITABLE", "Only complete text files can be edited", nil)
 	}
 	if current.FileFingerprint != input.ExpectedFileFingerprint {
-		return WorkspaceFileDetail{}, apierr.Conflict("WORKSPACE_FILE_STALE", "File changed while it was being edited", map[string]any{"fileFingerprint": current.FileFingerprint})
+		return WorkspaceFileDetail{}, apperr.Conflict("WORKSPACE_FILE_STALE", "File changed while it was being edited", map[string]any{"fileFingerprint": current.FileFingerprint})
 	}
 
 	target, err := s.resolveWorkspaceFileTarget(ctx, id, input.Path)
@@ -114,10 +115,10 @@ func (s *Service) UpdateWorkspaceFile(ctx context.Context, id domain.SessionID, 
 	defer func() { _ = handle.Close() }()
 	latest, err := io.ReadAll(handle)
 	if err != nil {
-		return WorkspaceFileDetail{}, apierr.NotFound("WORKSPACE_FILE_NOT_FOUND", "Workspace file not found")
+		return WorkspaceFileDetail{}, apperr.NotFound("WORKSPACE_FILE_NOT_FOUND", "Workspace file not found")
 	}
 	if string(latest) != current.Content {
-		return WorkspaceFileDetail{}, apierr.Conflict("WORKSPACE_FILE_STALE", "File changed while it was being edited", nil)
+		return WorkspaceFileDetail{}, apperr.Conflict("WORKSPACE_FILE_STALE", "File changed while it was being edited", nil)
 	}
 	if err := handle.Truncate(0); err != nil {
 		return WorkspaceFileDetail{}, fmt.Errorf("write workspace file: %w", err)
@@ -264,7 +265,7 @@ func workspaceCommitFileDetail(ctx context.Context, id domain.SessionID, root, p
 			return WorkspaceFileDetail{}, err
 		}
 		if !exists {
-			return WorkspaceFileDetail{}, apierr.NotFound("WORKSPACE_COMMIT_FILE_NOT_FOUND", "File does not exist in this commit")
+			return WorkspaceFileDetail{}, apperr.NotFound("WORKSPACE_COMMIT_FILE_NOT_FOUND", "File does not exist in this commit")
 		}
 		detail.Size = size
 		detail.ContentTruncated = truncated || size > maxWorkspaceFileBytes
@@ -285,7 +286,7 @@ func workspaceCommitFileDetail(ctx context.Context, id domain.SessionID, root, p
 	if err != nil {
 		return WorkspaceFileDetail{}, err
 	}
-	detail.Diff, detail.DiffTruncated = truncateUTF8(out, maxWorkspaceDiffBytes)
+	detail.Diff, detail.DiffTruncated = textutil.HeadBytes(out, maxWorkspaceDiffBytes)
 	return detail, nil
 }
 
@@ -314,7 +315,7 @@ func workspaceFileDiff(ctx context.Context, root, base, rel string, status Works
 			return "", false, nil
 		}
 		diff := syntheticAddedFileDiff(rel, content)
-		truncatedDiff, truncated := truncateUTF8(diff, maxWorkspaceDiffBytes)
+		truncatedDiff, truncated := textutil.HeadBytes(diff, maxWorkspaceDiffBytes)
 		return truncatedDiff, truncated, nil
 	}
 	// staged mirrors the `--cached` diff sections.Staged is built from (index
@@ -342,7 +343,7 @@ func workspaceFileDiff(ctx context.Context, root, base, rel string, status Works
 	if err != nil {
 		return "", false, err
 	}
-	truncatedDiff, truncated := truncateUTF8(out, maxWorkspaceDiffBytes)
+	truncatedDiff, truncated := textutil.HeadBytes(out, maxWorkspaceDiffBytes)
 	return truncatedDiff, truncated, nil
 }
 

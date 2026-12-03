@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/managedcfg"
 )
 
@@ -35,7 +35,7 @@ func TestManagedCleanupFieldWinsOverStoredAndRefusesChanges(t *testing.T) {
 		t.Fatalf("policy = %+v err=%v, want the managed automatic=false", policy, err)
 	}
 	_, err = svc.UpdatePolicy(ctx, []byte(`{"automatic":true}`))
-	var api *apierr.Error
+	var api *apperr.Error
 	if !errors.As(err, &api) || api.Code != managedcfg.CodeLocked {
 		t.Fatalf("UpdatePolicy(automatic) err = %v, want SETTING_LOCKED", err)
 	}

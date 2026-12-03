@@ -17,9 +17,14 @@ import (
 func compactionServer(t *testing.T, view domain.AutoCompactView) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	deps := httpd.APIDeps{Sessions: newFakeSessionService(), Compaction: func(context.Context, domain.Session) (domain.AutoCompactView, bool) {
-		return view, true
-	}}
+	deps := httpd.APIDeps{
+		SessionsDeps: httpd.SessionsDeps{
+			Sessions: newFakeSessionService(),
+			Compaction: func(context.Context, domain.Session) (domain.AutoCompactView, bool) {
+				return view, true
+			},
+		},
+	}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, deps, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv

@@ -50,7 +50,7 @@ func TestAgentAccountUsageFollowsBindingHistory(t *testing.T) {
 
 	// Removing the account keeps the session's history attributable and drops
 	// any default that named it.
-	mustNoError(t, s.SetAgentAccountDefault(ctx, domain.AgentAccountProviderClaude, "acct-b"))
+	mustNoError(t, s.SetAgentAccountDefault(ctx, domain.AgentAccountProviderClaude, "acct-b", time.Now()))
 	mustNoError(t, s.DeleteAgentAccount(ctx, "acct-b"))
 	if _, ok, err := s.GetAgentAccountDefault(ctx, domain.AgentAccountProviderClaude); err != nil || ok {
 		t.Fatalf("default after delete: ok=%v err=%v", ok, err)

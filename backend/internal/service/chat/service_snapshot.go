@@ -90,6 +90,24 @@ func idleControllerState(record domain.SessionRecord) ports.ChatControllerState 
 	return ports.ChatControllerStopped
 }
 
+// snapshotCapabilities is the capability set a snapshot advertises. A
+// hibernated controller has no live provider to summarize or discard history,
+// so compaction and rollback are withheld until it wakes; clients only read
+// this set and carry no hibernation rule of their own. The controller's own
+// capability checks are unchanged.
+func snapshotCapabilities(state ports.ChatControllerState, caps ports.ChatCapabilities) ports.ChatCapabilities {
+	if state != ports.ChatControllerHibernated || (!caps.Has(ports.ChatCapabilityCompaction) && !caps.Has(ports.ChatCapabilityRollback)) {
+		return caps
+	}
+	out := make(ports.ChatCapabilities, len(caps))
+	for capability, enabled := range caps {
+		if capability != ports.ChatCapabilityCompaction && capability != ports.ChatCapabilityRollback {
+			out[capability] = enabled
+		}
+	}
+	return out
+}
+
 // withDispatchingTurnRunning reports the turn being dispatched as running. Its row
 // stays queued until the provider binds it, but a client reads queued as "waiting
 // behind other work", which is false for a message sent to an idle agent.
@@ -179,7 +197,7 @@ func (s *Service) Snapshot(ctx context.Context, id domain.SessionID) (Snapshot, 
 		Activities:                       rows.Activities,
 		BranchPoints:                     rows.BranchPoints,
 		BranchedFromEarlierMessage:       rows.BranchedFromEarlierMessage,
-		Capabilities:                     caps,
+		Capabilities:                     snapshotCapabilities(state, caps),
 		Usage:                            rows.Conversation.Usage,
 		RateLimits:                       rows.Conversation.RateLimits,
 	}, nil
@@ -224,7 +242,7 @@ func (s *Service) snapshotForReviewRows(review domain.Review, rows ConversationR
 		state, caps = controller.State(), controller.Capabilities()
 		dispatching = controller.DispatchingTurnIDs()
 	}
-	return Snapshot{Conversation: rows.Conversation, ActiveBranch: rows.ActiveBranch, EditFloorSequence: rows.EditFloorSequence, NativeForkAvailableAfterSequence: rows.NativeForkAvailableAfterSequence, SessionID: review.SessionID, Harness: domain.AgentHarness(review.Harness), Mode: domain.SessionModeChat, Controller: state, Turns: withDispatchingTurnRunning(rows.Turns, dispatching...), Messages: rows.Messages, Activities: rows.Activities, BranchPoints: rows.BranchPoints, BranchedFromEarlierMessage: rows.BranchedFromEarlierMessage, OldestSequence: rows.OldestSequence, HasMoreBefore: rows.HasMoreBefore, Capabilities: caps, Usage: rows.Conversation.Usage, RateLimits: rows.Conversation.RateLimits}
+	return Snapshot{Conversation: rows.Conversation, ActiveBranch: rows.ActiveBranch, EditFloorSequence: rows.EditFloorSequence, NativeForkAvailableAfterSequence: rows.NativeForkAvailableAfterSequence, SessionID: review.SessionID, Harness: domain.AgentHarness(review.Harness), Mode: domain.SessionModeChat, Controller: state, Turns: withDispatchingTurnRunning(rows.Turns, dispatching...), Messages: rows.Messages, Activities: rows.Activities, BranchPoints: rows.BranchPoints, BranchedFromEarlierMessage: rows.BranchedFromEarlierMessage, OldestSequence: rows.OldestSequence, HasMoreBefore: rows.HasMoreBefore, Capabilities: snapshotCapabilities(state, caps), Usage: rows.Conversation.Usage, RateLimits: rows.Conversation.RateLimits}
 }
 
 // SnapshotPage reads one bounded timeline page. The live conversation metadata
@@ -292,7 +310,7 @@ func (s *Service) SnapshotPage(ctx context.Context, id domain.SessionID, beforeS
 		BranchedFromEarlierMessage:       rows.BranchedFromEarlierMessage,
 		OldestSequence:                   rows.OldestSequence,
 		HasMoreBefore:                    rows.HasMoreBefore,
-		Capabilities:                     caps,
+		Capabilities:                     snapshotCapabilities(state, caps),
 		Usage:                            rows.Conversation.Usage,
 		RateLimits:                       rows.Conversation.RateLimits,
 	}, nil

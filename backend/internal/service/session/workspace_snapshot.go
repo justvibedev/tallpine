@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // snapshotSelection uses the same validated comparison as the review, including
@@ -35,7 +35,7 @@ func (s *Service) snapshotSelection(ctx context.Context, id domain.SessionID, in
 		selection.after = selection.View.TipSHA
 	}
 	if selection.root == "" || selection.after == "" {
-		return WorkspaceCommitSelection{}, apierr.NotFound("WORKSPACE_SNAPSHOT_UNAVAILABLE", "This session has no repository snapshot")
+		return WorkspaceCommitSelection{}, apperr.NotFound("WORKSPACE_SNAPSHOT_UNAVAILABLE", "This session has no repository snapshot")
 	}
 	return selection, nil
 }
@@ -64,7 +64,7 @@ func (s *Service) ListWorkspaceSnapshotTree(ctx context.Context, id domain.Sessi
 	args = append(args, spec)
 	out, truncated, err := gitWorkspaceOutputCapped(ctx, selection.root, maxWorkspaceDiffGroupBytes, args...)
 	if err != nil {
-		return WorkspaceTree{}, apierr.NotFound("WORKSPACE_SNAPSHOT_DIRECTORY_NOT_FOUND", "Directory is unavailable in this snapshot")
+		return WorkspaceTree{}, apperr.NotFound("WORKSPACE_SNAPSHOT_DIRECTORY_NOT_FOUND", "Directory is unavailable in this snapshot")
 	}
 	result := WorkspaceTree{Snapshot: true, SessionID: id, Path: dir, Entries: []WorkspaceTreeEntry{}, Truncated: truncated}
 	statuses := make(map[string]WorkspaceFileStatus, len(selection.Files))
@@ -152,7 +152,7 @@ func (s *Service) GetWorkspaceSnapshotFile(ctx context.Context, id domain.Sessio
 		return WorkspaceFileDetail{}, err
 	}
 	if !exists {
-		return WorkspaceFileDetail{}, apierr.NotFound("WORKSPACE_SNAPSHOT_FILE_NOT_FOUND", "File is unavailable in this snapshot")
+		return WorkspaceFileDetail{}, apperr.NotFound("WORKSPACE_SNAPSHOT_FILE_NOT_FOUND", "File is unavailable in this snapshot")
 	}
 	detail.Size = size
 	detail.ContentTruncated = truncated || size > maxWorkspaceFileBytes
@@ -188,7 +188,7 @@ func (s *Service) GetWorkspaceSnapshotBlob(ctx context.Context, id domain.Sessio
 		return WorkspaceFileBlob{}, err
 	}
 	if input.Side != "" && input.Side != WorkspaceBlobBefore && input.Side != WorkspaceBlobAfter {
-		return WorkspaceFileBlob{}, apierr.Invalid("INVALID_WORKSPACE_BLOB_SIDE", "side must be before or after", nil)
+		return WorkspaceFileBlob{}, apperr.Invalid("INVALID_WORKSPACE_BLOB_SIDE", "side must be before or after", nil)
 	}
 	rev := selection.after
 	if input.Side == WorkspaceBlobBefore {
@@ -202,7 +202,7 @@ func (s *Service) GetWorkspaceSnapshotBlob(ctx context.Context, id domain.Sessio
 	}
 	mediaType := workspaceImageMediaType(rel)
 	if mediaType == "" {
-		return WorkspaceFileBlob{}, apierr.Invalid("UNSUPPORTED_WORKSPACE_BLOB", "Snapshot blobs support image files", nil)
+		return WorkspaceFileBlob{}, apperr.Invalid("UNSUPPORTED_WORKSPACE_BLOB", "Snapshot blobs support image files", nil)
 	}
 	data, err := gitWorkspaceBlob(ctx, selection.root, rev, rel, maxWorkspaceImageBytes)
 	if err != nil {
@@ -216,7 +216,7 @@ func (s *Service) GetWorkspaceSnapshotBlob(ctx context.Context, id domain.Sessio
 // it fails explicitly rather than substituting a new revision or live bytes.
 func (s *Service) pinnedSnapshotSelection(ctx context.Context, id domain.SessionID, input WorkspaceView, shas []string) (WorkspaceCommitSelection, error) {
 	if !fullCommitSHA.MatchString(input.ExpectedTipSHA) || (input.ExpectedBaseSHA != "" && !fullCommitSHA.MatchString(input.ExpectedBaseSHA)) {
-		return WorkspaceCommitSelection{}, apierr.Invalid("INVALID_WORKSPACE_SNAPSHOT", "Snapshot anchors must be full commit SHAs", nil)
+		return WorkspaceCommitSelection{}, apperr.Invalid("INVALID_WORKSPACE_SNAPSHOT", "Snapshot anchors must be full commit SHAs", nil)
 	}
 	current := input
 	current.ExpectedTipSHA = ""
@@ -226,14 +226,14 @@ func (s *Service) pinnedSnapshotSelection(ctx context.Context, id domain.Session
 		return WorkspaceCommitSelection{}, err
 	}
 	if view.root == "" || !gitIsAncestor(ctx, view.root, input.ExpectedTipSHA, view.TipSHA) {
-		return WorkspaceCommitSelection{}, apierr.Conflict("WORKSPACE_REF_MOVED", "This revision is no longer reachable from the selected source; reload the selected revision", nil)
+		return WorkspaceCommitSelection{}, apperr.Conflict("WORKSPACE_REF_MOVED", "This revision is no longer reachable from the selected source; reload the selected revision", nil)
 	}
 	base := input.ExpectedBaseSHA
 	if base == "" && view.RangeMode == WorkspaceRangeSinceBase {
 		base = view.BaseSHA
 	}
 	if base != "" && !gitIsAncestor(ctx, view.root, base, input.ExpectedTipSHA) {
-		return WorkspaceCommitSelection{}, apierr.Invalid("INVALID_WORKSPACE_SNAPSHOT", "Snapshot base must be an ancestor of its tip", nil)
+		return WorkspaceCommitSelection{}, apperr.Invalid("INVALID_WORKSPACE_SNAPSHOT", "Snapshot base must be an ancestor of its tip", nil)
 	}
 	view.TipSHA = input.ExpectedTipSHA
 	view.BaseSHA = base

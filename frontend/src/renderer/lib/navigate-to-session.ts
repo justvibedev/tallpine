@@ -49,9 +49,3 @@ export function useNavigateToSession(): (projectId: string | undefined, sessionI
 	);
 }
 
-export function useNavigateToTerminals(): () => void {
-	const navigate = useNavigate();
-	return useCallback(() => {
-		void navigate({ to: "/terminals" });
-	}, [navigate]);
-}

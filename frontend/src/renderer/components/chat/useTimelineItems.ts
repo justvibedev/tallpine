@@ -5,11 +5,9 @@ import { echoMatchesItem, itemKey, withLocalSwitchMarker, withSwitchMarkerKeys }
 import { groupByTurn, groupKey, readableItems, sameGroup } from "./timeline-groups";
 import type { ConversationLocalEcho } from "../../hooks/conversation";
 import { useWorkerUpdateIndex } from "./WorkerUpdates";
-import {
-	hiddenTimelineTurnIds,
-	type ConversationSnapshot,
-	type ConversationMessage,
-} from "../../types/conversation";
+import { type ConversationMessage } from "@tallpine/shared/chat/conversation";
+import { type ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
+import { hiddenTimelineTurnIds } from "@tallpine/shared/chat/selectors";
 
 /**
  * The readable, echo-merged items and the turn groups the transcript renders.

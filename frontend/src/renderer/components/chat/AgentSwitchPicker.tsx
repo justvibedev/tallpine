@@ -34,7 +34,7 @@ import {
 import { supportsAutoCompact } from "../../lib/auto-compact";
 import { cn } from "../../lib/utils";
 import { FavoriteStar } from "./FavoriteStar";
-import type { ApprovalMode, TurnSettings } from "../../types/conversation";
+import type { ApprovalMode, TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 import { formatEffortLabel } from "../settings/EffortPicker";
 import {
 	OptionMenu,

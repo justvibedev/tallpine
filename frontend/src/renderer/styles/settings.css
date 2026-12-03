@@ -1,0 +1,260 @@
+/* Horizontal inset of settings row text inside a card. Page titles, section
+ * headings and helper text outside the card use it too so every text edge on
+ * a settings page lines up. */
+:root {
+	--settings-row-inset: var(--space-4);
+}
+
+/* One card per settings section: no outline, the raised card surface one
+ * step off the page groups it. Hairline dividers separate the items. */
+.settings-grouped-rows {
+	overflow: hidden;
+	border-radius: var(--radius-md);
+	background-color: var(--color-bg-secondary);
+	padding-block: var(--space-1);
+}
+
+.settings-grouped-rows > * + * {
+	border-top: 1px solid var(--color-border);
+}
+
+/* Tailwind preflight clears button backgrounds; keep settings rows filled. */
+button.settings-row-bar {
+	background-color: var(--color-bg-settings-row);
+}
+
+/* Grouped rows fit their content (10px vertical padding), the control
+ * vertically centered. */
+.settings-grouped-rows .settings-row-bar {
+	height: auto;
+	min-height: 0;
+	padding-block: var(--space-2_5);
+	padding-inline: var(--settings-row-inset);
+	border-radius: 0;
+}
+
+/* Non-row content in a settings card (forms, release notes, terminals, QR,
+ * charts): a direct card child inset to the rows' text edge. Block by default;
+ * add flex/gap utilities for its own layout. */
+@utility settings-content-row {
+	padding-inline: var(--settings-row-inset);
+	padding-block: var(--space-3);
+}
+
+@utility settings-menu-item {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--spacing) * 2);
+	border-radius: var(--radius-settings-row);
+	border: 1px solid transparent;
+	padding-inline: var(--space-3);
+	padding-block: var(--space-2_5);
+	font-size: var(--font-size-md);
+	line-height: var(--line-height-row);
+	color: var(--color-text-settings-row);
+}
+
+@utility settings-option-trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: calc(var(--spacing) * 1.5);
+	border-radius: var(--radius-md);
+	padding-inline: var(--space-2);
+	padding-block: var(--space-1);
+	font-size: var(--font-size-base);
+	color: var(--color-text-settings-muted);
+	outline: none;
+	box-shadow: none;
+	transition-property: color, background-color;
+	transition-duration: var(--duration-fast);
+}
+
+.review-run-controls-container {
+	container-type: inline-size;
+	width: 100%;
+}
+
+.review-run-controls {
+	flex-wrap: nowrap;
+	width: 100%;
+}
+
+@container (max-width: 20rem) {
+	.review-run-action-label {
+		display: none;
+	}
+}
+
+@utility settings-menu-surface {
+	display: flex;
+	width: max-content;
+	max-width: min(var(--size-settings-menu-width), calc(100vw - 2rem));
+	min-width: var(--size-settings-menu-min-width);
+	max-height: var(--size-select-menu-max);
+	flex-direction: column;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	border-radius: var(--radius-settings-panel);
+	border: 1px solid var(--color-border-settings-menu);
+	background-color: var(--color-bg-settings-menu);
+	padding: var(--space-2);
+	gap: var(--space-1_5);
+	box-shadow: none;
+}
+
+@utility settings-agent-menu-surface {
+	width: var(--size-settings-agent-menu-min-width);
+	min-width: var(--size-settings-agent-menu-min-width);
+	padding: var(--space-3);
+	gap: var(--space-2);
+}
+
+@utility settings-agent-menu-item {
+	padding-inline: var(--space-4);
+	padding-block: var(--space-3);
+}
+
+@utility settings-field-label {
+	font-size: var(--font-size-base);
+	font-weight: var(--font-weight-medium);
+	line-height: 1rem;
+	color: var(--color-text-settings-row);
+}
+
+@utility settings-field-control {
+	width: 100%;
+	border-radius: var(--radius-settings-action);
+	border: 1px solid var(--color-border-settings-input);
+	background-color: var(--color-bg-settings-input);
+	padding-inline: calc(var(--spacing) * 3.5);
+	font-size: var(--font-size-md);
+	line-height: 1.25rem;
+	color: var(--color-text-settings-input);
+	outline: none;
+	transition-property: border-color, box-shadow;
+	transition-duration: var(--duration-normal);
+
+	&::placeholder {
+		color: var(--color-text-settings-placeholder);
+	}
+
+	&:focus-visible {
+		border-color: var(--color-border-settings-input);
+		box-shadow: none;
+	}
+}
+
+@utility settings-inline-edit-trigger {
+	display: inline-flex;
+	max-width: min(var(--size-settings-row-value-max), var(--size-settings-row-value-max-percent));
+	min-width: 0;
+	flex: 0 1 auto;
+	align-items: center;
+	justify-content: flex-end;
+	gap: calc(var(--spacing) * 1.5);
+	border: 0;
+	background: transparent;
+	padding: 0;
+	color: var(--color-text-settings-muted);
+	outline: none;
+	cursor: pointer;
+	transition-property: color;
+	transition-duration: var(--duration-fast);
+
+	&:hover,
+	&:focus-visible {
+		color: var(--color-text-settings-row);
+	}
+
+	&:focus-visible {
+		border-radius: var(--radius-md);
+		box-shadow: none;
+	}
+
+	& .settings-row-value {
+		max-width: none;
+	}
+}
+
+@utility settings-inline-edit-icon {
+	width: var(--size-icon-sm);
+	height: var(--size-icon-sm);
+	flex-shrink: 0;
+	opacity: 0.7;
+}
+
+@utility settings-inline-edit-input {
+	width: var(--size-settings-inline-input-max);
+	max-width: var(--size-settings-inline-input-max);
+	min-width: 0;
+	flex: 0 1 auto;
+	height: var(--size-settings-inline-input-height);
+	border: 1px solid var(--color-border-settings-input);
+	border-radius: var(--radius-lg);
+	background-color: var(--color-bg-settings-input);
+	padding-inline: calc(var(--spacing) * 2.5);
+	font-size: var(--font-size-base);
+	line-height: 1.25rem;
+	color: var(--color-text-settings-input);
+	text-align: right;
+	outline: none;
+	box-shadow: none;
+	transition-property: border-color, box-shadow, color;
+	transition-duration: var(--duration-normal);
+
+	&::placeholder {
+		color: var(--color-text-settings-placeholder);
+	}
+
+	&:hover {
+		color: var(--color-text-settings-row);
+	}
+
+	&:focus-visible {
+		border-color: var(--color-border-settings-input);
+		box-shadow: none;
+		color: var(--color-text-settings-row);
+		outline: none;
+	}
+}
+
+@utility settings-inline-input {
+	width: auto;
+	max-width: min(var(--size-settings-inline-input-max), var(--size-settings-inline-input-max-percent));
+	min-width: var(--size-settings-inline-input-min);
+	flex: 0 1 auto;
+	height: var(--size-settings-inline-input-height);
+	border: 1px solid var(--color-border-settings-input);
+	border-radius: var(--radius-lg);
+	background-color: var(--color-bg-settings-input);
+	padding-inline: calc(var(--spacing) * 2.5);
+	font-size: var(--font-size-base);
+	line-height: 1.25rem;
+	color: var(--color-text-settings-input);
+	text-align: right;
+	outline: none;
+	box-shadow: none;
+	transition-property: border-color, box-shadow, color;
+	transition-duration: var(--duration-normal);
+
+	&::placeholder {
+		color: var(--color-text-settings-placeholder);
+	}
+
+	&:hover {
+		color: var(--color-text-settings-row);
+	}
+
+	&:focus-visible {
+		border-color: var(--color-border-settings-input);
+		box-shadow: none;
+		color: var(--color-text-settings-row);
+		outline: none;
+	}
+}
+
+@utility settings-model-control {
+	width: var(--size-settings-inline-input-max);
+	max-width: var(--size-settings-inline-input-max);
+}

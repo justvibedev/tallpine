@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -305,7 +305,7 @@ func TestTickFailsRunWhenSpawnErrorLeavesIncompleteAutomationSession(t *testing.
 	store, runID := newPendingRunStore(now)
 	spawner := &recordingSpawner{
 		store:          store,
-		spawnErr:       apierr.Conflict("WORKSPACE_PROVISION_FAILED", "postCreate failed", nil),
+		spawnErr:       apperr.Conflict("WORKSPACE_PROVISION_FAILED", "postCreate failed", nil),
 		leaveSeedOnErr: true,
 	}
 	svc := newScheduler(store, spawner, now)

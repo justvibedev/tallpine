@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/service/backlog"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite/sqlitetest"
 )
@@ -25,9 +25,9 @@ func newService(t *testing.T) *backlog.Service {
 
 func apiCode(t *testing.T, err error) string {
 	t.Helper()
-	var ae *apierr.Error
+	var ae *apperr.Error
 	if !errors.As(err, &ae) {
-		t.Fatalf("err = %v, want *apierr.Error", err)
+		t.Fatalf("err = %v, want *apperr.Error", err)
 	}
 	return ae.Code
 }

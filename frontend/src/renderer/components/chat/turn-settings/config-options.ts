@@ -1,7 +1,7 @@
 /** Pure helpers that classify and partition provider config options. */
 import { type FocusEvent } from "react";
 import { isDefaultPlaceholderLabel } from "../../../lib/agent-model-choices";
-import type { ChatConfigOption, ChatConfigOptionValue } from "../../../types/conversation";
+import type { ChatConfigOption, ChatConfigOptionValue } from "@tallpine/shared/chat/conversation-snapshot";
 
 export function isFastOption(option: ChatConfigOption): boolean {
 	return /(?:^|[\s_-])fast(?:[\s_-]|$)/i.test(`${option.id} ${option.name}`);

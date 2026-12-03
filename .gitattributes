@@ -7,3 +7,11 @@ frontend/src/renderer/routeTree.gen.ts text eol=lf
 # by tooling; a CRLF checkout (Windows core.autocrlf=true) breaks the hash.
 backend/internal/pricing/bundled/** text eol=lf
 pricing/catalog/** text eol=lf
+
+# Generated files: collapsed in GitHub diffs and excluded from language stats.
+# Never read or hand-edit them; regenerate (see AGENTS.md "API contract changes").
+# Diffs stay on (no -diff) so drift is still reviewable.
+backend/internal/httpd/apispec/openapi.yaml linguist-generated=true
+packages/shared/api/schema.ts linguist-generated=true
+backend/internal/storage/sqlite/gen/** linguist-generated=true
+*.gen.* linguist-generated=true

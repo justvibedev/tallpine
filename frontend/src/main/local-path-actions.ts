@@ -31,6 +31,7 @@ export type LocalPathActionsDeps = {
 };
 
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const SESSION_NUMBER = /-\d+$/;
 
 /** Absolute, normalized path for renderer-supplied text, or undefined when it is not a plain local path. */
 export function resolveLocalPath(input: unknown, homeDir: string, platform: NodeJS.Platform): string | undefined {
@@ -62,6 +63,16 @@ function pathInside(api: path.PlatformPath, base: string, candidate: string): st
 	return rel !== "" && !rel.startsWith("..") && !api.isAbsolute(rel) ? rel : undefined;
 }
 
+/**
+ * The one session that can own a file at these segments below the artifacts root. Session ids are
+ * `<project>-<n>` and artifact dirs are `<project>/<session>`, or flat `<session>` for older sessions,
+ * whose own subfolders must never be looked up as sessions.
+ */
+function artifactOwner([first, second]: string[]): string | undefined {
+	if (second?.replace(SESSION_NUMBER, "") === first && SESSION_NUMBER.test(second)) return second;
+	return first && SESSION_NUMBER.test(first) && SESSION_ID.test(first) ? first : undefined;
+}
+
 export function createLocalPathActions(deps: LocalPathActionsDeps) {
 	const api = deps.platform === "win32" ? path.win32 : path.posix;
 	const rootOf = (resolve: (sessionId: string) => Promise<string>, sessionId: string) =>
@@ -82,17 +93,13 @@ export function createLocalPathActions(deps: LocalPathActionsDeps) {
 		if (inWorkspace) return { kind: "workspace", path: routePath(inWorkspace) };
 		const artifactDir = await rootOf(deps.resolveArtifactDir, sessionId);
 		if (!artifactDir) return undefined;
-		// Artifact dirs are `<artifacts>/<project>/<session>` or, for older sessions, `<artifacts>/<session>`, so the
-		// owner is the second or the first segment below the artifacts root (the deeper one first, since the first may be a project folder). Each candidate is checked against that
-		// session's own directory, so a same-named segment elsewhere maps nothing.
-		const segments = pathInside(api, artifactsRoot(artifactDir), target)?.split(api.sep) ?? [];
-		for (const owner of segments.slice(0, 2).reverse()) {
-			if (!SESSION_ID.test(owner)) continue;
-			const dir = owner === sessionId ? artifactDir : await rootOf(deps.resolveArtifactDir, owner);
-			const inArtifacts = dir && pathInside(api, dir, target);
-			if (inArtifacts) return { kind: "artifact", sessionId: owner, path: routePath(inArtifacts) };
-		}
-		return undefined;
+		const own = pathInside(api, artifactDir, target);
+		if (own) return { kind: "artifact", sessionId, path: routePath(own) };
+		const owner = artifactOwner(pathInside(api, artifactsRoot(artifactDir), target)?.split(api.sep) ?? []);
+		if (!owner || owner === sessionId) return undefined;
+		const dir = await rootOf(deps.resolveArtifactDir, owner);
+		const inArtifacts = dir && pathInside(api, dir, target);
+		return inArtifacts ? { kind: "artifact", sessionId: owner, path: routePath(inArtifacts) } : undefined;
 	}
 
 	// A tallpine:// artifact link becomes the file inside that session's artifact dir; anything that would

@@ -2,6 +2,7 @@ package report
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -206,5 +207,80 @@ func TestLaneUnconfirmedBatchesDoNotClobberEachOther(t *testing.T) {
 	}
 	if notices != 2 {
 		t.Fatalf("notices = %d, want exactly one per lane (2); submissions=%#v", notices, rec.submissions)
+	}
+}
+
+// B878: the spawning default orchestrator's agent exited (not terminated)
+// while a lane orchestrator ran. The worker's turn_ended must not go to the
+// lane orchestrator: it is held (delivery to the exited agent fails and backs
+// off). After NoOrchestratorGrace it is also put in the owner's Inbox, once,
+// and it still reaches the default orchestrator when that is relaunched.
+func TestLaneUnlanedReportHeldForExitedDefaultOrchestrator(t *testing.T) {
+	ctx := context.Background()
+	h := newLaneHarness(t)
+	inbox := &recordingNotifier{}
+	h.svc = New(Deps{Store: h.st, Now: func() time.Time { return h.now }})
+	// A long retry delay: only the grace cap makes the batch due again in time.
+	h.coord = NewCoordinator(CoordinatorDeps{Store: h.st, Delivery: h.delivery, Notifier: inbox, RetryDelay: 10 * time.Minute, Now: func() time.Time { return h.now.Add(time.Minute) }})
+	def := h.session(domain.KindOrchestrator, "", false)
+	laneOrch := h.session(domain.KindOrchestrator, "lane-a", false)
+	setActivity := func(id domain.SessionID, state domain.ActivityState) {
+		rec, ok, err := h.st.GetSession(ctx, id)
+		if err != nil || !ok {
+			t.Fatalf("get %s: ok=%v err=%v", id, ok, err)
+		}
+		rec.Activity.State = state
+		if err := h.st.UpdateSession(ctx, rec); err != nil {
+			t.Fatalf("update %s: %v", id, err)
+		}
+	}
+	setActivity(def, domain.ActivityExited)
+	worker := h.session(domain.KindWorker, "", false)
+	if err := h.st.SetSessionLane(ctx, worker, domain.SessionLane{ParentSessionID: def}); err != nil {
+		t.Fatalf("set parent: %v", err)
+	}
+	h.delivery.submitErrFor = map[domain.SessionID]error{def: errors.New("no controller")}
+	if _, err := h.svc.Create(ctx, CreateInput{SessionID: worker, Message: "auto turn_ended", Immediate: true, Synthesized: true}); err != nil {
+		t.Fatalf("report: %v", err)
+	}
+	created := h.now
+
+	_, _ = h.coord.RunDue(ctx) // 1m old: delivery to the exited default fails and backs off
+	if len(h.delivery.submissions) != 0 {
+		t.Fatalf("report reached %s while its default orchestrator was exited; want it held", h.delivery.submissions[0].target)
+	}
+	if len(inbox.got) != 0 {
+		t.Fatalf("Inbox notified before the grace: %#v", inbox.got)
+	}
+
+	// Past the grace and still exited: the owner's Inbox gets it, the batch stays held.
+	h.now = created.Add(90 * time.Second)
+	h.coord.Wake() // drop the in-memory project hold; only the durable retry gates it
+	_, _ = h.coord.RunDue(ctx)
+	if len(inbox.got) == 0 {
+		t.Fatal("held report not in the Inbox right after the grace")
+	}
+	h.now = created.Add(15 * time.Minute) // a later retry upserts the same entry
+	h.coord.Wake()
+	_, _ = h.coord.RunDue(ctx)
+	if len(h.delivery.submissions) != 0 {
+		t.Fatalf("held report delivered while its orchestrator was exited: %#v", h.delivery.submissions)
+	}
+	if len(inbox.got) == 0 {
+		t.Fatal("held report never reached the Inbox after the grace")
+	}
+	for _, n := range inbox.got {
+		if n.SourceKey != inbox.got[0].SourceKey || !strings.Contains(n.Body, string(def)) {
+			t.Fatalf("Inbox notices = %#v, want one held-report entry naming %s", inbox.got, def)
+		}
+	}
+
+	// The default orchestrator is relaunched: the held report reaches it.
+	setActivity(def, domain.ActivityIdle)
+	h.delivery.submitErrFor = nil
+	h.now = h.now.Add(time.Hour) // past the backoff
+	got := h.run()
+	if !strings.Contains(got[def], "auto turn_ended") || got[laneOrch] != "" {
+		t.Fatalf("submissions = %#v, want the held report delivered to %s only", h.delivery.submissions, def)
 	}
 }

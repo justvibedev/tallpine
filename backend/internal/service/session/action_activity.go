@@ -12,9 +12,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/brand"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	"tallpine.eu/tallpine/backend/internal/reqid"
 )
@@ -133,7 +133,7 @@ func actionErrorText(err error) string {
 		return ""
 	}
 	err = toAPIError(err)
-	var api *apierr.Error
+	var api *apperr.Error
 	if errors.As(err, &api) && api.Message != "" {
 		return api.Message
 	}

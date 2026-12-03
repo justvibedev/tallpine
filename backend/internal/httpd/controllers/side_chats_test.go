@@ -15,8 +15,8 @@ import (
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	chatsvc "tallpine.eu/tallpine/backend/internal/service/chat"
 )
 
@@ -46,7 +46,7 @@ func (s *sideHTTPService) SideSnapshot(context.Context, domain.SessionID, string
 	return domain.SideSnapshot{}, chatsvc.ErrSideUnavailable
 }
 func sideHTTPRouter(s *sideHTTPService) http.Handler {
-	return httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, httpd.APIDeps{Sessions: newFakeSessionService(), Conversations: s}, httpd.ControlDeps{})
+	return httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: newFakeSessionService()}, ConversationsDeps: httpd.ConversationsDeps{Conversations: s}}, httpd.ControlDeps{})
 }
 func TestSideChatHTTPForwardsReferencesAndKeepsSummariesSafe(t *testing.T) {
 	svc := &sideHTTPService{Service: chatsvc.New(chatsvc.Options{})}

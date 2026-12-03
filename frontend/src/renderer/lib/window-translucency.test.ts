@@ -3,10 +3,9 @@ import { tallpineBridge } from "./bridge";
 import { isMacPlatform } from "./platform";
 import {
 	applyWindowTranslucency,
-	legacyDeveloperModeStorageKey,
 	readStoredWindowTranslucency,
-	windowTranslucencyStorageKey,
 } from "./window-translucency";
+import { legacyDeveloperModeStorageKey, windowTranslucencyStorageKey } from "./storage-keys";
 
 vi.mock("./platform", () => ({ isMacPlatform: vi.fn(() => true) }));
 

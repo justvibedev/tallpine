@@ -7,7 +7,6 @@ import {
 	type InspectorReviewGroup,
 	type InspectorReviewSummaryAction,
 } from "@tallpine/product-ui";
-import { apiErrorMessage } from "../../lib/api-client";
 import { clientForSessionHost } from "../../lib/host-clients";
 import { workspaceQueryKeyForHost } from "../../hooks/useWorkspaceQuery";
 import { formatTimeCompact } from "../../lib/format-time";
@@ -23,9 +22,9 @@ import {
 	canRequestPRRereview,
 	reviewLabels,
 	renderReviewMarkdown,
-	formatInlineReviewCommentMessage,
-	formatReviewSummaryMessage,
 } from "./reviewHelpers";
+import { inlineCommentFeedbackRef, reviewSummaryFeedbackRef } from "../../lib/review-feedback-refs";
+import { requestSessionRereview, resolveSessionReviewComment, sendReviewFeedback } from "@tallpine/shared/client/reviews";
 import {
 	githubVerdict,
 	runsByPRFrom,
@@ -93,42 +92,20 @@ export function MergedReviewsSection({
 	const rows = [...byPR.entries()].sort(([, a], [, b]) => b.number - a.number);
 	const labels = reviewLabels(t);
 	const requestRereview = async (review: InspectorGithubReview) => {
-		const { error } = await clientForSessionHost(hostId).POST("/api/v1/sessions/{sessionId}/reviews/rerequest", {
-			params: { path: { sessionId: session.id } },
-			body: { pullRequestUrl: review.pullRequestUrl, reviewerId: review.reviewerId },
-		});
-		if (error) throw new Error(apiErrorMessage(error, "Unable to request re-review"));
+		await requestSessionRereview(clientForSessionHost(hostId), session.id, { pullRequestUrl: review.pullRequestUrl, reviewerId: review.reviewerId });
 	};
 	const resolveInlineComment = async (comment: InspectorInlineComment) => {
-		const { error } = await clientForSessionHost(hostId).POST("/api/v1/sessions/{sessionId}/reviews/comments/resolve", {
-			params: { path: { sessionId: session.id } },
-			body: { pullRequestUrl: comment.pullRequestUrl, commentUrl: comment.url ?? "" },
-		});
-		if (error) throw new Error(apiErrorMessage(error, "Unable to resolve review comment"));
+		await resolveSessionReviewComment(clientForSessionHost(hostId), session.id, { pullRequestUrl: comment.pullRequestUrl, commentUrl: comment.url ?? "" });
 		void queryClient.invalidateQueries({ queryKey: sessionScmSummaryQueryKey(session.id, hostId) });
 		void queryClient.invalidateQueries({ queryKey: workspaceKey });
 	};
-	const sendMessageToWorker = async (message: string, fallbackError: string) => {
-		if (session.mode === "chat") {
-			const { error } = await clientForSessionHost(hostId).POST("/api/v1/sessions/{sessionId}/conversation/messages", {
-				params: { path: { sessionId: session.id } },
-				body: { text: message, clientMessageId: crypto.randomUUID() },
-			});
-			if (error) throw new Error(apiErrorMessage(error, fallbackError));
-			return;
-		}
-		const { error } = await clientForSessionHost(hostId).POST("/api/v1/sessions/{sessionId}/send", {
-			params: { path: { sessionId: session.id } },
-			body: { message, userAuthored: true },
-		});
-		if (error) throw new Error(apiErrorMessage(error, fallbackError));
-	};
-	const sendInlineCommentToWorker = async (comment: InspectorInlineComment & { reviewerId?: string }) => {
-		await sendMessageToWorker(formatInlineReviewCommentMessage(comment), "Unable to send review comment to worker agent");
+	// The daemon composes the text sent to the agent; the card sends a reference.
+	const sendInlineCommentToWorker = async (comment: InspectorInlineComment) => {
+		await sendReviewFeedback(clientForSessionHost(hostId), session.id, inlineCommentFeedbackRef(comment), "Unable to send review comment to worker agent");
 		onWorkerMessageSent?.();
 	};
 	const sendReviewSummaryToWorker = async (summary: InspectorReviewSummaryAction) => {
-		await sendMessageToWorker(formatReviewSummaryMessage(summary), "Unable to send review summary to worker agent");
+		await sendReviewFeedback(clientForSessionHost(hostId), session.id, reviewSummaryFeedbackRef(summary), "Unable to send review summary to worker agent");
 		onWorkerMessageSent?.();
 	};
 	const groups: InspectorReviewGroup[] = rows.map(([key, { number, repository, tallpineState, github }]) => {
@@ -157,6 +134,7 @@ export function MergedReviewsSection({
 					const comment = {
 						autoInjectReview: link.autoInjectReview,
 						body: link.body,
+						commentId: link.id,
 						file: link.file,
 						line: link.line,
 						pullRequestUrl: github?.url,
@@ -215,6 +193,7 @@ export function MergedReviewsSection({
 				inlineComments: (reviewer?.links ?? []).map((link) => ({
 					autoInjectReview: link.autoInjectReview,
 					body: link.body,
+					commentId: link.id,
 					file: link.file,
 					line: link.line,
 					pullRequestUrl: github?.url,
@@ -223,6 +202,7 @@ export function MergedReviewsSection({
 				resolvedComments: (resolvedReviewer?.links ?? []).map((link) => ({
 					autoInjectReview: link.autoInjectReview,
 					body: link.body,
+					commentId: link.id,
 					file: link.file,
 					line: link.line,
 					pullRequestUrl: github?.url,
@@ -248,6 +228,7 @@ export function MergedReviewsSection({
 				inlineComments: reviewer.links.map((link) => ({
 					autoInjectReview: link.autoInjectReview,
 					body: link.body,
+					commentId: link.id,
 					file: link.file,
 					line: link.line,
 					pullRequestUrl: github?.url,
@@ -256,6 +237,7 @@ export function MergedReviewsSection({
 				resolvedComments: (resolvedReviewer?.links ?? []).map((link) => ({
 					autoInjectReview: link.autoInjectReview,
 					body: link.body,
+					commentId: link.id,
 					file: link.file,
 					line: link.line,
 					pullRequestUrl: github?.url,
@@ -280,6 +262,7 @@ export function MergedReviewsSection({
 				resolvedComments: reviewer.links.map((link) => ({
 					autoInjectReview: link.autoInjectReview,
 					body: link.body,
+					commentId: link.id,
 					file: link.file,
 					line: link.line,
 					pullRequestUrl: github?.url,
@@ -321,6 +304,7 @@ export function MergedReviewsSection({
 							links: reviewer.links.map((link) => ({
 								autoInjectReview: link.autoInjectReview,
 								body: link.body,
+								commentId: link.id,
 								file: link.file,
 								line: link.line,
 								pullRequestUrl: github?.url,

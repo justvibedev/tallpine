@@ -6,9 +6,12 @@ import { ChatWorkspace } from "./ChatWorkspace";
 import { chatFixtureSettled } from "../../lib/chat-fixture";
 import { chatDraftScopeKey } from "../../lib/chat-drafts";
 import { renderChat as render } from "../../test/render-chat";
-import type { ConversationActivity, ConversationItem, ConversationMessage, ConversationSnapshot } from "../../types/conversation";
-import { chatLastSeen, lastSeenStorageKey, ownerReplies } from "./chat-last-seen";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
+import type { ConversationActivity, ConversationItem } from "@tallpine/shared/chat/conversation-activity";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
+import { chatLastSeen, ownerReplies } from "./chat-last-seen";
 import type { TimelineGroup } from "./timeline-groups";
+import { lastSeenStorageKey } from "../../lib/storage-keys";
 
 const createdAt = "2026-11-20T10:00:00Z";
 const message = (sequence: number, role: "user" | "assistant", text: string, turnId = "turn-a"): ConversationMessage =>

@@ -52,6 +52,34 @@ func TestReviewListShowsRunningPassOnOlderHead(t *testing.T) {
 	}
 }
 
+// B899: a verdict that landed for a head the branch has moved past is the
+// last word until the new head is reviewed, so plain `review ls` shows it.
+func TestReviewListShowsLastVerdictOnOlderHead(t *testing.T) {
+	cfg := setReviewEnv(t)
+	prev := `"previousRun":{"id":"run-old","harness":"claude-code","model":"claude-opus-5-5","prUrl":"local:feat","targetSha":"oldsha1234567890","status":"complete","verdict":"changes_requested"}`
+	for name, tc := range map[string]struct {
+		headRuns string
+		want     bool
+	}{
+		"no verdict on the new head": {``, true},
+		"new head reviewed":          {`,"currentHeadRuns":[{"id":"run-new","harness":"claude-code","prUrl":"local:feat","targetSha":"newsha1234567890","status":"complete","verdict":"approved"}]`, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			body := `{"reviews":[{"prUrl":"local:feat","title":"T","targetSha":"newsha1234567890","status":"needs_review",` + prev + tc.headRuns + `}]}`
+			srv, _ := reviewServer(t, http.StatusOK, body)
+			writeRunFileFor(t, cfg, srv)
+			out, errOut, err := executeCLI(t, aliveDeps(), "review", "ls", "mer-1")
+			if err != nil {
+				t.Fatalf("unexpected error: %v\nstderr=%s", err, errOut)
+			}
+			want := "branch feat: last verdict changes_requested by claude-code (claude-opus-5-5) was for older head oldsha123456, head is now newsha123456 (run run-old)"
+			if strings.Contains(out, want) != tc.want {
+				t.Fatalf("stdout = %q, want line %q shown=%v", out, want, tc.want)
+			}
+		})
+	}
+}
+
 // B590: a verdict that never reached the PR is visible in `review ls`.
 func TestReviewListShowsRunNotPostedToPR(t *testing.T) {
 	cfg := setReviewEnv(t)

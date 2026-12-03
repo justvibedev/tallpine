@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/service/project"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite/sqlitetest"
@@ -172,8 +172,8 @@ func TestRoleDefaultDriftRefusesUnknownRoleOrMissingDefault(t *testing.T) {
 	m, _ := roleApplyFixture(t, domain.WorkflowDefaults{}, nil)
 	for _, role := range []domain.DefaultRole{"planner", domain.DefaultRoleWorker} {
 		_, err := m.RoleDefaultDrift(ctx, role)
-		var apiErr *apierr.Error
-		if !errors.As(err, &apiErr) || apiErr.Kind != apierr.KindInvalid {
+		var apiErr *apperr.Error
+		if !errors.As(err, &apiErr) || apiErr.Kind != apperr.KindInvalid {
 			t.Fatalf("%s: err = %v, want invalid", role, err)
 		}
 	}

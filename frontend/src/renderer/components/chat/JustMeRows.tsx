@@ -2,7 +2,7 @@ import { ChevronRight, LoaderCircle } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
-import type { ConversationItem } from "../../types/conversation";
+import type { ConversationItem } from "@tallpine/shared/chat/conversation-activity";
 import { useChatLinkWorkspaces } from "./ChatMarkdown";
 import { spawnedSessionIds } from "./SpawnedAgents";
 import { Spinner } from "../ui/spinner";

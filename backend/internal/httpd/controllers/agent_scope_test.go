@@ -114,7 +114,7 @@ func newScopeFixtureDeps(t *testing.T, policy map[string]map[string]any, adjust 
 	reports := &fakeReportService{}
 	reviews := &fakeReviewService{}
 	projects := listOnlyProjects{projects: []projectsvc.Summary{{ID: "app", Name: "App"}, {ID: "web", Name: "Web"}}}
-	deps := httpd.APIDeps{Sessions: svc, Reports: reports, Projects: projects, PRs: &fakePRService{}, Reviews: reviews, AgentScopes: scopeSessions{svc: svc}, PRScope: scopeSessions{svc: svc}}
+	deps := httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: svc, Reports: reports, PRs: &fakePRService{}, Reviews: reviews, AgentScopes: scopeSessions{svc: svc}, PRScope: scopeSessions{svc: svc}}, MiscDeps: httpd.MiscDeps{Projects: projects}}
 	if policy != nil {
 		engine, _ := policytest.Engine(t, policy)
 		deps.AgentPolicy = engine

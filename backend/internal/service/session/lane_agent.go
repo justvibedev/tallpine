@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // AgentLaneRequest carries what only an agent's lane start or end sets
@@ -80,6 +80,6 @@ func (s *Service) checkLaneOpenPRs(ctx context.Context, ls laneEndStore, project
 	for i, id := range open {
 		ids[i] = string(id)
 	}
-	return apierr.Conflict("LANE_HAS_OPEN_PR",
+	return apperr.Conflict("LANE_HAS_OPEN_PR",
 		"The lane still has worker(s) with an open PR: "+strings.Join(ids, ", ")+". Merge or close them first.", nil)
 }

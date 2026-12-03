@@ -35,9 +35,7 @@ const summary = (overrides: Partial<SessionPRSummary> = {}): SessionPRSummary =>
 	...overrides,
 });
 
-const session = (prs: WorkspaceSession["prs"]): WorkspaceSession => ({
-	id: "sess-1",
-	workspaceId: "ws-1",
+const session = (prs: WorkspaceSession["prs"]): WorkspaceSession => sessionWith({
 	workspaceName: "repo",
 	title: "Fix timing",
 	provider: "codex",
@@ -51,6 +49,7 @@ function sessionWith(overrides: Partial<WorkspaceSession> = {}): WorkspaceSessio
 	return {
 		id: "sess-1",
 		workspaceId: "ws-1",
+		kanbanColumn: "building",
 		workspaceName: "my-app",
 		title: "fix-bug",
 		provider: "claude-code",

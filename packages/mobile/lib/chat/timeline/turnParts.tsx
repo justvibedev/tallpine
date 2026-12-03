@@ -5,6 +5,7 @@ import { haptics } from "../../haptics";
 import { useTheme, useThemedStyles } from "../../ThemeProvider";
 import { Spinning } from "../../ui";
 import { FoldChevron, StatusLabel, StatusSpinner } from "../TurnFoldMotion";
+import { turnStatusLabel } from "../chatPresentation";
 import { workingElapsedLabel } from "../conversationChrome";
 import type { ConversationTurn } from "../types";
 import { press, type } from "../../tokens";
@@ -33,15 +34,7 @@ export function TurnStatusRow({ turn, foldable, open, onToggle }: { turn: Conver
 	}, [running, turn.id]);
 	const duration = elapsed(turn.startedAt ?? turn.requestedAt, turn.completedAt);
 	const workingDuration = running ? workingElapsedLabel(turn.startedAt ?? turn.requestedAt, nowMs) : undefined;
-	const label = turn.rolledBack
-		? "Rolled back"
-		: turn.state === "completed"
-			? duration ? `Worked for ${duration}` : "Work completed"
-			: turn.state === "failed"
-				? duration ? `Failed after ${duration}` : "Turn failed"
-				: turn.state === "interrupted"
-					? duration ? `Stopped after ${duration}` : "Turn stopped"
-					: workingDuration ? `Working · ${workingDuration}` : "Working";
+	const label = turnStatusLabel(turn, duration, workingDuration);
 	const text = <Text style={[styles.turnState, turn.state === "failed" && { color: t.red }]}>{label}</Text>;
 	// One element throughout, so the spinner can leave and the label slide into
 	// its place when the turn settles instead of the whole row remounting.

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { expandedProjectsStorageKey, readExpandedProjectIds } from "./expanded-projects-storage";
+import { readExpandedProjectIds } from "./expanded-projects-storage";
 import { type Selection } from "./types";
+import { expandedProjectsStorageKey } from "../../lib/storage-keys";
 
 export function useProjectDisclosure({ selection, isCollapsed }: { selection: Selection; isCollapsed: boolean }) {
 	const initialActiveSessionProjectId = useRef(

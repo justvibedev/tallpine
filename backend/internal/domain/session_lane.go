@@ -10,28 +10,46 @@ type SessionLane struct {
 	ParentSessionID SessionID
 }
 
-// PickOrchestrator chooses the live orchestrator that should receive work of
-// the given lane ("" = un-laned). Preference: the newest orchestrator bound to
+// PickOrchestrator chooses the orchestrator that should receive work of the
+// given lane ("" = un-laned). Preference: the newest orchestrator bound to
 // that lane; else the newest un-laned one (the project's default
 // orchestrator). Laned work never falls through to another lane's
 // orchestrator: with neither, it is held. Un-laned work (lane "") with no
-// default orchestrator goes to the newest of any lane, so it never parks while
-// some orchestrator is running. lanes maps session ids to their lane item id.
+// default orchestrator goes to the newest live one of any lane, so it never
+// parks while some orchestrator is running. lanes maps session ids to their
+// lane item id.
+//
+// Within each tier a live orchestrator wins, but one whose agent only exited
+// (not terminated) is still that tier's target: delivery to it fails and
+// backs off until it is relaunched, so its work is held for it instead of
+// going to another lane's orchestrator (B878). Only a terminated orchestrator
+// gives up its work to the next tier.
 func PickOrchestrator(recs []SessionRecord, lanes map[SessionID]string, lane string) (SessionRecord, bool) {
-	var exact, unlaned, newest SessionRecord
+	var exact, exactHeld, unlaned, unlanedHeld, newest SessionRecord
 	for _, rec := range recs {
-		if rec.Kind != KindOrchestrator || rec.IsTerminated || rec.Activity.State == ActivityExited {
+		if rec.Kind != KindOrchestrator || rec.IsTerminated {
 			continue
 		}
-		newest = newerRecord(newest, rec)
+		held := rec.Activity.State == ActivityExited
+		if !held {
+			newest = newerRecord(newest, rec)
+		}
 		switch lanes[rec.ID] {
 		case lane:
-			exact = newerRecord(exact, rec)
+			if held {
+				exactHeld = newerRecord(exactHeld, rec)
+			} else {
+				exact = newerRecord(exact, rec)
+			}
 		case "":
-			unlaned = newerRecord(unlaned, rec)
+			if held {
+				unlanedHeld = newerRecord(unlanedHeld, rec)
+			} else {
+				unlaned = newerRecord(unlaned, rec)
+			}
 		}
 	}
-	picks := []SessionRecord{exact, unlaned}
+	picks := []SessionRecord{exact, exactHeld, unlaned, unlanedHeld}
 	if lane == "" {
 		picks = append(picks, newest)
 	}

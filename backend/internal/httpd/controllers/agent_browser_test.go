@@ -46,7 +46,7 @@ func TestSessionsAPI_AgentBrowserProxy(t *testing.T) {
 	}))
 	t.Cleanup(browser.Close)
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}, AgentBrowserURL: browser.URL, AgentBrowserToken: "rb-secret"},
-		slog.New(slog.NewTextHandler(io.Discard, nil)), nil, httpd.APIDeps{Sessions: newFakeSessionService()}, httpd.ControlDeps{}))
+		slog.New(slog.NewTextHandler(io.Discard, nil)), nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: newFakeSessionService()}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 
 	get := func(path string) int {
@@ -129,7 +129,7 @@ func TestSessionsAPI_AgentBrowserKeepsItsTokenOnTheHost(t *testing.T) {
 	}))
 	t.Cleanup(browser.Close)
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{AgentBrowserURL: browser.URL, AgentBrowserToken: "rb-secret"},
-		slog.New(slog.NewTextHandler(io.Discard, nil)), nil, httpd.APIDeps{Sessions: newFakeSessionService()}, httpd.ControlDeps{}))
+		slog.New(slog.NewTextHandler(io.Discard, nil)), nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: newFakeSessionService()}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	get := func(tail string) (*http.Response, string) {

@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -33,7 +33,7 @@ func (m *codexAccountManager) logout(ctx context.Context, accountID string) erro
 
 	record, ok := m.catalog.record(accountID)
 	if !ok || (record.Snapshot.Status != domain.CodexAccountStatusValid && record.Snapshot.Status != domain.CodexAccountStatusSignedOut) {
-		return apierr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found")
+		return apperr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found")
 	}
 	if record.Snapshot.Status == domain.CodexAccountStatusSignedOut {
 		return nil
@@ -45,7 +45,7 @@ func (m *codexAccountManager) logout(ctx context.Context, accountID string) erro
 	if active {
 		globalCredential, admitted, globalErr := readCodexDeviceFileState(m.globalCredentialPath(), true)
 		if globalErr != nil {
-			return apierr.Conflict("CODEX_ACCOUNT_LOGOUT_UNCONFIRMED", "Codex could not safely log out this account", nil)
+			return apperr.Conflict("CODEX_ACCOUNT_LOGOUT_UNCONFIRMED", "Codex could not safely log out this account", nil)
 		}
 		if admitted.exists {
 			identity, identityErr := parseCodexCredentialIdentity(globalCredential)
@@ -53,7 +53,7 @@ func (m *codexAccountManager) logout(ctx context.Context, accountID string) erro
 			latest, latestState, latestErr := readCodexDeviceFileState(m.globalCredentialPath(), false)
 			if match != codexCredentialMatchManaged || matched.Snapshot.ID != accountID || latestErr != nil ||
 				!sameCodexFileState(admitted, latestState) || !bytes.Equal(globalCredential, latest) {
-				return apierr.Conflict("CODEX_GLOBAL_ACCOUNT_CHANGED", "The device Codex account changed", nil)
+				return apperr.Conflict("CODEX_GLOBAL_ACCOUNT_CHANGED", "The device Codex account changed", nil)
 			}
 			logoutHome = m.globalHome
 			logoutCredentialPath = m.globalCredentialPath()
@@ -66,24 +66,24 @@ func (m *codexAccountManager) logout(ctx context.Context, accountID string) erro
 	}
 	_, credentialState, credentialErr := readLogoutCredential(logoutCredentialPath, true)
 	if credentialErr != nil {
-		return apierr.Conflict("CODEX_ACCOUNT_LOGOUT_UNCONFIRMED", "Codex could not safely log out this account", nil)
+		return apperr.Conflict("CODEX_ACCOUNT_LOGOUT_UNCONFIRMED", "Codex could not safely log out this account", nil)
 	}
 	if credentialState.exists {
 		logoutCtx, cancel := context.WithTimeout(ctx, codexAccountAuthTimeout)
 		client, openErr := m.factory.Open(logoutCtx, ports.CodexAccountContext{Home: logoutHome, Managed: logoutHome != m.globalHome})
 		if openErr != nil {
 			cancel()
-			return apierr.Conflict("CODEX_ACCOUNT_LOGOUT_UNCONFIRMED", "Couldn't log out. Try again.", nil)
+			return apperr.Conflict("CODEX_ACCOUNT_LOGOUT_UNCONFIRMED", "Couldn't log out. Try again.", nil)
 		}
 		logoutErr := client.Logout(logoutCtx)
 		_ = client.Close()
 		cancel()
 		_, after, afterErr := readLogoutCredential(logoutCredentialPath, true)
 		if errors.Is(logoutErr, ports.ErrCodexAccountLogoutUnsupported) {
-			return apierr.NotImplemented("CODEX_ACCOUNT_LOGOUT_UNSUPPORTED", "Update Codex to log out this account")
+			return apperr.NotImplemented("CODEX_ACCOUNT_LOGOUT_UNSUPPORTED", "Update Codex to log out this account")
 		}
 		if afterErr != nil || after.exists {
-			return apierr.Conflict("CODEX_ACCOUNT_LOGOUT_UNCONFIRMED", "Couldn't log out. Try again.", nil)
+			return apperr.Conflict("CODEX_ACCOUNT_LOGOUT_UNCONFIRMED", "Couldn't log out. Try again.", nil)
 		}
 		// If Codex removed the credential before its transport reported an error,
 		// local logout is already committed and must never be rolled back.
@@ -93,7 +93,7 @@ func (m *codexAccountManager) logout(ctx context.Context, accountID string) erro
 	}
 
 	if _, err := m.catalog.markSignedOut(accountID); err != nil {
-		return apierr.Conflict("CODEX_ACCOUNT_LOGOUT_UNCONFIRMED", "Codex logged out, but Tallpine could not update the account. Try again.", nil)
+		return apperr.Conflict("CODEX_ACCOUNT_LOGOUT_UNCONFIRMED", "Codex logged out, but Tallpine could not update the account. Try again.", nil)
 	}
 	if active {
 		m.mu.Lock()
@@ -115,7 +115,7 @@ func (m *codexAccountManager) deleteAccount(ctx context.Context, accountID strin
 	accountID = strings.TrimSpace(accountID)
 	record, ok := m.catalog.record(accountID)
 	if !ok || (record.Snapshot.Status != domain.CodexAccountStatusValid && record.Snapshot.Status != domain.CodexAccountStatusSignedOut) {
-		return apierr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found")
+		return apperr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found")
 	}
 	if record.Snapshot.Status == domain.CodexAccountStatusValid {
 		if err := m.logout(ctx, accountID); err != nil {
@@ -129,16 +129,16 @@ func (m *codexAccountManager) deleteAccount(ctx context.Context, accountID strin
 	defer release()
 	record, ok = m.catalog.record(accountID)
 	if !ok || (record.Snapshot.Status != domain.CodexAccountStatusValid && record.Snapshot.Status != domain.CodexAccountStatusSignedOut) {
-		return apierr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found")
+		return apperr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found")
 	}
 	if record.Snapshot.Status != domain.CodexAccountStatusSignedOut {
-		return apierr.Conflict("CODEX_ACCOUNT_DELETE_REQUIRES_LOGOUT", "Log out of this Codex account before deleting it", nil)
+		return apperr.Conflict("CODEX_ACCOUNT_DELETE_REQUIRES_LOGOUT", "Log out of this Codex account before deleting it", nil)
 	}
 	if m.activeAccountID() == accountID {
-		return apierr.Conflict("CODEX_ACCOUNT_DELETE_ACTIVE", "The active Codex account cannot be deleted", nil)
+		return apperr.Conflict("CODEX_ACCOUNT_DELETE_ACTIVE", "The active Codex account cannot be deleted", nil)
 	}
 	if err := m.catalog.deleteSignedOut(accountID); err != nil {
-		return apierr.Conflict("CODEX_ACCOUNT_DELETE_UNCONFIRMED", "Codex could not safely delete this account", nil)
+		return apperr.Conflict("CODEX_ACCOUNT_DELETE_UNCONFIRMED", "Codex could not safely delete this account", nil)
 	}
 	m.mu.Lock()
 	delete(m.auth, accountID)
@@ -184,14 +184,14 @@ func (m *codexAccountManager) activateFromCredentialLocked(ctx context.Context, 
 	}
 	record, ok := m.catalog.record(accountID)
 	if !ok || record.Snapshot.Status != domain.CodexAccountStatusValid {
-		return notCommitted(apierr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found"))
+		return notCommitted(apperr.NotFound("CODEX_ACCOUNT_NOT_FOUND", "Codex account not found"))
 	}
 	targetCredential, err := readOpaqueCredential(sourceCredential)
 	if err != nil {
 		return notCommitted(err)
 	}
 	if !localCredentialIdentifiesRecord(record, targetCredential) {
-		return notCommitted(apierr.Conflict("CODEX_ACCOUNT_IDENTITY_CHANGED", "The selected Codex credential does not match this account", nil))
+		return notCommitted(apperr.Conflict("CODEX_ACCOUNT_IDENTITY_CHANGED", "The selected Codex credential does not match this account", nil))
 	}
 	if err := ctx.Err(); err != nil {
 		return notCommitted(err)

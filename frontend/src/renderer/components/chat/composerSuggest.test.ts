@@ -5,7 +5,7 @@ import {
 	rankFiles,
 	rankSkills,
 } from "./composerSuggest";
-import type { ChatSkill } from "../../types/conversation";
+import type { ChatSkill } from "@tallpine/shared/chat/conversation-snapshot";
 
 const skill = (name: string, description = "", source = "user"): ChatSkill => ({
 	name,

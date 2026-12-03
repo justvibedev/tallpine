@@ -4,7 +4,6 @@ import { app, Menu, nativeImage, Tray, type MenuItemConstructorOptions } from "e
 import { PRODUCT_NAME } from "../shared/brand";
 import type { TrayMessageKey } from "./tray-catalog.generated";
 import { trayText } from "./tray-text";
-import type { AppLocale } from "../shared/ui-locale";
 import type { TrayAttentionState, TrayAttentionZone, TrayOpenSessionTarget, TraySessionEntry } from "../shared/tray";
 
 const MAX_MENU_SESSIONS = 8;
@@ -22,7 +21,6 @@ function trayIconPath(): string | undefined {
 
 export type TrayController = {
 	setState(state: TrayAttentionState): void;
-	setLocale(locale: AppLocale): void;
 	clear(): void;
 	dispose(): void;
 };
@@ -33,7 +31,6 @@ export type TrayControllerOptions = {
 	quitCompletely: () => void;
 	/** Stops every running agent, after asking. Absent hides the item. */
 	stopAllAgents?: () => void;
-	locale: AppLocale;
 };
 
 export function createTrayController(options: TrayControllerOptions): TrayController | null {
@@ -45,9 +42,7 @@ export function createTrayController(options: TrayControllerOptions): TrayContro
 
 	const tray = new Tray(icon);
 	let sessions: TraySessionEntry[] = [];
-	let text = trayText(options.locale);
-	const t: typeof text.t = (key, vars) => text.t(key, vars);
-	const tPlural: typeof text.plural = (base, count) => text.plural(base, count);
+	const { t, plural: tPlural } = trayText();
 
 	const sessionItem = (entry: TraySessionEntry): MenuItemConstructorOptions => {
 		const title = entry.title || t("tray.untitledSession");
@@ -99,10 +94,6 @@ export function createTrayController(options: TrayControllerOptions): TrayContro
 	return {
 		setState(state) {
 			sessions = state.sessions ?? [];
-			render();
-		},
-		setLocale(locale) {
-			text = trayText(locale);
 			render();
 		},
 		clear() {

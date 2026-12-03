@@ -16,6 +16,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/shellquote"
 )
 
 func TestCueReadinessUsesEffectiveZshEnvironment(t *testing.T) {
@@ -112,7 +113,7 @@ func TestCueCommandPreparesReadinessWithProjectEnvironment(t *testing.T) {
 	rt.cueReady = true
 	rt.onCreate = func(cfg ports.RuntimeConfig) {
 		data, err := os.ReadFile(cfg.Env["ENV"])
-		if err != nil || !strings.HasPrefix(string(data), ". "+shellSingleQuote(profile)+"\n") {
+		if err != nil || !strings.HasPrefix(string(data), ". "+shellquote.Single(profile)+"\n") {
 			t.Errorf("readiness profile = %q, error = %v", data, err)
 		}
 	}

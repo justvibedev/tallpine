@@ -23,8 +23,11 @@ DELETE FROM agent_account_defaults WHERE account_id = ?;
 SELECT account_id FROM agent_account_defaults WHERE provider = ?;
 
 -- name: SetAgentAccountDefault :exec
-INSERT INTO agent_account_defaults (provider, account_id) VALUES (?, ?)
-ON CONFLICT (provider) DO UPDATE SET account_id = excluded.account_id;
+INSERT INTO agent_account_defaults (provider, account_id, set_at) VALUES (?, ?, ?)
+ON CONFLICT (provider) DO UPDATE SET account_id = excluded.account_id, set_at = excluded.set_at;
+
+-- name: GetAgentAccountDefaultSetAt :one
+SELECT set_at FROM agent_account_defaults WHERE provider = ?;
 
 -- name: BindSessionAgentAccount :exec
 INSERT INTO session_agent_accounts (session_id, provider, account_id, bound_at)
@@ -33,6 +36,12 @@ ON CONFLICT (session_id, provider, bound_at) DO UPDATE SET account_id = excluded
 
 -- name: GetSessionAgentAccount :one
 SELECT account_id FROM session_agent_accounts
+WHERE session_id = ? AND provider = ?
+ORDER BY bound_at DESC
+LIMIT 1;
+
+-- name: GetSessionAgentAccountBinding :one
+SELECT account_id, bound_at FROM session_agent_accounts
 WHERE session_id = ? AND provider = ?
 ORDER BY bound_at DESC
 LIMIT 1;

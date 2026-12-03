@@ -81,6 +81,7 @@ function emptyState() {
 function session(id: string): DashboardSession {
 	return {
 		id, projectId: "project-1", status: "idle", mode: "chat", branch: null,
+		kanbanColumn: "building",
 		issueId: null, issueTitle: null, userPrompt: null, displayName: null, summary: null,
 		createdAt: "2026-10-09T00:00:00Z", lastActivityAt: "2026-10-09T00:00:00Z",
 	};

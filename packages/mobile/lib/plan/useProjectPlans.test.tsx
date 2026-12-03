@@ -9,7 +9,8 @@ vi.mock("../connectionError", () => ({ userFacingError: String }));
 vi.mock("../tokens", () => ({ space: {} }));
 vi.mock("./PlanCard", () => ({ PlanCard: "PlanCard" }));
 const listProjectPlans = vi.fn();
-vi.mock("./planApi", () => ({
+vi.mock("../api/http", () => ({ apiClient: (cfg: unknown) => ({ cfg }) }));
+vi.mock("@tallpine/shared/client/plans", () => ({
 	listProjectPlans: (...a: unknown[]) => listProjectPlans(...a),
 	acceptPlanDefaults: vi.fn(), answerPlan: vi.fn(), approvePlan: vi.fn(),
 }));

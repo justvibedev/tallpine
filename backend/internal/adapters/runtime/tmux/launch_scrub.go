@@ -5,6 +5,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/agentlaunch"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/shellquote"
 )
 
 // scrubbedEnvPrefix is `env -i` plus the session's whole environment. A pane
@@ -16,7 +17,7 @@ func scrubbedEnvPrefix(cfg ports.RuntimeConfig, path string, fromFile bool) stri
 		if fromFile {
 			return `"$` + key + `"`
 		}
-		return shellQuote(v)
+		return shellquote.Single(v)
 	}
 	var b strings.Builder
 	b.WriteString(`env -i TERM="$TERM" COLORTERM='truecolor'`)
@@ -41,12 +42,12 @@ func scrubbedEnvPrefix(cfg ports.RuntimeConfig, path string, fromFile bool) stri
 // start from the scrubbed environment instead of the pane's.
 func buildScrubbedLaunchCommand(b *strings.Builder, cfg ports.RuntimeConfig, path, envFile string) string {
 	if envFile != "" {
-		b.WriteString(". " + shellQuote(envFile) + "; rm -f " + shellQuote(envFile) + "; ")
+		b.WriteString(". " + shellquote.Single(envFile) + "; rm -f " + shellquote.Single(envFile) + "; ")
 	}
 	prefix := scrubbedEnvPrefix(cfg, path, envFile != "")
 	parts := make([]string, len(cfg.Argv))
 	for i, a := range cfg.Argv {
-		parts[i] = shellQuote(a)
+		parts[i] = shellquote.Single(a)
 	}
 	b.WriteString(prefix)
 	b.WriteString(" ")
@@ -70,10 +71,10 @@ func scrubbedAssignments(cfg ports.RuntimeConfig, path string) string {
 		if key == "PATH" || key == "COLORTERM" || key == "TERM" || key == agentlaunch.EnvUnset || key == agentlaunch.EnvScrub {
 			continue
 		}
-		b.WriteString(key + "=" + shellQuote(cfg.Env[key]) + "\n")
+		b.WriteString(key + "=" + shellquote.Single(cfg.Env[key]) + "\n")
 	}
 	if path != "" {
-		b.WriteString("PATH=" + shellQuote(path) + "\n")
+		b.WriteString("PATH=" + shellquote.Single(path) + "\n")
 	}
 	return b.String()
 }

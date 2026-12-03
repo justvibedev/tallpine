@@ -10,8 +10,8 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/httpd/apispec"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	"tallpine.eu/tallpine/backend/internal/releaseinstall"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // ReleaseInstaller verifies a local release build and starts its detached

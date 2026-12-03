@@ -37,3 +37,40 @@ func TestPickOrchestratorPreference(t *testing.T) {
 		t.Error("a terminated orchestrator must not be picked")
 	}
 }
+
+// B878: the spawning default orchestrator's agent exited (not terminated)
+// while a lane orchestrator ran. Un-laned work must be held for the default,
+// not handed to the other lane; only a terminated default gives it up.
+func TestPickOrchestratorHoldsForExitedOrchestrator(t *testing.T) {
+	base := time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC)
+	orch := func(id string, age int) SessionRecord {
+		return SessionRecord{ID: SessionID(id), Kind: KindOrchestrator, CreatedAt: base.Add(time.Duration(age) * time.Minute)}
+	}
+	exited := func(rec SessionRecord) SessionRecord {
+		rec.Activity.State = ActivityExited
+		return rec
+	}
+	lanes := map[SessionID]string{"lane": "L"}
+	def, laneOrch := exited(orch("def", 1)), orch("lane", 2)
+	if got, ok := PickOrchestrator([]SessionRecord{def, laneOrch}, lanes, ""); !ok || got.ID != "def" {
+		t.Errorf("un-laned work with exited default -> %s ok=%v, want def (held)", got.ID, ok)
+	}
+	// A live default still wins over an exited one.
+	live := orch("def-live", 0)
+	if got, _ := PickOrchestrator([]SessionRecord{def, live, laneOrch}, lanes, ""); got.ID != "def-live" {
+		t.Errorf("un-laned work -> %s, want the live default def-live", got.ID)
+	}
+	// Laned work waits for its exited lane orchestrator, not the default.
+	if got, _ := PickOrchestrator([]SessionRecord{live, exited(laneOrch)}, lanes, "L"); got.ID != "lane" {
+		t.Errorf("lane L with exited lane orchestrator -> %s, want lane (held)", got.ID)
+	}
+	// A terminated default keeps the cross-lane fallback.
+	def.IsTerminated = true
+	if got, _ := PickOrchestrator([]SessionRecord{def, laneOrch}, lanes, ""); got.ID != "lane" {
+		t.Errorf("un-laned work with terminated default -> %s, want lane", got.ID)
+	}
+	// An exited lane orchestrator is never picked for un-laned work.
+	if _, ok := PickOrchestrator([]SessionRecord{exited(laneOrch)}, lanes, ""); ok {
+		t.Error("an exited lane orchestrator must not take un-laned work")
+	}
+}

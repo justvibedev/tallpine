@@ -1,6 +1,7 @@
 import { splitHeadline } from "@tallpine/shared/chat/automation/worker-reports";
 import { describe, expect, it } from "vitest";
-import type { ConversationActivity, ConversationItem, ConversationMessage } from "../../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
+import type { ConversationActivity, ConversationItem } from "@tallpine/shared/chat/conversation-activity";
 import {
 	asksOwnerAtEnd,
 	asksUser,

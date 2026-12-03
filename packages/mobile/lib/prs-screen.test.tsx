@@ -52,6 +52,7 @@ let renderer: ReactTestRenderer | undefined;
 function session(hostId: string): HostedSession {
 	return {
 		id: hostId, hostId, hostName: hostId, projectId: "same-project", displayName: `Task on ${hostId}`,
+		kanbanColumn: "building",
 		status: "idle", mode: "chat", branch: null, issueId: null, issueTitle: null, userPrompt: null, summary: null,
 		createdAt: "2026-10-11T00:00:00Z", lastActivityAt: "2026-10-11T00:00:00Z",
 		pr: { number: 7, url: "https://github.com/tallpine/test/pull/7", state: "open" },

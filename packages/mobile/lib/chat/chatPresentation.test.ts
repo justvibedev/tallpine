@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { actionControlWidth, conversationMarkerPresentation, requestPresentation } from "./chatPresentation";
+import { actionControlWidth, conversationMarkerPresentation, requestPresentation, turnStatusLabel } from "./chatPresentation";
 
 describe("chat presentation", () => {
 	it("gives conversation-map states concise user-facing labels and semantic tones", () => {
@@ -9,6 +9,18 @@ describe("chat presentation", () => {
 		expect(conversationMarkerPresentation("failed")).toEqual({ icon: "alert-circle", label: "Failed", tone: "danger" });
 		expect(conversationMarkerPresentation("interrupted")).toEqual({ icon: "minus-circle", label: "Stopped", tone: "muted" });
 		expect(conversationMarkerPresentation("queued")).toEqual({ icon: "clock", label: "Queued", tone: "muted" });
+	});
+
+	// The daemon's turn states include cancelled and recovered; both are settled.
+	it("labels cancelled and recovered turns instead of showing them as working", () => {
+		expect(conversationMarkerPresentation("cancelled")).toEqual({ icon: "x-circle", label: "Cancelled", tone: "muted" });
+		expect(conversationMarkerPresentation("recovered")).toEqual({ icon: "rotate-ccw", label: "Recovered", tone: "muted" });
+		expect(turnStatusLabel({ state: "cancelled" }, "4s", undefined)).toBe("Turn cancelled");
+		expect(turnStatusLabel({ state: "recovered" }, "12s", undefined)).toBe("Recovered after 12s");
+		expect(turnStatusLabel({ state: "recovered" }, undefined, undefined)).toBe("Turn recovered");
+		expect(turnStatusLabel({ state: "running" }, undefined, "3s")).toBe("Working · 3s");
+		expect(turnStatusLabel({ state: "completed" }, "20s", undefined)).toBe("Worked for 20s");
+		expect(turnStatusLabel({ state: "interrupted", rolledBack: true }, "20s", undefined)).toBe("Rolled back");
 	});
 
 	it("does not expose daemon state names for conversation entries without a turn", () => {

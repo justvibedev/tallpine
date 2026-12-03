@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 func TestWorkspaceLocationReturnsOnlyLiveSessionWorkspace(t *testing.T) {
@@ -110,7 +110,7 @@ func TestWorkspaceLocationPreservesStoreFailure(t *testing.T) {
 
 func assertAPIErrorCode(t *testing.T, err error, code string) {
 	t.Helper()
-	var apiError *apierr.Error
+	var apiError *apperr.Error
 	if !errors.As(err, &apiError) || apiError.Code != code {
 		t.Fatalf("error = %v, want API code %s", err, code)
 	}

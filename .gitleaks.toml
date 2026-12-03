@@ -1,0 +1,15 @@
+# Read by gitleaks 8 (scripts/verify and local CI). The GitHub workflow pins
+# gitleaks 7 and reads .github/.gitleaks.toml instead.
+[extend]
+useDefault = true
+
+# Fake request ids that tests return from a stubbed crypto.randomUUID. Matched
+# by test-file suffix and value, so moving a test between files keeps it covered.
+# targetRules is required: a global allowlist skips every file matching paths,
+# whatever its condition says, which would unscan all frontend tests.
+[[allowlists]]
+targetRules = ["generic-api-key"]
+description = "stubbed idempotency keys in frontend tests"
+condition = "AND"
+paths = ['''^frontend/src/.*\.test\.tsx?$''']
+regexes = ['''^idempotency-[0-9]+$''']

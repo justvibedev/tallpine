@@ -12,7 +12,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ChatWorkspace } from "./ChatWorkspace";
 import { chatFixture } from "../../lib/chat-fixture";
-import type { ConversationItem, ConversationSnapshot } from "../../types/conversation";
+import type { ConversationItem } from "@tallpine/shared/chat/conversation-activity";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { renderChat as render } from "../../test/render-chat";
 
 /** A conversation with one failed turn and nothing in flight. */

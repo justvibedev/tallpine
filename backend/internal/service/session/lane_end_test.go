@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	sessionmanager "tallpine.eu/tallpine/backend/internal/session_manager"
 )
@@ -138,7 +138,7 @@ func TestEndLaneRefusesAWorktreeWithWorkAndChangesNothing(t *testing.T) {
 	f := newEndFixture(t)
 	f.cmd.settledErr = fmt.Errorf("%w: 3 uncommitted path(s)", sessionmanager.ErrWorkspaceHoldsWork)
 	_, err := f.svc.EndLane(context.Background(), "mer-2", false)
-	var ae *apierr.Error
+	var ae *apperr.Error
 	if !errors.As(err, &ae) || ae.Code != "LANE_WORKSPACE_HAS_WORK" {
 		t.Fatalf("err = %v, want LANE_WORKSPACE_HAS_WORK", err)
 	}
@@ -192,7 +192,7 @@ func TestEndLaneRefusesATerminatedOrchestratorWithAWorktreeHoldingWork(t *testin
 	f.st.sessions["mer-2"] = rec
 	f.cmd.settledErr = fmt.Errorf("%w: 2 uncommitted path(s)", sessionmanager.ErrWorkspaceHoldsWork)
 	_, err := f.svc.EndLane(context.Background(), "mer-2", false)
-	var ae *apierr.Error
+	var ae *apperr.Error
 	if !errors.As(err, &ae) || ae.Code != "LANE_WORKSPACE_HAS_WORK" {
 		t.Fatalf("err = %v, want LANE_WORKSPACE_HAS_WORK", err)
 	}
@@ -208,7 +208,7 @@ func TestEndLaneRefusesWorkAppearingAfterTheFirstCheck(t *testing.T) {
 	f := newEndFixture(t)
 	f.cmd.removeErr = fmt.Errorf("%w: branch has commits that are not in the base branch", sessionmanager.ErrWorkspaceHoldsWork)
 	_, err := f.svc.EndLane(context.Background(), "mer-2", false)
-	var ae *apierr.Error
+	var ae *apperr.Error
 	if !errors.As(err, &ae) || ae.Code != "LANE_WORKSPACE_HAS_WORK" {
 		t.Fatalf("err = %v, want LANE_WORKSPACE_HAS_WORK", err)
 	}

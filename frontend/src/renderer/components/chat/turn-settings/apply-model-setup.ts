@@ -1,4 +1,4 @@
-import type { ChatConfigOption, ChatConfigOptionValue } from "../../../types/conversation";
+import type { ChatConfigOption, ChatConfigOptionValue } from "@tallpine/shared/chat/conversation-snapshot";
 import type { ModelFavorite } from "../../../lib/model-favorites";
 import { isFastOption, isThinkingToggle, partitionConfigOptions, toggleConfigOption } from "./config-options";
 

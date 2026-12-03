@@ -11,13 +11,13 @@ import (
 // shellTerminalOperations describes the standalone shell terminal surface:
 // shells the user opens by hand, with no agent session behind them.
 func shellTerminalOperations() []operation {
-	ops := append([]operation{}, shellTerminalOperationsPart1()...)
-	ops = append(ops, shellTerminalOperationsPart2()...)
-	ops = append(ops, shellTerminalOperationsPart3()...)
+	ops := append([]operation{}, settingsAndProjectSkillOperations()...)
+	ops = append(ops, conversationOperations()...)
+	ops = append(ops, conversationTurnOperations()...)
 	return ops
 }
 
-func shellTerminalOperationsPart1() []operation {
+func settingsAndProjectSkillOperations() []operation {
 	return []operation{
 		{method: http.MethodPatch, path: "/api/v1/sessions/{sessionId}/conversation/side-chats/{sideId}/label", id: "renameSessionSideChat", tag: "conversations", pathParams: []any{controllers.SessionIDParam{}, controllers.SideChatIDParam{}}, reqBody: controllers.SideLabelRequest{}, resps: []respUnit{{http.StatusNoContent, nil}, {http.StatusConflict, envelope.APIError{}}}},
 		{method: http.MethodPost, path: "/api/v1/sessions/{sessionId}/conversation/side-chats/{sideId}/turns/{turnId}/cancel", id: "cancelSessionSideQuestion", tag: "conversations", pathParams: []any{controllers.SessionIDParam{}, controllers.SideChatIDParam{}, controllers.ConversationTurnIDParam{}}, resps: []respUnit{{http.StatusNoContent, nil}, {http.StatusConflict, envelope.APIError{}}}},

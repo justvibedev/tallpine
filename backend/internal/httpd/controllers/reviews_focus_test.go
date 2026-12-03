@@ -11,7 +11,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // newScopedReviewTestServer is newReviewTestServer behind a stand-in for the
@@ -20,7 +20,7 @@ import (
 func newScopedReviewTestServer(t *testing.T, svc *fakeReviewService) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	router := httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Reviews: svc}, httpd.ControlDeps{})
+	router := httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Reviews: svc}}, httpd.ControlDeps{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if h := r.Header.Get("X-Test-Agent"); h != "" {
 			role, sess, _ := strings.Cut(h, ":")

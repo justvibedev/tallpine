@@ -142,6 +142,7 @@ var lanRouteTable = []lanRouteRule{
 	mobile(anyMethod, "/api/v1/sessions/*/reviews"),
 	mobile(anyMethod, "/api/v1/sessions/*/reviews/*"),
 	mobile(anyMethod, "/api/v1/sessions/*/reviews/comments/resolve"),
+	mobile("POST", "/api/v1/sessions/*/review-feedback"),
 
 	// Reviews (the reviewer chat), orchestrators, PRs, notifications, push.
 	mobile(anyMethod, "/api/v1/reviews/*/conversation/**"),

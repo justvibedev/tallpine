@@ -6,7 +6,17 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
+// Background only, like the app under TALLPINE_TEST_BACKGROUND=1 (B896): no Dock icon,
+// no activation, the window shown inactive so the run never takes the owner's focus.
+const background = process.env.TALLPINE_TEST_BACKGROUND === "1";
+
 app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "tallpine-e2e-electron-")));
+if (background) {
+	app.setActivationPolicy?.("accessory");
+	app.dock?.hide();
+}
 app.whenReady().then(() => {
-	new BrowserWindow({ width: 1280, height: 720 }).loadURL("about:blank");
+	const window = new BrowserWindow({ width: 1280, height: 720, show: !background });
+	if (background) window.showInactive();
+	window.loadURL("about:blank");
 });

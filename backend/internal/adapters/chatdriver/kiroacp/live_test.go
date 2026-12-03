@@ -72,4 +72,7 @@ func TestLiveKiroACPOptions(t *testing.T) {
 	// Kiro publishes the model catalog after session/new answers, so discovery
 	// may not see it; the driver waits for it (Config.OptionCatalogWait).
 	t.Logf("model select offered at session/new: %v", offers("model", "auto"))
+	// kiro-cli 3.6 advertises effort as `effortLevel` (category thought_level);
+	// older releases do not, and the driver then skips it (see sessionOptions).
+	t.Logf("effort select offered at session/new: %v", offers(effortOptionID, "high"))
 }

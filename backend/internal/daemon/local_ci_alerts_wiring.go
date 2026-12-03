@@ -5,9 +5,9 @@ import (
 	"errors"
 	"path/filepath"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/service/localcialerts"
 )
 
@@ -74,7 +74,7 @@ const deliveryUnconfirmedCode = "SESSION_DELIVERY_UNCONFIRMED"
 func localCIAlertSend(send func(context.Context, domain.SessionID, string) error) func(context.Context, domain.SessionID, string) error {
 	return func(ctx context.Context, to domain.SessionID, msg string) error {
 		err := send(ctx, to, msg)
-		var api *apierr.Error
+		var api *apperr.Error
 		if errors.As(err, &api) && api.Code == deliveryUnconfirmedCode {
 			return nil
 		}

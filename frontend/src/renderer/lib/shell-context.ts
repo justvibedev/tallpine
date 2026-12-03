@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import type { useDaemonStatus } from "../hooks/useDaemonStatus";
 
 // Shared state the persistent _shell layout owns and route content reads. The

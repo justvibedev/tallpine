@@ -2,7 +2,8 @@
 import { DraftStorage, ChatSessionDraft, ChatDraftScopeInput, CHAT_DRAFT_SCOPE_SCHEMA_VERSION, DraftWriteResult } from "./types";
 import { normalizeScope } from "./store";
 import { emptyDraft, isChatSessionDraft } from "./migrate";
-import { readScopeLease, storageKey, storedDraftIncarnation, writeScopeLeaseProven } from "./scope-lease";
+import { readScopeLease, storedDraftIncarnation, writeScopeLeaseProven } from "./scope-lease";
+import { chatDraftStorageKey } from "../storage-keys";
 
 export function rendererStorage(): DraftStorage | undefined {
 	if (typeof window === "undefined") return undefined;
@@ -32,7 +33,7 @@ export function loadChatSessionDraft(
 	}
 	let raw: string | null;
 	try {
-		raw = storage.getItem(storageKey(scope.sessionId));
+		raw = storage.getItem(chatDraftStorageKey(scope.sessionId));
 	} catch {
 		return { ok: false, draft: empty };
 	}
@@ -91,7 +92,7 @@ export function claimOrProveDraftScope(
 	}
 	let raw: string | null;
 	try {
-		raw = storage.getItem(storageKey(draft.sessionId));
+		raw = storage.getItem(chatDraftStorageKey(draft.sessionId));
 	} catch {
 		return false;
 	}
@@ -112,8 +113,8 @@ export function persistDraft(draft: ChatSessionDraft, storage: DraftStorage | un
 	if (!draft.sessionId || !storage) return { ok: false, draft };
 	if (!claimOrProveDraftScope(draft, storage)) return { ok: false, draft };
 	try {
-		if (hasContent(draft)) storage.setItem(storageKey(draft.sessionId), JSON.stringify(draft));
-		else storage.removeItem(storageKey(draft.sessionId));
+		if (hasContent(draft)) storage.setItem(chatDraftStorageKey(draft.sessionId), JSON.stringify(draft));
+		else storage.removeItem(chatDraftStorageKey(draft.sessionId));
 		return { ok: true, draft };
 	} catch {
 		return { ok: false, draft };
@@ -131,7 +132,7 @@ export function persistDraftProven(
 ): DraftWriteResult {
 	if (!draft.sessionId || !storage) return { ok: false, draft };
 	if (!claimOrProveDraftScope(draft, storage)) return { ok: false, draft };
-	const key = storageKey(draft.sessionId);
+	const key = chatDraftStorageKey(draft.sessionId);
 	try {
 		if (hasContent(draft)) {
 			const serialized = JSON.stringify(draft);

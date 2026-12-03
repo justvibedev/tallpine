@@ -7,7 +7,7 @@ import { workspaceQueryKey, workspaceQueryOptions } from "../hooks/useWorkspaceQ
 import { apiClient, apiErrorCode, apiErrorDetails, apiErrorMessage, apiErrorRequestId } from "../lib/api-client";
 import { refreshDaemonStatus } from "../lib/daemon-status";
 import { type WorkspaceSummary } from "../types/workspace";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { findRegisteredWorkspaceByPath, CreateProjectConfigInput, createProjectConfig } from "./projectConfig";
 
 export function useLocalProjectActions({ navigate, queryClient, workspacesRef, setOrchestratorStartupError, setProjectProvisioning, showGlobalToast, provisionOrchestrator, completeProjectCreation }: {
@@ -25,6 +25,7 @@ export function useLocalProjectActions({ navigate, queryClient, workspacesRef, s
 			path: string;
 			workerAgent: string;
 			orchestratorAgent: string;
+			reviewerHarness?: string;
 			trackerIntake?: components["schemas"]["TrackerIntakeConfig"];
 			asWorkspace?: boolean;
 			clonePreparationId?: string;
@@ -105,6 +106,7 @@ export function useLocalProjectActions({ navigate, queryClient, workspacesRef, s
 			destinationParent: string;
 			workerAgent: string;
 			orchestratorAgent: string;
+			reviewerHarness?: string;
 			trackerIntake?: components["schemas"]["TrackerIntakeConfig"];
 			signal?: AbortSignal;
 		}) => {

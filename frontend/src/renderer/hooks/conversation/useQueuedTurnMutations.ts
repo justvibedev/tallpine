@@ -3,9 +3,11 @@
 /** Commands against a conversation (send, steer, queue, retry, edit, settings). */
 
 import { type InfiniteData, useMutation } from "@tanstack/react-query";
+import { steerQueuedTurn } from "@tallpine/shared/client/conversation";
 import { apiErrorMessage } from "../../lib/api-client";
 import { clientForSessionHost } from "../../lib/host-clients";
-import type { ConversationSnapshot, QueuedMessageEditOptions } from "../../types/conversation";
+import type { QueuedMessageEditOptions } from "@tallpine/shared/chat/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 
 import { conversationQueryKey } from "./conversation-state";
 import { applyQueuedTurnOrderToPages } from "./conversation-reducer";
@@ -16,16 +18,7 @@ import type { ConversationCommandContext } from "./conversation-command-context"
 export function useQueuedTurnMutations({ queryClient, sessionId, hostId, invalidate }: ConversationCommandContext) {
 	const promoteQueuedTurn = useMutation({
 		mutationFn: async (turnId: string) => {
-			const { data, error } = await clientForSessionHost(hostId).POST(
-				"/api/v1/sessions/{sessionId}/conversation/turns/{turnId}/steer",
-				{
-					params: {
-						path: { sessionId: sessionId as string, turnId },
-					},
-				},
-			);
-			if (error) throw error;
-			return data;
+			return steerQueuedTurn(clientForSessionHost(hostId), sessionId as string, turnId);
 		},
 		onSuccess: invalidate,
 	});

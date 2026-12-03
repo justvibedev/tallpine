@@ -10,7 +10,7 @@ import {
 	chatFixtureThreadError,
 } from "../../lib/chat-fixture";
 import { useUiStore } from "../../stores/ui-store";
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import type { WorkspaceSession } from "../../types/workspace";
 import { renderChat as render } from "../../test/render-chat";
 
@@ -27,6 +27,7 @@ vi.mock("../../hooks/useAgentAccounts", async (importOriginal) => ({
 const planSession = {
 	id: chatFixture.sessionId,
 	workspaceId: "project-1",
+	kanbanColumn: "building",
 	workspaceName: "tallpine",
 	title: "Planner",
 	provider: "claude-code",

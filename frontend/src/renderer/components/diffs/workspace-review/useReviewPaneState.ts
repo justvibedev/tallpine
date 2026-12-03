@@ -10,7 +10,8 @@ import { sessionUiKey } from "../../../lib/hosts";
 import { REVIEW_CONTEXT_LINES } from "../trailingContext";
 import { usePersistentGutterUtility } from "../usePersistentGutterUtility";
 import type { WorkspaceReviewPaneProps } from "./review-pane-props";
-import { useViewedFiles, readViewedRecords, viewedStorageKey, isDeferredByDefault, isViewedRecord, chunked } from "./review-helpers";
+import { useViewedFiles, readViewedRecords, isDeferredByDefault, isViewedRecord, chunked } from "./review-helpers";
+import { filesViewedStorageKey } from "../../../lib/storage-keys";
 
 /** Collapse, viewed and selection state for the workspace review pane. */
 export function useReviewPaneState(props: WorkspaceReviewPaneProps) {
@@ -66,7 +67,7 @@ export function useReviewPaneState(props: WorkspaceReviewPaneProps) {
 	// reset all of this on every file-filter keystroke, discarding the user's manual
 	// expand/collapse, loaded deferred diffs, and progressive batch progress.
 	useEffect(() => {
-		const savedViewed = readViewedRecords(viewedStorageKey(viewedSessionKey, reviewSelectionKey));
+		const savedViewed = readViewedRecords(filesViewedStorageKey(viewedSessionKey, reviewSelectionKey));
 		setCollapsedPaths(new Set(allFiles.filter((file) => isDeferredByDefault(file) || isViewedRecord(file, savedViewed)).map((file) => file.path)));
 		setLoadedDeferredPaths(new Set());
 		setActiveBatchCount(WORKSPACE_REVIEW_INITIAL_BATCHES);

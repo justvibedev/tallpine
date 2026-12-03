@@ -1,6 +1,14 @@
 import { fetch as expoFetch } from "expo/fetch";
 import { pinnedEventFetch } from "./pinnedStream";
+import {
+	editConversationTurn,
+	sendConversationMessage as sharedSendMessage,
+	steerConversation as sharedSteer,
+	steerQueuedTurn,
+} from "@tallpine/shared/client/conversation";
+import { listShellTerminals, openShellTerminal, type ShellTerminalResponse } from "@tallpine/shared/client/shell";
 import { ApiError, ATTACHMENT_REQUEST_TIMEOUT_MS, apiRequest } from "../api";
+import { apiClient } from "../api/http";
 import { authHeaders, httpBase, type ServerConfig } from "../config";
 import { resolveDefaultChoices } from "./turnSettingsModel";
 import type {
@@ -171,12 +179,9 @@ export async function sendConversationMessage(
 	input: SendMessageInput,
 ): Promise<SendMessageResult> {
 	if (input.excerpts?.length) await requireConversationExcerptSupport(cfg, sessionId);
-	const res = await apiRequest(cfg, conversationPath(sessionId, "/messages"), {
-		method: "POST",
-		headers: input.attachments?.length ? { "X-AO-Attachment-Upload": "1" } : undefined,
-		body: JSON.stringify(input),
-	}, input.attachments?.length ? ATTACHMENT_REQUEST_TIMEOUT_MS : undefined);
-	return (await res.json()) as SendMessageResult;
+	const hasAttachments = Boolean(input.attachments?.length);
+	const client = apiClient(cfg, hasAttachments ? ATTACHMENT_REQUEST_TIMEOUT_MS : undefined);
+	return (await sharedSendMessage(client, sessionId, input, { hasAttachments })) as SendMessageResult;
 }
 
 export async function sendReviewerConversationMessage(
@@ -202,11 +207,7 @@ export async function recoverSentConversationMessage(cfg: ServerConfig, sessionI
 }
 
 export async function steerConversation(cfg: ServerConfig, sessionId: string, text: string, clientMessageId: string) {
-	const res = await apiRequest(cfg, conversationPath(sessionId, "/steer"), {
-		method: "POST",
-		body: JSON.stringify({ text, clientMessageId }),
-	});
-	return res.json();
+	return sharedSteer(apiClient(cfg), sessionId, { text, clientMessageId });
 }
 
 export async function interruptConversation(cfg: ServerConfig, sessionId: string): Promise<void> {
@@ -222,7 +223,7 @@ export async function cancelQueuedConversationTurn(cfg: ServerConfig, sessionId:
 }
 
 export async function promoteQueuedConversationTurn(cfg: ServerConfig, sessionId: string, turnId: string): Promise<void> {
-	await apiRequest(cfg, conversationPath(sessionId, `/turns/${encodeURIComponent(turnId)}/steer`), { method: "POST" });
+	await steerQueuedTurn(apiClient(cfg), sessionId, turnId);
 }
 
 export async function compactConversation(cfg: ServerConfig, sessionId: string): Promise<void> {
@@ -295,10 +296,7 @@ export async function editConversationMessage(
 	text: string,
 	clientMessageId: string,
 ): Promise<void> {
-	await apiRequest(cfg, conversationPath(sessionId, `/turns/${encodeURIComponent(turnId)}/edit`), {
-		method: "POST",
-		body: JSON.stringify({ text, clientMessageId }),
-	});
+	await editConversationTurn(apiClient(cfg), sessionId, turnId, { text, clientMessageId });
 }
 
 export async function setConversationTitle(cfg: ServerConfig, sessionId: string, title: string): Promise<void> {
@@ -364,37 +362,17 @@ export async function getWorkspacePaths(cfg: ServerConfig, sessionId: string): P
 	return { paths: (body.files ?? []).filter((file) => file.status !== "deleted").map((file) => file.path), truncated: Boolean(body.truncated) };
 }
 
-export type ShellTerminal = {
-	handleId: string;
-	projectId?: string;
-	sessionId?: string;
-	workingDir: string;
-	title: string;
-	createdAt: string;
-};
+export type { ShellTerminalResponse as ShellTerminal } from "@tallpine/shared/client/shell";
 
-export async function openSessionShell(
-	cfg: ServerConfig,
-	sessionId: string,
-	projectId: string,
-): Promise<ShellTerminal> {
-	// Mobile presents the session shell as a route rather than a desktop tab strip.
-	// Reuse the existing session-scoped handle so Back → Open shell returns to the
-	// same process instead of leaking a new shell on every visit.
-	const list = await apiRequest(cfg, `${API}/shell-terminals`);
-	const listed = (await list.json()) as { shellTerminals?: ShellTerminal[] };
-	const existing = (listed.shellTerminals ?? []).find((terminal) => terminal.sessionId === sessionId);
-	if (existing) return existing;
-	const res = await apiRequest(cfg, `${API}/shell-terminals`, {
-		method: "POST",
-		body: JSON.stringify({ projectId, sessionId }),
-	});
-	const body = (await res.json()) as { shellTerminal: ShellTerminal };
-	return body.shellTerminal;
-}
-
-export async function closeShellTerminal(cfg: ServerConfig, handleId: string): Promise<void> {
-	await apiRequest(cfg, `${API}/shell-terminals/${encodeURIComponent(handleId)}`, { method: "DELETE" });
+/**
+ * Mobile presents the session shell as a route rather than a desktop tab strip.
+ * Reuse the existing session-scoped handle so Back → Open shell returns to the
+ * same process instead of leaking a new shell on every visit.
+ */
+export async function openSessionShell(cfg: ServerConfig, sessionId: string, projectId: string): Promise<ShellTerminalResponse> {
+	const client = apiClient(cfg);
+	const existing = (await listShellTerminals(client)).find((terminal) => terminal.sessionId === sessionId);
+	return existing ?? openShellTerminal(client, { projectId, sessionId });
 }
 
 /**
@@ -512,7 +490,7 @@ function toSnapshot(wire: WireSnapshot): ConversationSnapshot {
 			activityKind: activity.activityKind as ActivityKind,
 			status: activity.status as ActivityStatus,
 			detail,
-			decisions: readDecisions(detail),
+			decisions: readDecisions(detail as Record<string, unknown>),
 		};
 	});
 	return {
@@ -530,9 +508,11 @@ function toSnapshot(wire: WireSnapshot): ConversationSnapshot {
 	};
 }
 
-function readDecisions(detail: ActivityDetail): DecisionOption[] | undefined {
+// The provider's offered decisions ride in the raw detail payload.
+function readDecisions(detail: Record<string, unknown>): DecisionOption[] | undefined {
 	if (!Array.isArray(detail.decisions)) return undefined;
-	const decisions = detail.decisions.flatMap((option): DecisionOption[] => {
+	const decisions = detail.decisions.flatMap((value: unknown): DecisionOption[] => {
+		const option = value as { id?: unknown; label?: unknown } | null;
 		if (!option || typeof option !== "object" || typeof option.id !== "string" || !option.id) return [];
 		return [{ id: option.id, label: typeof option.label === "string" && option.label ? option.label : option.id }];
 	});

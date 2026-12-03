@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorkspaceSession } from "../types/workspace";
+import { fixtureSession } from "../test/fixture-lane";
 import { CenterPane } from "./CenterPane";
 import { TooltipProvider } from "./ui/tooltip";
 
@@ -20,7 +20,7 @@ const reorderMocks = vi.hoisted(() => ({
 
 const renameSessionMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 
-vi.mock("../lib/rename-session", () => ({ renameSession: renameSessionMock }));
+vi.mock("@tallpine/shared/client/sessions", async (importActual) => ({ ...(await importActual<typeof import("@tallpine/shared/client/sessions")>()), renameSession: renameSessionMock }));
 
 vi.mock("motion/react", () => ({
 	motion: {
@@ -81,19 +81,12 @@ vi.mock("./TerminalPane", () => ({
 	},
 }));
 
-const worker = {
+const worker = fixtureSession({
 	id: "sess-1",
-	workspaceId: "proj-1",
-	workspaceName: "my-app",
 	title: "do the thing",
-	provider: "claude-code",
-	kind: "worker",
 	branch: "ao/sess-1",
-	status: "working",
-	updatedAt: "2026-06-10T00:00:00Z",
 	activity: { state: "active", lastActivityAt: "2026-06-10T00:00:00Z" },
-	prs: [],
-} satisfies WorkspaceSession;
+});
 
 function renderCenterPane(props: Partial<ComponentProps<typeof CenterPane>> = {}) {
 	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -143,7 +136,7 @@ describe("CenterPane toolbar session label", () => {
 		await user.clear(input);
 		await user.type(input, "  clearer task  {Enter}");
 
-		await waitFor(() => expect(renameSessionMock).toHaveBeenCalledWith("sess-1", "clearer task"));
+		await waitFor(() => expect(renameSessionMock).toHaveBeenCalledWith(expect.anything(), "sess-1", "clearer task"));
 		expect(onSelectSessionTerminal).toHaveBeenCalledOnce();
 	});
 

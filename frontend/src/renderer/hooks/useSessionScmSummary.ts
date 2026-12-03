@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient } from "../lib/api-client";
 import { clientForHost } from "../lib/host-clients";
 import { LOCAL_HOST } from "../lib/hosts";
@@ -16,16 +16,6 @@ export async function fetchSessionScmSummary(sessionId: string, hostId?: string)
 	});
 	if (error) throw error;
 	return { prs: data?.prs ?? [], linkedPrs: data?.linkedPrs ?? [] };
-}
-
-export function sessionScmSummaryQueryOptions(sessionId: string, hostId?: string) {
-	return {
-		queryKey: sessionScmSummaryQueryKey(sessionId, hostId),
-		enabled: Boolean(sessionId),
-		queryFn: () => fetchSessionScmSummary(sessionId, hostId),
-		retry: 1,
-		...(hostId ? { refetchInterval: 15_000 } : {}),
-	};
 }
 
 export function useSessionScmSummary(sessionId?: string, enabled = true, hostId?: string) {

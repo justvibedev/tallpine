@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"strings"
 
 	"tallpine.eu/tallpine/backend/internal/brand"
+	"tallpine.eu/tallpine/backend/internal/shellquote"
 )
 
 const (
@@ -81,9 +81,9 @@ func gitShimScript(exe, dir string) string {
 		EnvGitShimHops + "=$((hops + 1))\n" +
 		"export " + EnvGitShimHops + "\n" +
 		`case " $* " in` + "\n" +
-		`*" remote "*|*" config "*) exec ` + singleQuote(exe) + " git-exec " + singleQuote(dir) + ` -- "$@" ;;` + "\n" +
+		`*" remote "*|*" config "*) exec ` + shellquote.Single(exe) + " git-exec " + shellquote.Single(dir) + ` -- "$@" ;;` + "\n" +
 		"esac\n" +
-		"shim=" + singleQuote(dir) + "\n" +
+		"shim=" + shellquote.Single(dir) + "\n" +
 		"me=$$\n" +
 		"tried=${" + EnvGitShimTried + ":-}\n" +
 		"set -f\n" +
@@ -102,10 +102,6 @@ func gitShimScript(exe, dir string) string {
 		"done\n" +
 		`echo "` + brand.CLIName + ` git: git not found on PATH outside the session shim (a wrapper git may lead back to it)" >&2` + "\n" +
 		"exit 127\n"
-}
-
-func singleQuote(value string) string {
-	return "'" + strings.ReplaceAll(value, "'", `'"'"'`) + "'"
 }
 
 // restoreGitShim moves the git shim back in front of the directories the launch

@@ -1,8 +1,6 @@
 export {
-	AGENT_LABELS,
 	AGENT_OPTIONS,
 	agentLabel,
-	hasAgentCapability,
 } from "@tallpine/product-ui";
 export type {
 	AgentAvailability,

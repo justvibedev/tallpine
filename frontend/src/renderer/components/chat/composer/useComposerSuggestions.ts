@@ -2,7 +2,7 @@ import { cloneElement, useCallback, useEffect, useMemo, useState, isValidElement
 import { apiErrorMessage, getApiBaseUrl } from "../../../lib/api-client";
 import { type ComposerImage, type ComposerTrigger } from "../ComposerEditor";
 import { rankFiles, rankSkills, type Suggestion } from "../composerSuggest";
-import type { ChatSkill } from "../../../types/conversation";
+import type { ChatSkill } from "@tallpine/shared/chat/conversation-snapshot";
 import { attachmentURL, IMAGE_ATTACHMENT_PATH } from "@tallpine/shared/chat/attachments";
 import { setChatDraftBoundary } from "../../../lib/chat-draft-boundary";
 import { useComposerDraftState } from "./useComposerDraftState";

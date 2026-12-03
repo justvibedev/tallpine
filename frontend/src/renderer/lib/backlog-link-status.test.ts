@@ -7,6 +7,7 @@ const link = (kind: string, ref: string, createdAt = "2026-10-01T00:00:00Z"): Ba
 const session = (id: string, extra: Partial<WorkspaceSession> = {}): WorkspaceSession => ({
 	id,
 	workspaceId: "proj-1",
+	kanbanColumn: "building",
 	workspaceName: "Project",
 	title: `title ${id}`,
 	provider: "claude-code",

@@ -26,7 +26,7 @@ import {
 	chatFixtureLongHistory,
 	chatFixtureSettled,
 } from "../../lib/chat-fixture";
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { apiClient } from "../../lib/api-client";
 import { useUiStore } from "../../stores/ui-store";
 import { renderChat as render } from "../../test/render-chat";
@@ -420,7 +420,7 @@ describe("ChatWorkspace timeline", () => {
 		await user.clear(input);
 		await user.type(input, "Focused review{Enter}");
 
-		await waitFor(() => expect(renameSessionMock).toHaveBeenCalledWith(chatSession.id, "Focused review"));
+		await waitFor(() => expect(renameSessionMock).toHaveBeenCalledWith(expect.anything(), chatSession.id, "Focused review"));
 		await waitFor(() => expect(onSessionRenamed).toHaveBeenCalledOnce());
 	});
 

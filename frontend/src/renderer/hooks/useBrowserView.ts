@@ -1,4 +1,4 @@
-import type { BrowserAgentActivityState, BrowserDevToolsPlacement, BrowserDevToolsState, BrowserFindState, BrowserNavState, BrowserTabState } from "../../main/browser-view-host";
+import type { BrowserAgentActivityState, BrowserDevToolsPlacement, BrowserDevToolsState, BrowserFindState, BrowserNavState, BrowserTabState } from "../../shared/ipc-types/browser-view";
 import type { BrowserAnnotationActionInput, BrowserAnnotationStatePayload } from "../../shared/browser-annotations";
 import type { BrowserProfileViewState } from "../../shared/browser-profiles";
 import type { UseBrowserViewOptions } from "./browser-view/browser-view-types";

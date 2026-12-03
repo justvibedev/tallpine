@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/browserruntime"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -46,7 +46,7 @@ func (s *Service) WithNotifier(n notifier, log *slog.Logger) *Service {
 // handoffArgs validates and normalizes a handoff's arguments: a reason, an
 // optional URL glob, and a timeout in milliseconds.
 func handoffArgs(args map[string]interface{}) (map[string]interface{}, time.Duration, error) {
-	invalid := func(message string) error { return apierr.Invalid(handoffInvalidReason, message, nil) }
+	invalid := func(message string) error { return apperr.Invalid(handoffInvalidReason, message, nil) }
 	reason, _ := args["reason"].(string)
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
@@ -94,7 +94,7 @@ func (s *Service) executeHandoff(
 	// handoff would queue behind the first with its notification already
 	// raised and no banner to act on: refuse it here instead.
 	if !s.claimHandoff(session.ID) {
-		return browserruntime.Result{}, apierr.Conflict("BROWSER_HANDOFF_ACTIVE",
+		return browserruntime.Result{}, apperr.Conflict("BROWSER_HANDOFF_ACTIVE",
 			"This session is already waiting on the person; wait for that handoff to end", nil)
 	}
 	defer s.releaseHandoff(session.ID)

@@ -1,4 +1,4 @@
-import { toKanbanColumn, type WorkspaceSession, type WorkspaceSummary } from "../types/workspace";
+import type { WorkspaceSession, WorkspaceSummary } from "../types/workspace";
 import { LOCAL_HOST, refKey } from "../lib/hosts";
 
 /** Host-qualified sessions with an in-flight optimistic kill. */
@@ -15,7 +15,7 @@ function markTerminated(sessionId: string, hostId?: string) {
 				...session,
 				isTerminated: true,
 				status: "terminated",
-				kanbanColumn: toKanbanColumn(undefined, "terminated"),
+				kanbanColumn: "archive",
 			}
 			: session;
 }

@@ -1,5 +1,5 @@
 import { splitArtifacts, splitHeadline } from "@tallpine/shared/chat/automation/worker-reports";
-import type { ConversationItem } from "../../types/conversation";
+import type { ConversationItem } from "@tallpine/shared/chat/conversation-activity";
 import { asksOwnerAtEnd, finalReply, hasResultMarker, isWorkerLead, workerUpdatesOf } from "./WorkerUpdates";
 import { groupHasHumanPrompt, type TimelineGroup } from "./timeline-groups";
 

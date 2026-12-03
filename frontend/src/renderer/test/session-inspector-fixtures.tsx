@@ -48,6 +48,7 @@ export const session = (
 ): WorkspaceSession => ({
   id: "sess-1",
   workspaceId: "ws-1",
+  kanbanColumn: "building",
   workspaceName: "my-app",
   title: "do the thing",
   provider: "claude-code",

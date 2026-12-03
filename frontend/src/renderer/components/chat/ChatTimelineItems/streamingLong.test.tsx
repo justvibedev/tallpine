@@ -1,6 +1,6 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConversationMessage } from "../../../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
 import { AssistantMessage } from "../ChatTimelineItems";
 import { TooltipProvider } from "../../ui/tooltip";
 

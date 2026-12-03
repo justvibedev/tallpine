@@ -5,6 +5,7 @@ import type {
 	ConversationSnapshot,
 	ConversationTurn,
 } from "./types";
+import { can } from "./types";
 import { humanMessageTitle, previewText } from "@tallpine/shared/chat/timeline-text";
 import { stagedAttachmentParts } from "./messageAttachments";
 
@@ -262,8 +263,9 @@ export function sameEditableTurns(
 	return same(a.editable, b.editable) && same(a.reconstructed, b.reconstructed);
 }
 
+/** The daemon withholds `rollback` while it cannot roll back (for example, hibernated); this only reads it. */
 export function canRollbackTurn(snapshot: ConversationSnapshot, turn: ConversationTurn): boolean {
-	return snapshot.controller.state !== "hibernated" && snapshot.capabilities?.includes("rollback") === true &&
+	return can(snapshot, "rollback") &&
 		!snapshot.turns.some((candidate) => candidate.state === "running" || candidate.state === "queued") &&
 		turn.state !== "running" && turn.state !== "queued" &&
 		Boolean(turn.providerTurnId) &&

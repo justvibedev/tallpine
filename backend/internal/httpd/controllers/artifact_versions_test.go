@@ -131,7 +131,7 @@ func artifactVersionServer(t *testing.T) (*httptest.Server, *fakeArtifactVersion
 	svc.sessions["tp-1"] = s
 
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Sessions: svc, ArtifactVersions: fake}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: svc, ArtifactVersions: fake}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv, fake, dir
 }

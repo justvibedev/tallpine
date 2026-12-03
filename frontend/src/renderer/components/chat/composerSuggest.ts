@@ -11,7 +11,7 @@
  * ordinary text for the agent.
  */
 
-import type { ChatSkill } from "../../types/conversation";
+import type { ChatSkill } from "@tallpine/shared/chat/conversation-snapshot";
 
 /** What kind of thing the caret is currently completing. */
 export type TriggerKind = "skill" | "file";

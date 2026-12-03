@@ -5,7 +5,9 @@ declare const __TALLPINE_TEAM_ID__: string | undefined;
 declare const __TALLPINE_BUILD_INFO__: { version: string; commit: string; date: string; dirty: string } | undefined;
 import "./debug-switch-guard-startup"; // first: a packaged build refuses debugging switches before anything else runs
 import {
-app
+app,
+BaseWindow,
+BrowserWindow
 } from "electron";
 import { execFile } from "node:child_process";
 import os from "node:os";
@@ -14,6 +16,7 @@ import { BUNDLE_ID, PRODUCT_NAME } from "../shared/brand";
 import { resolveDesktopDataDir } from "./desktop-data-dir";
 import { DEV_REAL_DATA_ENV, isolateDevSessionEnv } from "./dev-session-isolation";
 import { resolveUserDataDir } from "./user-data-path";
+import { installTestBackground, testBackgroundEnabled } from "./test-background";
 
 
 
@@ -59,6 +62,10 @@ if (devSessionIsolation) {
 }
 
 app.setName(app.isPackaged ? APP_DISPLAY_NAME : `${APP_DISPLAY_NAME} (dev)`);
+
+// Test launches (e2e, perf) never take focus, show a Dock icon or ask on quit (B896).
+export const testBackground = testBackgroundEnabled(process.env);
+if (testBackground) installTestBackground(app, [BaseWindow, BrowserWindow]);
 
 // The native macOS About panel (menu role "about") shows the build commit too.
 app.setAboutPanelOptions({ applicationVersion: app.getVersion(), credits: aboutDetail() });

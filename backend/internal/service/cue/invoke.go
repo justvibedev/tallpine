@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	"tallpine.eu/tallpine/backend/internal/service/shellterm"
 )
@@ -36,18 +36,18 @@ func (s *Service) Invoke(ctx context.Context, cueID domain.CueID, input InvokeIn
 		return InvokeResult{}, fmt.Errorf("cue: store is required")
 	}
 	if strings.TrimSpace(string(cueID)) == "" {
-		return InvokeResult{}, apierr.Invalid("INVALID_CUE_ID", "Cue id is required", nil)
+		return InvokeResult{}, apperr.Invalid("INVALID_CUE_ID", "Cue id is required", nil)
 	}
 	cue, ok, err := s.store.SelectCueByID(ctx, cueID)
 	if err != nil {
 		return InvokeResult{}, err
 	}
 	if !ok {
-		return InvokeResult{}, apierr.NotFound("CUE_NOT_FOUND", "Unknown cue")
+		return InvokeResult{}, apperr.NotFound("CUE_NOT_FOUND", "Unknown cue")
 	}
 	if cue.Type == domain.CueTypeCommand {
 		if !input.AllowDirectCommand {
-			return InvokeResult{}, apierr.Forbidden("CUE_COMMAND_LOOPBACK_REQUIRED", "Command Cues can only run through the local daemon")
+			return InvokeResult{}, apperr.Forbidden("CUE_COMMAND_LOOPBACK_REQUIRED", "Command Cues can only run through the local daemon")
 		}
 		if s.terminals == nil {
 			return InvokeResult{}, fmt.Errorf("cue: command terminals are required")
@@ -68,14 +68,14 @@ func (s *Service) Invoke(ctx context.Context, cueID domain.CueID, input InvokeIn
 
 	if input.SessionID != "" {
 		if strings.TrimSpace(string(input.SessionID)) == "" {
-			return InvokeResult{}, apierr.Invalid("INVALID_SESSION_ID", "Session id must not be blank", nil)
+			return InvokeResult{}, apperr.Invalid("INVALID_SESSION_ID", "Session id must not be blank", nil)
 		}
 		sess, err := s.sessions.Get(ctx, input.SessionID)
 		if err != nil {
 			return InvokeResult{}, err
 		}
 		if !sessionMessageable(sess, cue.ProjectID) {
-			return InvokeResult{}, apierr.Conflict("CUE_TARGET_UNAVAILABLE", "This session cannot accept the cue. Select an available session in the cue's project.", nil)
+			return InvokeResult{}, apperr.Conflict("CUE_TARGET_UNAVAILABLE", "This session cannot accept the cue. Select an available session in the cue's project.", nil)
 		}
 		if err := ctx.Err(); err != nil {
 			return InvokeResult{}, err

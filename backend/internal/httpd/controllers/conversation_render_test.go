@@ -39,8 +39,8 @@ func renderRouter(t *testing.T, dataDir string, svc controllers.ConversationServ
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{DataDir: dataDir}, log, nil, httpd.APIDeps{
-		Sessions:      newFakeSessionService(),
-		Conversations: svc,
+		SessionsDeps:      httpd.SessionsDeps{Sessions: newFakeSessionService()},
+		ConversationsDeps: httpd.ConversationsDeps{Conversations: svc},
 	}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv
@@ -267,7 +267,8 @@ func TestRenderRoutesAcceptA25MiBPage(t *testing.T) {
 	svc := &renderCheckStub{renderStub: &renderStub{fakeConversationService: &fakeConversationService{}}}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{DataDir: t.TempDir()}, log, nil, httpd.APIDeps{
-		Sessions: newFakeSessionService(), Conversations: svc,
+		SessionsDeps:      httpd.SessionsDeps{Sessions: newFakeSessionService()},
+		ConversationsDeps: httpd.ConversationsDeps{Conversations: svc},
 	}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 
@@ -320,7 +321,8 @@ func TestRenderCheckRouteReturnsTheScreenshotAndNamesTheOrigin(t *testing.T) {
 			svc := &renderCheckStub{renderStub: &renderStub{fakeConversationService: &fakeConversationService{}}, checkErr: tc.err}
 			log := slog.New(slog.NewTextHandler(io.Discard, nil))
 			srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{DataDir: t.TempDir()}, log, nil, httpd.APIDeps{
-				Sessions: newFakeSessionService(), Conversations: svc,
+				SessionsDeps:      httpd.SessionsDeps{Sessions: newFakeSessionService()},
+				ConversationsDeps: httpd.ConversationsDeps{Conversations: svc},
 			}, httpd.ControlDeps{}))
 			t.Cleanup(srv.Close)
 

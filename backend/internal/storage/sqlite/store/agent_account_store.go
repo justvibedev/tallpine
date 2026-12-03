@@ -96,14 +96,30 @@ func (s *Store) GetAgentAccountDefault(ctx context.Context, p domain.AgentAccoun
 	return id, true, nil
 }
 
-// SetAgentAccountDefault makes accountID the provider's account for new sessions.
-func (s *Store) SetAgentAccountDefault(ctx context.Context, p domain.AgentAccountProvider, accountID string) error {
+// SetAgentAccountDefault makes accountID the provider's account for new
+// sessions, picked at at.
+func (s *Store) SetAgentAccountDefault(ctx context.Context, p domain.AgentAccountProvider, accountID string, at time.Time) error {
 	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
-	if err := s.qw.SetAgentAccountDefault(ctx, gen.SetAgentAccountDefaultParams{Provider: string(p), AccountID: accountID}); err != nil {
+	if err := s.qw.SetAgentAccountDefault(ctx, gen.SetAgentAccountDefaultParams{
+		Provider: string(p), AccountID: accountID, SetAt: sql.NullTime{Time: at.UTC(), Valid: true},
+	}); err != nil {
 		return fmt.Errorf("set %s account default: %w", p, err)
 	}
 	return nil
+}
+
+// GetAgentAccountDefaultSetAt returns when the provider's default was last
+// picked; ok is false when there is no default or it predates the record.
+func (s *Store) GetAgentAccountDefaultSetAt(ctx context.Context, p domain.AgentAccountProvider) (time.Time, bool, error) {
+	at, err := s.qr.GetAgentAccountDefaultSetAt(ctx, string(p))
+	if errors.Is(err, sql.ErrNoRows) {
+		return time.Time{}, false, nil
+	}
+	if err != nil {
+		return time.Time{}, false, fmt.Errorf("read %s account default time: %w", p, err)
+	}
+	return at.Time, at.Valid, nil
 }
 
 // BindSessionAgentAccount records the account a session uses from at on.
@@ -128,6 +144,19 @@ func (s *Store) GetSessionAgentAccount(ctx context.Context, id domain.SessionID,
 		return "", false, fmt.Errorf("read session %s %s account: %w", id, p, err)
 	}
 	return accountID, true, nil
+}
+
+// GetSessionAgentAccountBinding returns the account the session uses now for
+// the provider and when it was bound to it.
+func (s *Store) GetSessionAgentAccountBinding(ctx context.Context, id domain.SessionID, p domain.AgentAccountProvider) (string, time.Time, bool, error) {
+	row, err := s.qr.GetSessionAgentAccountBinding(ctx, gen.GetSessionAgentAccountBindingParams{SessionID: string(id), Provider: string(p)})
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", time.Time{}, false, nil
+	}
+	if err != nil {
+		return "", time.Time{}, false, fmt.Errorf("read session %s %s account binding: %w", id, p, err)
+	}
+	return row.AccountID, row.BoundAt, true, nil
 }
 
 // AgentAccountUsageSince sums model usage per account, UTC day and model,

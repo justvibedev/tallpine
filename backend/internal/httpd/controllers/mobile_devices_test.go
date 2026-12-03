@@ -47,7 +47,7 @@ func newRosterServer(t *testing.T, roster *fakeRoster, live liveSet) *httptest.S
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log,
-		nil, httpd.APIDeps{DeviceRoster: roster, DeviceLive: live}, httpd.ControlDeps{}))
+		nil, httpd.APIDeps{MobileDeps: httpd.MobileDeps{DeviceRoster: roster, DeviceLive: live}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -110,7 +110,7 @@ func TestListDevicesFallsBackToPresenceWhenDeviceLiveOmitted(t *testing.T) {
 
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log,
-		nil, httpd.APIDeps{DeviceRoster: roster, Presence: tracker}, httpd.ControlDeps{}))
+		nil, httpd.APIDeps{MobileDeps: httpd.MobileDeps{DeviceRoster: roster, Presence: tracker}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 
 	res, err := http.Get(srv.URL + "/api/v1/mobile/devices")
@@ -187,7 +187,7 @@ func TestListDevicesReportsNotificationsEnabled(t *testing.T) {
 func TestMobileDeviceRoutesUnavailableWithoutRegistry(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log,
-		nil, httpd.APIDeps{DeviceRoster: nil, DeviceLive: fakeLive{}}, httpd.ControlDeps{}))
+		nil, httpd.APIDeps{MobileDeps: httpd.MobileDeps{DeviceRoster: nil, DeviceLive: fakeLive{}}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 
 	cases := []struct {
@@ -295,7 +295,7 @@ func TestRosterRoutesBlockedOnLANListener(t *testing.T) {
 func TestRosterMountedRoutesAreLANBlocked(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	router := httpd.NewRouterWithControl(config.Config{}, log, nil,
-		httpd.APIDeps{DeviceRoster: &fakeRoster{}, DeviceLive: fakeLive{}}, httpd.ControlDeps{})
+		httpd.APIDeps{MobileDeps: httpd.MobileDeps{DeviceRoster: &fakeRoster{}, DeviceLive: fakeLive{}}}, httpd.ControlDeps{})
 
 	checked := 0
 	err := chi.Walk(router, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {

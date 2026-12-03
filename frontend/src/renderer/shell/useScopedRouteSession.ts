@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { agentModelsQueryOptions } from "../hooks/useAgentModelsQuery";
 import { apiClient, apiErrorMessage } from "../lib/api-client";
 import { STANDALONE_WORKSPACE_ID, type WorkspaceSummary } from "../types/workspace";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 
 export function useScopedRouteSession({ queryClient, workspaces, remoteWorkspaces, routeParams }: {
 	queryClient: QueryClient;

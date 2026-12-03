@@ -5,6 +5,7 @@ import { INSPECTOR_SEPARATOR_RESERVE_PX, inspectorMaxWidthPx } from "../lib/insp
 import { isMacPlatform } from "../lib/platform";
 import type { InspectorView } from "../stores/ui-store";
 import { ResizeHandle } from "./ResizeHandle";
+import { browserCanvasWidthStorageKey, inspectorWidthStorageKey } from "../lib/storage-keys";
 
 const inspectorWidthVar = "--tallpine-inspector-w";
 const noDragStyle = isMacPlatform() ? ({ WebkitAppRegion: "no-drag" } as CSSProperties) : undefined;
@@ -27,7 +28,7 @@ export function inspectorSizing(view: InspectorView): InspectorSizing {
 		minWidth: 460,
 		maxPercent: 68,
 		mode: "browser",
-		storageKey: "ao.workspace.browser.canvasWidthPx",
+		storageKey: browserCanvasWidthStorageKey,
 	};
 	return {
 		chatMinWidth: 560,
@@ -35,7 +36,7 @@ export function inspectorSizing(view: InspectorView): InspectorSizing {
 		minWidth: view === "files" ? 460 : 340,
 		maxPercent: 55,
 		mode: view === "files" ? "files" : "utility",
-		storageKey: "ao.inspector.widthPx",
+		storageKey: inspectorWidthStorageKey,
 	};
 }
 

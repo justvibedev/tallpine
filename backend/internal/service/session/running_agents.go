@@ -3,8 +3,8 @@ package session
 import (
 	"context"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	sessionmanager "tallpine.eu/tallpine/backend/internal/session_manager"
 )
 
@@ -28,7 +28,7 @@ type StopAllAgentsOutcome struct {
 func (s *Service) runningAgentsCommander() (runningAgentsCommander, error) {
 	manager, ok := s.manager.(runningAgentsCommander)
 	if !ok {
-		return nil, apierr.Conflict("AGENT_EXIT_UNSUPPORTED", "This build cannot stop agents independently", nil)
+		return nil, apperr.Conflict("AGENT_EXIT_UNSUPPORTED", "This build cannot stop agents independently", nil)
 	}
 	return manager, nil
 }

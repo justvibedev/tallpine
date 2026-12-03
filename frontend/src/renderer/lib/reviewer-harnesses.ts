@@ -1,4 +1,4 @@
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 
 // Reviewers are a narrower vocabulary than worker agents on purpose: a
 // reviewer-only tool must not become a valid worker, and the daemon rejects
@@ -30,4 +30,16 @@ export const WORKER_DEFAULT_REVIEWERS: Readonly<Partial<Record<string, ReviewerH
 
 export function toReviewerHarnessId(value?: string): ReviewerHarnessId | undefined {
 	return value && KNOWN_REVIEWER_HARNESS_IDS.has(value) ? (value as ReviewerHarnessId) : undefined;
+}
+
+/**
+ * The reviewer a project's workers get when the project names none and no
+ * app-wide reviewer default is set, for a project being created. Claude Code
+ * and Codex workers inherit their own harness; any other reviewer-capable
+ * worker (Kiro, DeepSeek) has it pinned at creation (domain
+ * pinNewProjectReviewer), so a Kiro-only project never reviews with Claude
+ * Code unasked. Only a worker that cannot review falls back to Claude Code.
+ */
+export function newProjectReviewerFor(workerAgent: string): ReviewerHarnessId {
+	return toReviewerHarnessId(workerAgent) ?? "claude-code";
 }

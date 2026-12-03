@@ -14,8 +14,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/service/ownermsg"
 )
 
@@ -103,11 +103,11 @@ type CreateInput struct {
 // refused; a match with an answered one only without Reask.
 func (s *Service) Create(ctx context.Context, project domain.ProjectID, actor Actor, in CreateInput) (domain.OwnerAsk, error) {
 	if actor.Kind != domain.BacklogOriginOrchestrator || actor.SessionID == "" {
-		return domain.OwnerAsk{}, apierr.Forbidden("ASK_ORCHESTRATOR_ONLY", "Only an orchestrator asks the owner; a worker reports to its orchestrator")
+		return domain.OwnerAsk{}, apperr.Forbidden("ASK_ORCHESTRATOR_ONLY", "Only an orchestrator asks the owner; a worker reports to its orchestrator")
 	}
 	in.Text, in.Reason, in.About, in.Reask = strings.TrimSpace(in.Text), strings.TrimSpace(in.Reason), strings.TrimSpace(in.About), strings.TrimSpace(in.Reask)
 	if err := domain.ValidateAsk(in.Text, in.Reason, in.About, in.Options, in.Recommended, in.Reask); err != nil {
-		return domain.OwnerAsk{}, apierr.Invalid("ASK_INVALID", err.Error(), nil)
+		return domain.OwnerAsk{}, apperr.Invalid("ASK_INVALID", err.Error(), nil)
 	}
 	sid := domain.SessionID(actor.SessionID)
 	rec, ok, err := s.d.Store.GetSession(ctx, sid)
@@ -115,7 +115,7 @@ func (s *Service) Create(ctx context.Context, project domain.ProjectID, actor Ac
 		return domain.OwnerAsk{}, err
 	}
 	if !ok || rec.ProjectID != project {
-		return domain.OwnerAsk{}, apierr.Forbidden("ASK_WRONG_PROJECT", "This session is not an orchestrator of that project")
+		return domain.OwnerAsk{}, apperr.Forbidden("ASK_WRONG_PROJECT", "This session is not an orchestrator of that project")
 	}
 	lane, err := s.d.Store.SessionLane(ctx, sid)
 	if err != nil {
@@ -125,7 +125,7 @@ func (s *Service) Create(ctx context.Context, project domain.ProjectID, actor Ac
 	if lane.LaneItemID != "" {
 		it, ok, err := s.d.Store.GetBacklogItem(ctx, lane.LaneItemID)
 		if err != nil || !ok {
-			return domain.OwnerAsk{}, apierr.Internal("ASK_LANE_UNKNOWN", "Could not resolve this orchestrator's lane; try again")
+			return domain.OwnerAsk{}, apperr.Internal("ASK_LANE_UNKNOWN", "Could not resolve this orchestrator's lane; try again")
 		}
 		laneRef = it.Ref()
 	}
@@ -168,11 +168,11 @@ func (s *Service) Create(ctx context.Context, project domain.ProjectID, actor Ac
 // declined finding may ask again.
 func (s *Service) CreateSystem(ctx context.Context, project domain.ProjectID, origin string, in CreateInput) (domain.OwnerAsk, error) {
 	if origin == "" || origin == domain.AskOriginOrchestrator {
-		return domain.OwnerAsk{}, apierr.Invalid("ASK_ORIGIN_INVALID", "A daemon ask needs its own origin", nil)
+		return domain.OwnerAsk{}, apperr.Invalid("ASK_ORIGIN_INVALID", "A daemon ask needs its own origin", nil)
 	}
 	in.Text, in.Reason, in.About = strings.TrimSpace(in.Text), strings.TrimSpace(in.Reason), strings.TrimSpace(in.About)
 	if err := domain.ValidateAsk(in.Text, in.Reason, in.About, in.Options, in.Recommended, ""); err != nil {
-		return domain.OwnerAsk{}, apierr.Invalid("ASK_INVALID", err.Error(), nil)
+		return domain.OwnerAsk{}, apperr.Invalid("ASK_INVALID", err.Error(), nil)
 	}
 	now := s.d.Now()
 	a := domain.OwnerAsk{
@@ -187,14 +187,14 @@ func (s *Service) CreateSystem(ctx context.Context, project domain.ProjectID, or
 				continue
 			}
 			if e.Matches(a.About, a.Text) {
-				return apierr.Conflict("ASK_ALREADY_OPEN", fmt.Sprintf("%s already asks this and is still open", e.Ref), askDetails(e))
+				return apperr.Conflict("ASK_ALREADY_OPEN", fmt.Sprintf("%s already asks this and is still open", e.Ref), askDetails(e))
 			}
 			if e.Lane == "" {
 				open++
 			}
 		}
 		if open >= domain.MaxOpenAsks {
-			return apierr.Conflict("ASK_LIMIT", fmt.Sprintf("There are already %d open asks in the main chat", domain.MaxOpenAsks), nil)
+			return apperr.Conflict("ASK_LIMIT", fmt.Sprintf("There are already %d open asks in the main chat", domain.MaxOpenAsks), nil)
 		}
 		return nil
 	})
@@ -232,7 +232,7 @@ func checkCreate(existing []domain.OwnerAsk, a *domain.OwnerAsk, reask string) e
 				laneOpen++
 			}
 			if e.Matches(a.About, a.Text) {
-				return apierr.Conflict("ASK_ALREADY_OPEN", fmt.Sprintf("%s already asks this and is still open: wait for the owner, do not ask again", e.Ref), askDetails(*e))
+				return apperr.Conflict("ASK_ALREADY_OPEN", fmt.Sprintf("%s already asks this and is still open: wait for the owner, do not ask again", e.Ref), askDetails(*e))
 			}
 		}
 		if e.State == domain.AskAnswered && e.Matches(a.About, a.Text) {
@@ -241,12 +241,12 @@ func checkCreate(existing []domain.OwnerAsk, a *domain.OwnerAsk, reask string) e
 	}
 	if answered != nil {
 		if reask == "" {
-			return apierr.Conflict("ASK_ALREADY_ANSWERED", fmt.Sprintf("The owner already answered this as %s (%s); use that answer, or add --reask \"<why>\" if things changed", answered.Ref, answered.Answer.Text), askDetails(*answered))
+			return apperr.Conflict("ASK_ALREADY_ANSWERED", fmt.Sprintf("The owner already answered this as %s (%s); use that answer, or add --reask \"<why>\" if things changed", answered.Ref, answered.Answer.Text), askDetails(*answered))
 		}
 		a.ReaskOf, a.ReaskReason = answered.Ref, reask
 	}
 	if laneOpen >= domain.MaxOpenAsks {
-		return apierr.Conflict("ASK_LIMIT", fmt.Sprintf("There are already %d open asks in this chat: wait for answers or withdraw some (tallpine ask ls)", domain.MaxOpenAsks), nil)
+		return apperr.Conflict("ASK_LIMIT", fmt.Sprintf("There are already %d open asks in this chat: wait for answers or withdraw some (tallpine ask ls)", domain.MaxOpenAsks), nil)
 	}
 	return nil
 }
@@ -281,13 +281,13 @@ func (s *Service) load(ctx context.Context, project domain.ProjectID, ref string
 		return a, err
 	}
 	if !ok {
-		return a, apierr.NotFound("ASK_NOT_FOUND", "No ask "+ref+" in this project")
+		return a, apperr.NotFound("ASK_NOT_FOUND", "No ask "+ref+" in this project")
 	}
 	return a, nil
 }
 
 func notOpen(a domain.OwnerAsk) error {
-	return apierr.Conflict("ASK_NOT_OPEN", fmt.Sprintf("%s is %s: only an open ask can change", a.Ref, a.State), askDetails(a))
+	return apperr.Conflict("ASK_NOT_OPEN", fmt.Sprintf("%s is %s: only an open ask can change", a.Ref, a.State), askDetails(a))
 }
 
 // Answer records the owner's answer. The owner answers directly and the answer
@@ -303,7 +303,7 @@ func (s *Service) Answer(ctx context.Context, project domain.ProjectID, actor Ac
 	}
 	ans, err := a.ResolveAskAnswer(in.Option, in.Other)
 	if err != nil {
-		return a, false, apierr.Invalid("ASK_ANSWER_INVALID", err.Error(), nil)
+		return a, false, apperr.Invalid("ASK_ANSWER_INVALID", err.Error(), nil)
 	}
 	relayed := false
 	switch actor.Kind {
@@ -319,7 +319,7 @@ func (s *Service) Answer(ctx context.Context, project domain.ProjectID, actor Ac
 		}
 		ans.Relayed, ans.MessageID = true, mid
 	default:
-		return a, false, apierr.Forbidden("ASK_ANSWER_FORBIDDEN", "Only the owner answers an ask; an orchestrator relays the owner's message")
+		return a, false, apperr.Forbidden("ASK_ANSWER_FORBIDDEN", "Only the owner answers an ask; an orchestrator relays the owner's message")
 	}
 	closed, err := a.Answered(ans, s.d.Now())
 	if err != nil {
@@ -363,7 +363,7 @@ func (s *Service) Answer(ctx context.Context, project domain.ProjectID, actor Ac
 // orchestrator only those of its own lane (or the main chat).
 func (s *Service) Withdraw(ctx context.Context, project domain.ProjectID, actor Actor, ref, reason string) (domain.OwnerAsk, error) {
 	if actor.Kind != domain.BacklogOriginHuman && actor.Kind != domain.BacklogOriginOrchestrator {
-		return domain.OwnerAsk{}, apierr.Forbidden("ASK_WITHDRAW_FORBIDDEN", "Only an orchestrator or the owner withdraws an ask")
+		return domain.OwnerAsk{}, apperr.Forbidden("ASK_WITHDRAW_FORBIDDEN", "Only an orchestrator or the owner withdraws an ask")
 	}
 	reason = strings.TrimSpace(reason)
 	a, err := s.load(ctx, project, ref)
@@ -375,14 +375,14 @@ func (s *Service) Withdraw(ctx context.Context, project domain.ProjectID, actor 
 	// it filed, so no orchestrator withdraws those.
 	if actor.Kind == domain.BacklogOriginOrchestrator {
 		if a.FiledByDaemon() {
-			return a, apierr.Forbidden("ASK_DAEMON_OWNED", a.Ref+" was asked by Tallpine itself: only the owner withdraws it")
+			return a, apperr.Forbidden("ASK_DAEMON_OWNED", a.Ref+" was asked by Tallpine itself: only the owner withdraws it")
 		}
 		lane, err := s.d.Store.SessionLane(ctx, domain.SessionID(actor.SessionID))
 		if err != nil {
 			return a, err
 		}
 		if lane.LaneItemID != a.Lane {
-			return a, apierr.Forbidden("ASK_WRONG_LANE", a.Ref+" belongs to another chat (lane): only the orchestrator that asked it, or the owner, withdraws it")
+			return a, apperr.Forbidden("ASK_WRONG_LANE", a.Ref+" belongs to another chat (lane): only the orchestrator that asked it, or the owner, withdraws it")
 		}
 	}
 	return s.withdraw(ctx, a, reason)
@@ -433,7 +433,7 @@ func (s *Service) WithdrawLane(ctx context.Context, project domain.ProjectID, la
 }
 
 func apiCode(err error) string {
-	var ae *apierr.Error
+	var ae *apperr.Error
 	if errors.As(err, &ae) {
 		return ae.Code
 	}

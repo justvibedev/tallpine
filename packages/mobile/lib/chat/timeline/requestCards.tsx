@@ -18,7 +18,8 @@ import {
 	toggleInputValue,
 	validateInput,
 } from "../elicitationModel";
-import type { ConversationActivity, InputProperty } from "../types";
+import type { InputProperty } from "../elicitationModel";
+import type { ConversationActivity } from "../types";
 import { userFacingError } from "../../connectionError";
 import { PRODUCT_NAME } from "../../brand";
 import { LabelValue } from "./activityRows";

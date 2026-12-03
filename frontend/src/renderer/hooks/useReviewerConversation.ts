@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { restoreSessionReviewer } from "@tallpine/shared/client/reviews";
 import { useCallback } from "react";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiErrorMessage } from "../lib/api-client";
 import { clientForSessionHost } from "../lib/host-clients";
 import { mergeConversationPages, toSnapshot, type ConversationSendInput } from "./conversation";
@@ -8,7 +9,7 @@ import { mergeConversationPages, toSnapshot, type ConversationSendInput } from "
 import { sessionReviewsQueryKey } from "../lib/session-reviews";
 import { workspaceQueryKeyForHost } from "./useWorkspaceQuery";
 
-import type { ChatModel, TurnSettings } from "../types/conversation";
+import type { ChatModel, TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 
 type WireSnapshot = components["schemas"]["ConversationSnapshotResponse"];
 const PAGE_SIZE = 200;
@@ -71,10 +72,7 @@ export function useReviewerConversationCommands(reviewId: string | undefined, ho
 	}, [hostId, queryClient, reviewId]);
 	const resume = useMutation({
 		mutationFn: async ({ workerSessionId, targetHostId }: { workerSessionId: string; targetReviewId: string; targetHostId?: string }) => {
-			const { error } = await clientForSessionHost(targetHostId).POST("/api/v1/sessions/{sessionId}/reviews/restore", {
-				params: { path: { sessionId: workerSessionId } },
-			});
-			if (error) throw error;
+			await restoreSessionReviewer(clientForSessionHost(targetHostId), workerSessionId);
 		},
 		onSettled: async (_data, _error, { workerSessionId, targetReviewId, targetHostId }) => {
 			await Promise.all([

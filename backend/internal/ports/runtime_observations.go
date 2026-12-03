@@ -71,7 +71,10 @@ type ActivitySignal struct {
 	// ApprovalRequestID names the pending approval, for `session approve|deny`.
 	ApprovalRequestID string
 	ToolUseID         string
-	SubagentID        string
+	// ToolInput is a chat tool call's command line, bounded, when the provider
+	// reported one. It only feeds the long-tool-call notice to the orchestrator.
+	ToolInput  string
+	SubagentID string
 	// RunningSubagentIDs is Claude's authoritative parent task snapshot.
 	// Codex provides child start/stop events instead and leaves this nil.
 	RunningSubagentIDs *[]string

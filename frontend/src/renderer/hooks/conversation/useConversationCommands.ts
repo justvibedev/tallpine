@@ -9,7 +9,8 @@ import { useConversationAgentMutations } from "./useConversationAgentMutations";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { apiErrorCode, apiErrorMessage } from "../../lib/api-client";
-import type { ChatEditOutcome, ChatSteerOutcome, QueuedMessageEditOptions, TurnSettings } from "../../types/conversation";
+import type { ChatEditOutcome, ChatSteerOutcome, QueuedMessageEditOptions } from "@tallpine/shared/chat/conversation";
+import type { TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 
 import { conversationQueryKey, ConversationLocalEcho } from "./conversation-state";
 import { sendConversationMessage, echoConversationBeforeSend, dropConversationEcho, chooseConversationStartSettings, buildRetryControl, compactUnavailableMessage, editConversationMessage, steerConversation } from "./conversation-command-actions";

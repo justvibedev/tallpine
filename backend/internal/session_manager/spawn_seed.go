@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"tallpine.eu/tallpine/backend/internal/domain"
+	"tallpine.eu/tallpine/backend/internal/session_manager/spawn"
 )
 
 // spawnCreateSeed claims a prepared task or creates the seed row.
@@ -88,7 +89,7 @@ func (m *Manager) spawnBindAndBuildPrompts(ctx context.Context, st *spawnState) 
 	prep := st.prep
 	id := st.id
 	if m.agentAccounts != nil {
-		if err := m.agentAccounts.BindSession(ctx, id, cfg.Harness, cfg.AgentAccountID); err != nil {
+		if err := m.bindSpawnAccount(ctx, id, cfg); err != nil {
 			if prep != nil {
 				cleanupCtx, cancel := spawnRollbackContext(ctx)
 				m.discardClaimedTaskPreparation(cleanupCtx, prep)
@@ -234,7 +235,7 @@ func (m *Manager) spawnBeginAsync(ctx context.Context, st *spawnState) *spawnExi
 		projectKind:       st.projectKind,
 		record:            st.rec,
 		branch:            st.branch,
-		prompt:            appendAttachmentReferences(st.prompt, spawnAttachmentRefs(cfg.Attachments)),
+		prompt:            spawn.AppendAttachmentReferences(st.prompt, spawn.AttachmentRefs(cfg.Attachments)),
 		systemPrompt:      st.systemPrompt,
 		systemPromptFile:  st.systemPromptFile,
 		promptBytes:       st.promptBytes,

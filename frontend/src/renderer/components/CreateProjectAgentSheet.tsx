@@ -9,7 +9,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { useAgentReadinessQuery, useEnsureAgentReadiness } from "../hooks/useAgentReadinessQuery";
 import { workspaceQueryOptions } from "../hooks/useWorkspaceQuery";
 import { AGENT_OPTIONS, agentLabel } from "../lib/agent-options";
@@ -29,11 +29,12 @@ import { FieldDefaultHint } from "./FieldDefaultHint";
 import { buildIntake, type IntakeForm, IntakeFields, intakeNeedsRule } from "./IntakeFields";
 import { AgentSelectMenuItem } from "./settings/AgentSelectMenuItem";
 import { SettingsRow } from "./settings/SettingsRow";
+import { projectSheetError } from "./create-project/create-project-helpers";
+import { CreateProjectReviewerField } from "./create-project/CreateProjectReviewerField";
 import { SettingsOptionMenu } from "./settings/SettingsOptionMenu";
 import type { ProjectKind } from "../types/workspace";
 import { Label } from "./ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { appI18n } from "../i18n";
 import { Button } from "./ui/button";
 
 type TrackerIntakeConfig = components["schemas"]["TrackerIntakeConfig"];
@@ -41,6 +42,8 @@ type TrackerIntakeConfig = components["schemas"]["TrackerIntakeConfig"];
 export type CreateProjectAgentSelection = {
 	workerAgent: string;
 	orchestratorAgent: string;
+	/** Empty follows the default the reviewer row names. */
+	reviewerHarness?: string;
 	trackerIntake?: TrackerIntakeConfig;
 };
 
@@ -65,50 +68,6 @@ type CreateProjectAgentSheetProps = {
 	repositorySetupWarning?: string | null;
 	shake?: boolean;
 };
-
-type SheetError = {
-	title: string;
-	message: string;
-	tone: "warning" | "error";
-};
-
-function projectSheetError(error: string, action: "create" | "clone"): SheetError {
-	const setupMessage = error.replace(/^Setup failed:\s*/i, "").trim();
-	const codeMatch = setupMessage.match(/\(([A-Z0-9_]+)\)\s*$/);
-	const code = codeMatch?.[1];
-	const message = codeMatch ? setupMessage.slice(0, codeMatch.index).trim() : setupMessage;
-
-	switch (code) {
-		case "PROJECT_PATH_NOT_REPO_ROOT":
-			return {
-				title: appI18n.t("createProject.error.notRepoRootTitle"),
-				message: appI18n.t("createProject.error.notRepoRootBody"),
-				tone: "warning",
-			};
-		case "PROJECT_BARE_REPOSITORY":
-			return {
-				title: appI18n.t("createProject.error.bareTitle"),
-				message: appI18n.t("createProject.error.bareBody"),
-				tone: "warning",
-			};
-		case "UNSUPPORTED_GIT_REPO":
-			return {
-				title: appI18n.t("createProject.error.unsupportedTitle"),
-				message: appI18n.t("createProject.error.unsupportedBody"),
-				tone: "warning",
-			};
-		default:
-			return {
-				title: error.toLowerCase().startsWith("setup failed:")
-					? appI18n.t("createProject.error.setupFailedTitle")
-					: action === "clone"
-						? appI18n.t("createProject.cloneFailedTitle")
-						: appI18n.t("createProject.error.createFailedTitle"),
-				message: message || appI18n.t("createProject.error.tryAgain"),
-				tone: "error",
-			};
-	}
-}
 
 export function CreateProjectAgentSheet({
 	preparedClonePath,
@@ -176,6 +135,7 @@ export function CreateProjectAgentSheet({
 	const [orchestratorAgent, setOrchestratorAgent] = useState("");
 	const [workerAgentTouched, setWorkerAgentTouched] = useState(false);
 	const [orchestratorAgentTouched, setOrchestratorAgentTouched] = useState(false);
+	const [reviewerHarness, setReviewerHarness] = useState("");
 	useEnsureAgentReadiness({
 		agentIds: [workerAgent, orchestratorAgent],
 		enabled: contentOpen && connected && (workerAgent !== "" || orchestratorAgent !== ""),
@@ -210,6 +170,7 @@ export function CreateProjectAgentSheet({
 			setOrchestratorAgent("");
 			setWorkerAgentTouched(false);
 			setOrchestratorAgentTouched(false);
+			setReviewerHarness("");
 			setIntake(EMPTY_INTAKE);
 		}
 		wasOpen.current = open;
@@ -311,6 +272,17 @@ export function CreateProjectAgentSheet({
 									}}
 								/>
 							),
+							reviewer: (
+								<CreateProjectReviewerField
+									value={reviewerHarness}
+									onChange={setReviewerHarness}
+									workerAgent={workerAgent}
+									appReviewer={settings?.workflowDefaults?.reviewerHarness ?? ""}
+									agents={agents === undefined ? undefined : selectableAgents}
+									hostId={hostId}
+									disabled={isLoadingAgents}
+								/>
+							),
 						}}
 						agents={{
 							error: displayError,
@@ -352,7 +324,7 @@ export function CreateProjectAgentSheet({
 						isBusy={isBusy}
 						onCancel={() => onOpenChange(false)}
 						onSubmit={() =>
-							void onSubmit({ workerAgent, orchestratorAgent, trackerIntake: intakeVisible ? buildIntake(intake) : undefined })
+							void onSubmit({ workerAgent, orchestratorAgent, reviewerHarness: reviewerHarness || undefined, trackerIntake: intakeVisible ? buildIntake(intake) : undefined })
 						}
 						setupNotice={
 							repositorySetupNeeded

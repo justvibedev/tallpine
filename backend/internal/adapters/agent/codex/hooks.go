@@ -13,6 +13,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/brand"
 	"tallpine.eu/tallpine/backend/internal/hookutil"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/shellquote"
 	"tallpine.eu/tallpine/backend/pkg/agentruntime"
 )
 
@@ -157,7 +158,7 @@ func shellQuoteHookExecutable(executable string) string {
 		// operator `& ` turns it into a command invocation that runs the binary.
 		return `& "` + executable + `"`
 	}
-	return `'` + strings.ReplaceAll(executable, `'`, `'"'"'`) + `'`
+	return shellquote.Single(executable)
 }
 
 // appendWorkspaceTrustFlag marks the session's worktree as a trusted Codex

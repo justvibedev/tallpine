@@ -1,5 +1,7 @@
 package mobilebridge
 
+// Sunset: 2027-05-01. Remove the old connection-password pairing path after that date.
+
 import "time"
 
 // LegacyGrace is how long a phone paired with the old connection password

@@ -43,7 +43,7 @@ export function stopAllAgentsFromTray(): void {
 	void confirmAndStopAllAgents({
 		countRunning: async () => (port ? fetchRunningAgentCount(port, daemonToken.token()) : null),
 		stopAll: async () => (port ? requestStopAllAgents(port, daemonToken.token()) : null),
-		text: trayText(ctx.uiLocale),
+		text: trayText(),
 		showMessageBox: showMainMessageBox,
 	}).catch((error) => console.warn("Tallpine: stop all agents failed", error));
 }

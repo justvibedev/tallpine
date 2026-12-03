@@ -13,7 +13,8 @@ import {
 QUIT_CONFIRM_REQUEST_CHANNEL,
 type QuitConfirmRequest
 } from "../shared/shortcuts";
-import { RENDERER_SCHEME } from "./app-bootstrap";
+import { RENDERER_SCHEME, testBackground } from "./app-bootstrap";
+import { quitIsUnattended, quitMayConfirm } from "./test-background";
 import { ctx } from "./app-context";
 import { createAwakeDownloadBridge } from "./awake-download-bridge";
 import { daemonTokenPath, DaemonTokenSource, installDaemonAuthHeaders, withDaemonToken } from "./daemon-auth";
@@ -112,10 +113,11 @@ export const quitAgentsGate = createQuitAgentsGate({
 		const count = await runningAgentCount();
 		if (!count) return undefined;
 		const outlivesApp = !shouldStopAgentsOnQuit(daemonForQuit());
-		return askQuitAgentsChoice(count, trayText(ctx.uiLocale), showMainMessageBox, outlivesApp);
+		return askQuitAgentsChoice(count, trayText(), showMainMessageBox, outlivesApp);
 	},
 	quit: () => app.quit(),
-	unattended: () => ctx.updateRestartRequested,
+	// A background test run has nobody to answer, so its quits never ask (B896).
+	unattended: () => quitIsUnattended({ updateRestartRequested: ctx.updateRestartRequested, testBackground }),
 });
 
 // macOS app menu Quit. ⌘Q asks the shell to confirm; with no visible window
@@ -123,6 +125,7 @@ export const quitAgentsGate = createQuitAgentsGate({
 export const quitConfirm = createQuitConfirmController({
 	canConfirm: () => {
 		const shell = getShellWebContents();
+		if (!quitMayConfirm(testBackground)) return false;
 		return Boolean(ctx.mainWindow?.isVisible() && !ctx.mainWindow.isMinimized() && shell && !shell.isDestroyed());
 	},
 	requestConfirm: () => {

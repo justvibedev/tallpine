@@ -34,7 +34,15 @@ config.resolver.nodeModulesPaths = [localModules, path.resolve(workspaceRoot, "n
 const sharedRoot = path.resolve(workspaceRoot, "packages/shared");
 // Same for the pure presentation models in product-ui (no React, DOM or Node).
 const productUiRoot = path.resolve(workspaceRoot, "packages/product-ui/src");
-config.resolver.extraNodeModules = { ...config.resolver.extraNodeModules, "@tallpine/shared": sharedRoot, "@tallpine/product-ui": productUiRoot };
+// The shared API client's one runtime dependency. packages/shared has no
+// install of its own, so its import resolves to this package's copy.
+const openapiFetchRoot = path.resolve(localModules, "openapi-fetch");
+config.resolver.extraNodeModules = {
+	...config.resolver.extraNodeModules,
+	"@tallpine/shared": sharedRoot,
+	"@tallpine/product-ui": productUiRoot,
+	"openapi-fetch": openapiFetchRoot,
+};
 
 const pinned = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {

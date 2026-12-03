@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // endedStore names ended lane orchestrators the way the SQL store's
@@ -150,8 +150,8 @@ func TestRestoreRefusesAnEndedLaneOrchestrator(t *testing.T) {
 	f := newEndFixture(t)
 	f.svc.store = &endedStore{endStore: f.st, endedLanes: map[domain.SessionID]bool{"mer-3": true}}
 	_, err := f.svc.Restore(context.Background(), "mer-3")
-	var ae *apierr.Error
-	if !errors.As(err, &ae) || ae.Kind != apierr.KindConflict || ae.Code != "LANE_ENDED" {
+	var ae *apperr.Error
+	if !errors.As(err, &ae) || ae.Kind != apperr.KindConflict || ae.Code != "LANE_ENDED" {
 		t.Fatalf("restore err = %v, want a LANE_ENDED conflict", err)
 	}
 }

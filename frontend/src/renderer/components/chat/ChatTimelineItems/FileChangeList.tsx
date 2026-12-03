@@ -2,7 +2,7 @@ import { PRODUCT_NAME } from "../../../../shared/brand";
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "../../../lib/utils";
-import { type FileChangeFile } from "../../../types/conversation";
+import { type FileChangeFile } from "@tallpine/shared/chat/conversation-activity";
 import { ToolDiffCode } from "./McpToolRow";
 import { diffStatusMark, fileChangeVerb, FileLocationLabel } from "./TurnChangedFiles";
 

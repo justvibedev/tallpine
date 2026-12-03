@@ -54,11 +54,3 @@ export async function listGitHubRepos(): Promise<GitHubReposResponse> {
 	return daemonFetch<GitHubReposResponse>("/api/v1/github/repos");
 }
 
-// saveGitHubPAT stores a personal access token on the daemon.
-export async function saveGitHubPAT(pat: string): Promise<void> {
-	await daemonFetch<{ status: string }>("/api/v1/github/pat", {
-		method: "PUT",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ pat }),
-	});
-}

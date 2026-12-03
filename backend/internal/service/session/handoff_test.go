@@ -79,6 +79,9 @@ func TestHandoffOrchestratorReplacesAndSeedsTheNewOne(t *testing.T) {
 	if f.fc.spawnedCfg.Prompt != want {
 		t.Fatalf("seed prompt = %q, want %q", f.fc.spawnedCfg.Prompt, want)
 	}
+	if f.fc.spawnedCfg.AccountSourceSessionID != "mer-1" {
+		t.Fatalf("account source = %q, want mer-1: the replacement keeps the account the old one was moved to", f.fc.spawnedCfg.AccountSourceSessionID)
+	}
 	if f.fc.spawnedCfg.Kind != domain.KindOrchestrator || f.fc.spawnedCfg.RequestedMode != domain.SessionModeChat {
 		t.Fatalf("spawn cfg = %+v, want an orchestrator in the old one's mode", f.fc.spawnedCfg)
 	}
@@ -240,5 +243,8 @@ func TestSpawnOrchestratorReplacesExitedDefault(t *testing.T) {
 	}
 	if got.ID != "mer-2" || len(f.fc.retired) != 1 || f.fc.retired[0] != "mer-1" {
 		t.Fatalf("got %q retired %v, want mer-2 replacing exited mer-1", got.ID, f.fc.retired)
+	}
+	if f.fc.spawnedCfg.AccountSourceSessionID != "mer-1" {
+		t.Fatalf("account source = %q, want the replaced mer-1", f.fc.spawnedCfg.AccountSourceSessionID)
 	}
 }

@@ -1,5 +1,7 @@
 package sqlite
 
+// Sunset: 2027-03-01. Remove these migration-history repairs after that date.
+
 import (
 	"database/sql"
 	"fmt"

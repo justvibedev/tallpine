@@ -147,7 +147,7 @@ describe("mobile review presentation", () => {
 		// Chat reviewer opens by review id.
 		expect(reviewerControls({ ...base, reviewerSurface: { mode: "chat", reviewId: "review-1", harness: "codex" }, reviewerActivityState: "active" } as SessionReviews, state(), "worker-1")).toEqual({ open: "chat", restore: false, stop: false });
 		// No reviewer and no history: nothing to show.
-		expect(reviewerControls({ reviewerHandleId: "", reviews: [state()], runs: [] } as SessionReviews, state(), "worker-1")).toEqual({ restore: false, stop: false });
+		expect(reviewerControls({ reviewerHandleId: "", runs: [] }, state(), "worker-1")).toEqual({ restore: false, stop: false });
 	});
 });
 

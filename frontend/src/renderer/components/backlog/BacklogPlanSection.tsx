@@ -1,8 +1,9 @@
+import { apiClient } from "../../lib/api-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useBacklogInvalidate } from "../../hooks/useBacklogInvalidate";
 import type { BacklogItem } from "../../lib/backlog-api";
-import { buildPlanAnyway, getItemPlan, isPlannerEnabled, itemPlanKey, plannerEnabledKey, replanItem, startPlan, type PlanView } from "../../lib/plan-api";
+import { buildPlanAnyway, getItemPlan, isPlannerEnabled, itemPlanKey, plannerEnabledKey, replanItem, startPlan, type PlanView } from "@tallpine/shared/client/plans";
 import { ACCENT_ACTION_PILL, QUIET_ACTION_PILL } from "../chat/action-pill";
 import { PlanCard } from "../plan/PlanCard";
 import { planPhase } from "../plan/planDockModel";
@@ -21,13 +22,13 @@ export function BacklogPlanSection({ item }: { item: BacklogItem }) {
 	const canPlan = item.state === "open" && item.childCount === 0 && !item.fields?.["plan.pr"];
 	const enabled = useQuery({
 		queryKey: plannerEnabledKey(item.projectId),
-		queryFn: () => isPlannerEnabled(item.projectId),
+		queryFn: () => isPlannerEnabled(apiClient, item.projectId),
 		enabled: !summary && canPlan,
 		retry: false,
 	});
 	const full = useQuery({
 		queryKey: itemPlanKey(item.projectId, item.ref),
-		queryFn: () => getItemPlan(item.projectId, item.ref),
+		queryFn: () => getItemPlan(apiClient, item.projectId, item.ref),
 		enabled: Boolean(summary),
 		retry: false,
 	});
@@ -42,7 +43,7 @@ function PlanNow({ item }: { item: BacklogItem }) {
 	const { run, busy, error } = usePlanAction(item.projectId);
 	return (
 		<section aria-label={t("backlog.plan.heading")} className="space-y-1">
-			<button type="button" disabled={busy} onClick={() => run(() => startPlan(item.projectId, item.ref))} className={ACCENT_ACTION_PILL}>
+			<button type="button" disabled={busy} onClick={() => run(() => startPlan(apiClient, item.projectId, item.ref))} className={ACCENT_ACTION_PILL}>
 				{t("backlog.plan.planNow")}
 			</button>
 			{error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
@@ -74,10 +75,10 @@ function PlanSection({ item, plan }: { item: BacklogItem; plan: PlanView }) {
 				<div role="status" className="space-y-1">
 					<p className="text-xs text-status-in-review">{t("backlog.plan.stale")}</p>
 					<div className="flex items-center gap-2">
-						<button type="button" disabled={busy} onClick={() => run(() => replanItem(item.projectId, item.ref))} className={QUIET_ACTION_PILL}>
+						<button type="button" disabled={busy} onClick={() => run(() => replanItem(apiClient, item.projectId, item.ref))} className={QUIET_ACTION_PILL}>
 							{t("planCard.replan")}
 						</button>
-						<button type="button" disabled={busy} onClick={() => run(() => buildPlanAnyway(item.projectId, item.ref))} className={ACCENT_ACTION_PILL}>
+						<button type="button" disabled={busy} onClick={() => run(() => buildPlanAnyway(apiClient, item.projectId, item.ref))} className={ACCENT_ACTION_PILL}>
 							{t("backlog.plan.buildAnyway")}
 						</button>
 					</div>
@@ -85,7 +86,7 @@ function PlanSection({ item, plan }: { item: BacklogItem; plan: PlanView }) {
 			) : null}
 			{approved && plan.buildAnyway ? <p className="text-xs text-muted-foreground">{t("backlog.plan.builtAnyway")}</p> : null}
 			{approved && plan.itemChanged && !plan.stale ? (
-				<button type="button" disabled={busy} onClick={() => run(() => replanItem(item.projectId, item.ref))} className={QUIET_ACTION_PILL}>
+				<button type="button" disabled={busy} onClick={() => run(() => replanItem(apiClient, item.projectId, item.ref))} className={QUIET_ACTION_PILL}>
 					{t("planCard.replan")}
 				</button>
 			) : null}

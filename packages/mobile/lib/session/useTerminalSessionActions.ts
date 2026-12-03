@@ -1,7 +1,9 @@
 import { useCallback, type MutableRefObject } from "react";
 import { Alert, Platform } from "react-native";
-import { ApiError, killSession, killSessionReviewer, sendMessage } from "../api";
-import { closeShellTerminal } from "../chat/api";
+import { killSessionReviewer } from "@tallpine/shared/client/reviews";
+import { closeShellTerminal } from "@tallpine/shared/client/shell";
+import { ApiError, killSession, sendMessage } from "../api";
+import { apiClient } from "../api/http";
 import { userFacingError } from "../connectionError";
 import { haptics } from "../haptics";
 import { ARCHIVE_SESSION_CONFIRM } from "../worker-action-model";
@@ -96,8 +98,8 @@ export function useTerminalSessionActions({
 		const doKill = async () => {
 			try {
 				if (!activeConfig) throw new Error("No active computer connection");
-				if (reviewerPane) await killSessionReviewer(activeConfig, String(sessionId));
-				else if (shellOnly) await closeShellTerminal(activeConfig, id);
+				if (reviewerPane) await killSessionReviewer(apiClient(activeConfig), String(sessionId));
+				else if (shellOnly) await closeShellTerminal(apiClient(activeConfig), id);
 				else await killSession(activeConfig, id);
 				haptics.success();
 				leave();

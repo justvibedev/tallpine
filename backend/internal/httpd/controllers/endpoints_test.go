@@ -26,10 +26,12 @@ func (f fakeEndpointSource) AdvertisedEndpoints() []mobilebridge.Endpoint { retu
 func TestGetEndpointsReturnsTheAdvertisedList(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Endpoints: fakeEndpointSource{endpoints: []mobilebridge.Endpoint{
-			{Kind: mobilebridge.KindLAN, Host: "192.168.1.42", Port: 3011},
-			{Kind: mobilebridge.KindTunnel, Host: "abc.trycloudflare.com", Port: 443, Secure: true},
-		}},
+		MobileDeps: httpd.MobileDeps{
+			Endpoints: fakeEndpointSource{endpoints: []mobilebridge.Endpoint{
+				{Kind: mobilebridge.KindLAN, Host: "192.168.1.42", Port: 3011},
+				{Kind: mobilebridge.KindTunnel, Host: "abc.trycloudflare.com", Port: 443, Secure: true},
+			}},
+		},
 	}, httpd.ControlDeps{}))
 	defer srv.Close()
 

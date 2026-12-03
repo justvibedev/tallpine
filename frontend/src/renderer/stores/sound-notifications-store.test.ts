@@ -18,7 +18,7 @@ describe("sound-notifications-store", () => {
 	beforeEach(() => {
 		getUiSettings.mockReset();
 		setUiSettings.mockReset();
-		getUiSettings.mockResolvedValue({ locale: "en", soundNotificationsEnabled: true });
+		getUiSettings.mockResolvedValue({ soundNotificationsEnabled: true });
 		setUiSettings.mockImplementation(async (settings: { soundNotificationsEnabled: boolean }) => settings);
 		useSoundNotificationsStore.setState({ enabled: true, loaded: false, saving: false, saveError: false });
 	});
@@ -28,7 +28,7 @@ describe("sound-notifications-store", () => {
 	});
 
 	it("loads the persisted setting from the main process", async () => {
-		getUiSettings.mockResolvedValue({ locale: "en", soundNotificationsEnabled: false });
+		getUiSettings.mockResolvedValue({ soundNotificationsEnabled: false });
 		await useSoundNotificationsStore.getState().load();
 		expect(useSoundNotificationsStore.getState()).toMatchObject({ enabled: false, loaded: true });
 	});

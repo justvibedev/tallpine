@@ -4,7 +4,7 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient } from "../lib/api-client";
 
 export type SettingsChange = components["schemas"]["SettingsChange"];

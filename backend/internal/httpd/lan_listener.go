@@ -15,8 +15,8 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/httpd/bodylimit"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	"tallpine.eu/tallpine/backend/internal/mobilebridge"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // LANManager owns the daemon's second, network-facing HTTP listener. It binds

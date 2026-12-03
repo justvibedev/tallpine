@@ -2,7 +2,7 @@
 import { Check, Hand, PencilLine, ShieldAlert, ShieldCheck, type LucideIcon } from "lucide-react";
 import { OptionMenuItem } from "../../ui/option-menu";
 import { cn } from "../../../lib/utils";
-import type { ApprovalMode } from "../../../types/conversation";
+import type { ApprovalMode } from "@tallpine/shared/chat/conversation-snapshot";
 
 /** Codex names its modes differently: its default has a free hand and its accept-edits asks first. */
 export function permissionLook(harness: string | undefined, mode: ApprovalMode): ApprovalMode {

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	sessionmanager "tallpine.eu/tallpine/backend/internal/session_manager"
 	"tallpine.eu/tallpine/backend/internal/sessionartifacts"
 )
@@ -61,22 +61,22 @@ func (s *Service) EndLane(ctx context.Context, id domain.SessionID, dryRun bool)
 		return EndLaneOutcome{}, toAPIError(err)
 	}
 	if !ok {
-		return EndLaneOutcome{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return EndLaneOutcome{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if rec.Kind != domain.KindOrchestrator {
-		return EndLaneOutcome{}, apierr.Invalid("NOT_AN_ORCHESTRATOR", "Only a lane orchestrator can be ended", nil)
+		return EndLaneOutcome{}, apperr.Invalid("NOT_AN_ORCHESTRATOR", "Only a lane orchestrator can be ended", nil)
 	}
 	ls, lok := s.store.(laneEndStore)
 	cmd, cok := s.manager.(laneEndCommander)
 	if !lok || !cok {
-		return EndLaneOutcome{}, apierr.Invalid("LANES_UNAVAILABLE", "Lanes are not supported by this store", nil)
+		return EndLaneOutcome{}, apperr.Invalid("LANES_UNAVAILABLE", "Lanes are not supported by this store", nil)
 	}
 	lane, err := ls.SessionLane(ctx, id)
 	if err != nil {
 		return EndLaneOutcome{}, toAPIError(err)
 	}
 	if lane.LaneItemID == "" {
-		return EndLaneOutcome{}, apierr.Invalid("NOT_A_LANE_ORCHESTRATOR",
+		return EndLaneOutcome{}, apperr.Invalid("NOT_A_LANE_ORCHESTRATOR",
 			"This is the project's default orchestrator, not a lane orchestrator; there is no lane to end", nil)
 	}
 	project, err := s.requireProject(ctx, rec.ProjectID)
@@ -191,7 +191,7 @@ func workHeldError(err error, stopped domain.SessionID) error {
 		if stopped != "" {
 			msg += ". The lane orchestrator " + string(stopped) + " was left stopped, not ended: open it and choose Resume agent to keep working in the lane"
 		}
-		return apierr.Conflict("LANE_WORKSPACE_HAS_WORK", msg, nil)
+		return apperr.Conflict("LANE_WORKSPACE_HAS_WORK", msg, nil)
 	}
 	return toAPIError(err)
 }

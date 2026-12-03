@@ -214,6 +214,7 @@ const { workspaces, workspaceQueryState, shellTerminalsState } = vi.hoisted(() =
 	const worker = {
 		id: "sess-1",
 		workspaceId: "proj-1",
+		kanbanColumn: "building",
 		workspaceName: "my-app",
 		title: "do the thing",
 		provider: "claude-code",
@@ -239,6 +240,7 @@ const { workspaces, workspaceQueryState, shellTerminalsState } = vi.hoisted(() =
 		...worker,
 		id: "sess-cross-project",
 		workspaceId: "proj-2",
+		kanbanColumn: "building",
 		workspaceName: "other-app",
 		title: "cross-project task",
 		branch: "ao/cross-project",

@@ -15,13 +15,13 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/apispec"
 	"tallpine.eu/tallpine/backend/internal/httpd/bodylimit"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	chatsvc "tallpine.eu/tallpine/backend/internal/service/chat"
 	sessionsvc "tallpine.eu/tallpine/backend/internal/service/session"
 )
@@ -82,33 +82,38 @@ func (c *SessionsController) send(w http.ResponseWriter, r *http.Request) {
 	var err error
 	var receipt ports.MessageReceipt
 	if receiptSender, ok := c.Svc.(sessionMessageReceiptSender); ok {
-		receipt, err = receiptSender.SendWithReceipt(r.Context(), sessionID(r), message, attachment, ports.MessageDeliveryOptions{AuthoredByUser: in.UserAuthored, SenderSessionID: in.SenderSessionID})
+		receipt, err = receiptSender.SendWithReceipt(r.Context(), sessionID(r), message, attachment, ports.MessageDeliveryOptions{AuthoredByUser: in.UserAuthored, SenderSessionID: in.SenderSessionID, InterruptRunningTurn: in.Interrupt})
 	} else if in.UserAuthored || in.SenderSessionID != "" {
 		sender, ok := c.Svc.(sessionMessageOptionsSender)
 		if !ok {
 			apispec.NotImplemented(w, r, "POST", "/api/v1/sessions/{sessionId}/send")
 			return
 		}
-		err = sender.SendWithOptions(r.Context(), sessionID(r), message, attachment, ports.MessageDeliveryOptions{AuthoredByUser: in.UserAuthored, SenderSessionID: in.SenderSessionID})
+		err = sender.SendWithOptions(r.Context(), sessionID(r), message, attachment, ports.MessageDeliveryOptions{AuthoredByUser: in.UserAuthored, SenderSessionID: in.SenderSessionID, InterruptRunningTurn: in.Interrupt})
 	} else {
 		err = c.Svc.Send(r.Context(), sessionID(r), message, attachment)
 	}
-	if errors.Is(err, chatsvc.ErrSteerDeliveryUncertain) {
-		// The message was steered into the running turn and the provider's
-		// reply was lost: it may already be with the agent, so a resend could
-		// deliver it twice.
-		envelope.WriteAPIError(w, r, http.StatusConflict, "conflict", "SEND_DELIVERY_UNCERTAIN",
-			"the message may already have reached the agent; do not resend it", nil)
-		return
-	}
 	if err != nil {
-		envelope.WriteError(w, r, err)
+		writeSendError(w, r, err)
 		return
 	}
 	if c.MessageSent != nil {
 		c.MessageSent(r.Context(), domain.SessionID(in.SenderSessionID), sessionID(r))
 	}
-	envelope.WriteJSON(w, http.StatusOK, SendSessionMessageResponse{OK: true, SessionID: sessionID(r), Message: message, Outcome: string(receipt.Outcome), DeliveryID: receipt.ID, WaitingOnInput: receipt.WaitingOnInput, HeldUntil: heldUntil(receipt)})
+	envelope.WriteJSON(w, http.StatusOK, SendSessionMessageResponse{OK: true, SessionID: sessionID(r), Message: message, Outcome: string(receipt.Outcome), DeliveryID: receipt.ID, WaitingOnInput: receipt.WaitingOnInput, HeldUntil: wireTime(receipt.HeldUntil),
+		TurnRunningSince: wireTime(receipt.TurnRunningSince), InterruptedTurn: receipt.InterruptedTurn})
+}
+
+// writeSendError writes a failed message delivery. A message steered into the
+// running turn whose provider reply was lost may already be with the agent, so
+// that case is a distinct conflict telling the client not to resend.
+func writeSendError(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, chatsvc.ErrSteerDeliveryUncertain) {
+		envelope.WriteAPIError(w, r, http.StatusConflict, "conflict", "SEND_DELIVERY_UNCERTAIN",
+			"the message may already have reached the agent; do not resend it", nil)
+		return
+	}
+	envelope.WriteError(w, r, err)
 }
 
 func (c *SessionsController) delegateTask(w http.ResponseWriter, r *http.Request) {
@@ -287,15 +292,16 @@ func agentClaimTakeoverGuard(agent requestscope.Agent) func(ports.ClaimOwner) er
 		if agent.Role == requestscope.RoleOrchestrator && agent.ProjectID != "" && agent.MayActOn(owner.ProjectID) {
 			return nil
 		}
-		return apierr.Forbidden("AGENT_SCOPE_FORBIDDEN",
+		return apperr.Forbidden("AGENT_SCOPE_FORBIDDEN",
 			"An agent session token cannot take a pull request from session "+string(owner.SessionID)+"; ask its project's orchestrator or the user")
 	}
 }
 
-// heldUntil renders the usage-limit hold on a queued message for the wire.
-func heldUntil(receipt ports.MessageReceipt) string {
-	if receipt.HeldUntil.IsZero() {
+// wireTime renders an optional receipt time (a usage-limit hold, a running
+// turn's start) as RFC 3339, empty when unset.
+func wireTime(t time.Time) string {
+	if t.IsZero() {
 		return ""
 	}
-	return receipt.HeldUntil.UTC().Format(time.RFC3339)
+	return t.UTC().Format(time.RFC3339)
 }

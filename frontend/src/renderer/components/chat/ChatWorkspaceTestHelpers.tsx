@@ -1,5 +1,6 @@
 import { chatFixture, chatFixtureEmpty } from "../../lib/chat-fixture";
-import type { ConversationMessage, ConversationSnapshot } from "../../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { type WorkspaceSession } from "../../types/workspace";
 
 export function poll(snapshot: ConversationSnapshot): ConversationSnapshot {
@@ -108,6 +109,7 @@ export function startingSteps(agent: "running" | "done"): NonNullable<WorkspaceS
 export const chatSession = {
 	id: chatFixture.sessionId,
 	workspaceId: "project-1",
+	kanbanColumn: "building",
 	workspaceName: "tallpine",
 	title: "Reviewer chat",
 	provider: "codex",

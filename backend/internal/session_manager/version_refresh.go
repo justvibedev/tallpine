@@ -122,7 +122,7 @@ func (m *Manager) stopStaleChat(ctx context.Context, refresher ChatVersionRefres
 		return false, err
 	}
 	defer m.endAgentOperation(id, agentOperationHibernate)
-	active, err := m.hasActiveInterfaceTransition(operationCtx, id)
+	active, err := m.transition().HasActive(operationCtx, id)
 	if err != nil || active {
 		return false, err
 	}

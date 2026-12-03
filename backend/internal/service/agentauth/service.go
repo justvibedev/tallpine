@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/service/shellterm"
 )
 
@@ -142,7 +142,7 @@ func (s *Service) Plans(ctx context.Context) []Plan {
 func (s *Service) Plan(ctx context.Context, agentID string) (Plan, error) {
 	plan, ok := planByAgentID[agentID]
 	if !ok {
-		return Plan{}, apierr.Invalid("AGENT_AUTH_TARGET_UNKNOWN", fmt.Sprintf("unknown agent authentication target %q", agentID), nil)
+		return Plan{}, apperr.Invalid("AGENT_AUTH_TARGET_UNKNOWN", fmt.Sprintf("unknown agent authentication target %q", agentID), nil)
 	}
 	return s.resolve(ctx, plan), nil
 }
@@ -156,7 +156,7 @@ func (s *Service) Plan(ctx context.Context, agentID string) (Plan, error) {
 func (s *Service) Start(ctx context.Context, agentID string) (StartResult, error) {
 	plan, ok := planByAgentID[agentID]
 	if !ok {
-		return StartResult{}, apierr.Invalid("AGENT_AUTH_TARGET_UNKNOWN", fmt.Sprintf("unknown agent authentication target %q", agentID), nil)
+		return StartResult{}, apperr.Invalid("AGENT_AUTH_TARGET_UNKNOWN", fmt.Sprintf("unknown agent authentication target %q", agentID), nil)
 	}
 	return s.start(ctx, plan)
 }
@@ -165,10 +165,10 @@ func (s *Service) Start(ctx context.Context, agentID string) (StartResult, error
 func (s *Service) Logout(ctx context.Context, agentID string) (StartResult, error) {
 	plan, ok := planByAgentID[agentID]
 	if !ok {
-		return StartResult{}, apierr.Invalid("AGENT_AUTH_TARGET_UNKNOWN", fmt.Sprintf("unknown agent authentication target %q", agentID), nil)
+		return StartResult{}, apperr.Invalid("AGENT_AUTH_TARGET_UNKNOWN", fmt.Sprintf("unknown agent authentication target %q", agentID), nil)
 	}
 	if len(plan.logoutCommand) == 0 {
-		return StartResult{}, apierr.Invalid("AGENT_LOGOUT_UNSUPPORTED", "This harness does not have a supported native logout command.", nil)
+		return StartResult{}, apperr.Invalid("AGENT_LOGOUT_UNSUPPORTED", "This harness does not have a supported native logout command.", nil)
 	}
 	plan.command = plan.logoutCommand
 	plan.Action = ActionLogout
@@ -183,22 +183,22 @@ func (s *Service) Logout(ctx context.Context, agentID string) (StartResult, erro
 func (s *Service) start(ctx context.Context, plan Plan) (StartResult, error) {
 	plan = s.resolve(ctx, plan)
 	if !plan.Available {
-		return StartResult{}, apierr.Invalid("AGENT_AUTH_UNAVAILABLE", plan.Reason, nil)
+		return StartResult{}, apperr.Invalid("AGENT_AUTH_UNAVAILABLE", plan.Reason, nil)
 	}
 	if plan.Action == ActionInstructions {
-		return StartResult{}, apierr.Invalid("AGENT_AUTH_INSTRUCTIONS_ONLY", "This authentication target provides instructions only.", nil)
+		return StartResult{}, apperr.Invalid("AGENT_AUTH_INSTRUCTIONS_ONLY", "This authentication target provides instructions only.", nil)
 	}
 	if plan.LaunchMode == LaunchDocumentation {
-		return StartResult{}, apierr.Invalid("AGENT_AUTH_DOCUMENTATION_ONLY", "This setup target opens the agent's documentation instead of a terminal.", nil)
+		return StartResult{}, apperr.Invalid("AGENT_AUTH_DOCUMENTATION_ONLY", "This setup target opens the agent's documentation instead of a terminal.", nil)
 	}
 	if s.terminals == nil {
-		return StartResult{}, apierr.Internal("AGENT_AUTH_TERMINAL_UNAVAILABLE", "Authentication terminal service is unavailable.")
+		return StartResult{}, apperr.Internal("AGENT_AUTH_TERMINAL_UNAVAILABLE", "Authentication terminal service is unavailable.")
 	}
 	argv := plan.command
 	if plan.launcher != "" {
 		self, err := s.selfExecutable()
 		if err != nil || strings.TrimSpace(self) == "" {
-			return StartResult{}, apierr.Internal("AGENT_AUTH_TERMINAL_UNAVAILABLE", "Authentication login menu is unavailable.")
+			return StartResult{}, apperr.Internal("AGENT_AUTH_TERMINAL_UNAVAILABLE", "Authentication login menu is unavailable.")
 		}
 		argv = append([]string{self, plan.launcher, "--executable", plan.command[0]}, plan.launcherArgs...)
 	}
@@ -238,7 +238,7 @@ const authWorkspaceRootName = "auth-workspace"
 
 func (s *Service) prepareAuthWorkspace(ctx context.Context, plan Plan) (string, error) {
 	if strings.TrimSpace(s.dataDir) == "" {
-		return "", apierr.Internal("AGENT_AUTH_WORKSPACE_UNAVAILABLE", "Authentication workspace is unavailable.")
+		return "", apperr.Internal("AGENT_AUTH_WORKSPACE_UNAVAILABLE", "Authentication workspace is unavailable.")
 	}
 	dir := filepath.Join(s.dataDir, authWorkspaceRootName, plan.AgentID)
 	if err := os.MkdirAll(dir, 0o700); err != nil {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { PlanView } from "../../lib/plan-api";
+import type { PlanView } from "@tallpine/shared/client/plans";
 import { ChatMarkdown } from "../chat/ChatMarkdown";
 
 /**

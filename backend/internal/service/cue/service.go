@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // Service owns the project-scoped Cue lifecycle: create, read, list, update,
@@ -57,7 +57,7 @@ func (s *Service) Create(ctx context.Context, projectID domain.ProjectID, input 
 		return domain.Cue{}, errors.New("cue: store is required")
 	}
 	if strings.TrimSpace(string(projectID)) == "" {
-		return domain.Cue{}, apierr.Invalid("INVALID_PROJECT_ID", "Project id is required", nil)
+		return domain.Cue{}, apperr.Invalid("INVALID_PROJECT_ID", "Project id is required", nil)
 	}
 	now := s.now().UTC()
 	cue := normalizeInput(input)
@@ -81,7 +81,7 @@ func (s *Service) List(ctx context.Context, projectID domain.ProjectID) ([]domai
 		return nil, errors.New("cue: store is required")
 	}
 	if strings.TrimSpace(string(projectID)) == "" {
-		return nil, apierr.Invalid("INVALID_PROJECT_ID", "Project id is required", nil)
+		return nil, apperr.Invalid("INVALID_PROJECT_ID", "Project id is required", nil)
 	}
 	return s.store.SelectCuesByProject(ctx, projectID)
 }
@@ -92,14 +92,14 @@ func (s *Service) Get(ctx context.Context, cueID domain.CueID) (domain.Cue, erro
 		return domain.Cue{}, errors.New("cue: store is required")
 	}
 	if strings.TrimSpace(string(cueID)) == "" {
-		return domain.Cue{}, apierr.Invalid("INVALID_CUE_ID", "Cue id is required", nil)
+		return domain.Cue{}, apperr.Invalid("INVALID_CUE_ID", "Cue id is required", nil)
 	}
 	cue, ok, err := s.store.SelectCueByID(ctx, cueID)
 	if err != nil {
 		return domain.Cue{}, storeError(err)
 	}
 	if !ok {
-		return domain.Cue{}, apierr.NotFound("CUE_NOT_FOUND", "Unknown cue")
+		return domain.Cue{}, apperr.NotFound("CUE_NOT_FOUND", "Unknown cue")
 	}
 	return cue, nil
 }
@@ -111,7 +111,7 @@ func (s *Service) Update(ctx context.Context, cueID domain.CueID, input Input) (
 		return domain.Cue{}, errors.New("cue: store is required")
 	}
 	if strings.TrimSpace(string(cueID)) == "" {
-		return domain.Cue{}, apierr.Invalid("INVALID_CUE_ID", "Cue id is required", nil)
+		return domain.Cue{}, apperr.Invalid("INVALID_CUE_ID", "Cue id is required", nil)
 	}
 	updated := normalizeInput(input)
 	updated.ID = cueID
@@ -125,7 +125,7 @@ func (s *Service) Update(ctx context.Context, cueID domain.CueID, input Input) (
 		return domain.Cue{}, storeError(err)
 	}
 	if !ok {
-		return domain.Cue{}, apierr.NotFound("CUE_NOT_FOUND", "Unknown cue")
+		return domain.Cue{}, apperr.NotFound("CUE_NOT_FOUND", "Unknown cue")
 	}
 	return cue, nil
 }
@@ -136,14 +136,14 @@ func (s *Service) Delete(ctx context.Context, cueID domain.CueID) error {
 		return errors.New("cue: store is required")
 	}
 	if strings.TrimSpace(string(cueID)) == "" {
-		return apierr.Invalid("INVALID_CUE_ID", "Cue id is required", nil)
+		return apperr.Invalid("INVALID_CUE_ID", "Cue id is required", nil)
 	}
 	ok, err := s.store.DeleteCueByID(ctx, cueID)
 	if err != nil {
 		return err
 	}
 	if !ok {
-		return apierr.NotFound("CUE_NOT_FOUND", "Unknown cue")
+		return apperr.NotFound("CUE_NOT_FOUND", "Unknown cue")
 	}
 	return nil
 }
@@ -168,25 +168,25 @@ func clearInactivePayload(cue *domain.Cue) {
 func storeError(err error) error {
 	switch {
 	case errors.Is(err, domain.ErrCueNameExists):
-		return apierr.Conflict("CUE_NAME_EXISTS", "A cue with this name already exists in the project", nil)
+		return apperr.Conflict("CUE_NAME_EXISTS", "A cue with this name already exists in the project", nil)
 	case errors.Is(err, domain.ErrProjectUnknown):
-		return apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
+		return apperr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
 	default:
 		return err
 	}
 }
 
-func invalidCueError(err error) *apierr.Error {
+func invalidCueError(err error) *apperr.Error {
 	switch {
 	case errors.Is(err, domain.ErrInvalidCueName):
-		return apierr.Invalid("INVALID_CUE_NAME", "Cue name is required and must be at most 64 bytes", nil)
+		return apperr.Invalid("INVALID_CUE_NAME", "Cue name is required and must be at most 64 bytes", nil)
 	case errors.Is(err, domain.ErrInvalidCueType):
-		return apierr.Invalid("INVALID_CUE_TYPE", "Cue type must be command or agent", nil)
+		return apperr.Invalid("INVALID_CUE_TYPE", "Cue type must be command or agent", nil)
 	case errors.Is(err, domain.ErrInvalidCueCommand):
-		return apierr.Invalid("INVALID_CUE_COMMAND", "Command cues require a command of at most 4096 bytes", nil)
+		return apperr.Invalid("INVALID_CUE_COMMAND", "Command cues require a command of at most 4096 bytes", nil)
 	case errors.Is(err, domain.ErrInvalidCuePrompt):
-		return apierr.Invalid("INVALID_CUE_PROMPT", "Agent cues require a prompt of at most 16384 bytes", nil)
+		return apperr.Invalid("INVALID_CUE_PROMPT", "Agent cues require a prompt of at most 16384 bytes", nil)
 	default:
-		return apierr.Invalid("INVALID_CUE", err.Error(), nil)
+		return apperr.Invalid("INVALID_CUE", err.Error(), nil)
 	}
 }

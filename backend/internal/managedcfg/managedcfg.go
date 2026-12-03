@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 )
 
 // CodeLocked is the API error code of a write to a locked setting.
@@ -63,7 +63,7 @@ func (l *Locks) Refuse(keys ...string) error {
 		return nil
 	}
 	sort.Strings(locked)
-	return apierr.Conflict(CodeLocked, "managed by your organization: "+strings.Join(locked, ", ")+" cannot be changed", map[string]any{"keys": locked})
+	return apperr.Conflict(CodeLocked, "managed by your organization: "+strings.Join(locked, ", ")+" cannot be changed", map[string]any{"keys": locked})
 }
 
 // Equal reports whether two JSON documents are the same value.

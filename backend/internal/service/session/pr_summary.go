@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/pkg/contract"
 )
 
@@ -48,7 +48,7 @@ func (s *Service) ListPRSummaries(ctx context.Context, id domain.SessionID) ([]P
 	if _, ok, err := s.store.GetSession(ctx, id); err != nil {
 		return nil, fmt.Errorf("get %s: %w", id, err)
 	} else if !ok {
-		return nil, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return nil, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	prs, err := s.store.ListPRsBySession(ctx, id)
 	if err != nil {
@@ -243,6 +243,7 @@ func summarizeReview(pr domain.PullRequest, comments []domain.PullRequestComment
 			reviewer = "unknown"
 		}
 		link := PRReviewCommentLink{
+			ID:               c.ID,
 			URL:              c.URL,
 			ReviewID:         c.ReviewID,
 			File:             c.File,

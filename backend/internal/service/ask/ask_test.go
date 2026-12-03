@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite/store"
 )
 
@@ -171,7 +171,7 @@ func in(text string) CreateInput {
 
 func code(t *testing.T, err error) string {
 	t.Helper()
-	var ae *apierr.Error
+	var ae *apperr.Error
 	if !errors.As(err, &ae) {
 		t.Fatalf("err = %v; want an API error", err)
 	}
@@ -261,7 +261,7 @@ func TestCreate_DedupeRules(t *testing.T) {
 	if code(t, err) != "ASK_ALREADY_ANSWERED" {
 		t.Fatalf("err = %v", err)
 	}
-	var ae *apierr.Error
+	var ae *apperr.Error
 	errors.As(err, &ae)
 	if ae.Details["answer"] != "Yes" || ae.Details["ref"] != "Q1" {
 		t.Fatalf("details = %v; want the earlier ask and answer", ae.Details)

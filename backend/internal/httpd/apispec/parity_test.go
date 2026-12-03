@@ -44,9 +44,11 @@ func TestRouteSpecParity(t *testing.T) {
 	// routes here — otherwise the mobile spec operations below would have no
 	// mounted route to match.
 	deps := httpd.APIDeps{
-		Mobile:       &controllers.MobileController{},
-		DeviceRoster: stubDeviceRoster{},
-		DeviceLive:   stubDeviceLive{},
+		MobileDeps: httpd.MobileDeps{
+			Mobile:       &controllers.MobileController{},
+			DeviceRoster: stubDeviceRoster{},
+			DeviceLive:   stubDeviceLive{},
+		},
 	}
 	router := httpd.NewRouterWithControl(config.Config{}, log, nil, deps, httpd.ControlDeps{})
 

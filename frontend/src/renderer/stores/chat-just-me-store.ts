@@ -1,7 +1,7 @@
 import { create } from "zustand";
+import { justMeStorageKey } from "../lib/storage-keys";
 
 /** localStorage lives under ~/.tallpine/electron, where main.ts pins userData. */
-export const justMeStorageKey = "tallpine.chat.justMe";
 
 function storage(): Storage | null {
 	if (typeof window === "undefined" || !window.localStorage) return null;

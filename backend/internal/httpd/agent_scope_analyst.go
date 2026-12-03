@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // authorizeAgent is authorizeCross after the rules only a context analyst

@@ -1,11 +1,11 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient, apiErrorCode, apiErrorMessage, getApiBaseUrl, subscribeApiBaseUrl } from "../lib/api-client";
 import { codexAccountsPollPaused, noteCodexAccountsAvailable, noteCodexAccountsUnavailable } from "./codex-accounts-pause";
 import { codexAccountsQueryKey, mergeCodexAccounts, writeCodexAccounts } from "./codex-accounts-state";
 
-export { codexAccountsPollPaused, noteCodexAccountsAvailable } from "./codex-accounts-pause";
+export { noteCodexAccountsAvailable } from "./codex-accounts-pause";
 
 export { codexAccountsQueryKey } from "./codex-accounts-state";
 

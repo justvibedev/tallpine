@@ -13,7 +13,8 @@ shell
 } from "electron";
 import os from "node:os";
 import path from "node:path";
-import { APP_DISPLAY_NAME } from "./app-bootstrap";
+import { APP_DISPLAY_NAME, testBackground } from "./app-bootstrap";
+import { quitMayConfirm } from "./test-background";
 import { killDaemon } from "./daemon/daemon-process";
 import { ctx } from "./app-context";
 import { daemonAuth, daemonSocketFile, daemonToken, getShellWebContents, ipcMain, OPEN_FOLDER_PATH_CHANNEL, quitAgentsGate, SHELL_ORIGIN_SET, trayLifecycle } from "./app-runtime-state";
@@ -309,7 +310,6 @@ export function registerAppLifecycle(): void {
 			: { ...DEFAULT_UI_SETTINGS };
 		ctx.soundNotificationsEnabled = initialUiSettings.soundNotificationsEnabled;
 		ctx.terminalShellPreference = initialUiSettings.terminalShell;
-		ctx.uiLocale = initialUiSettings.locale;
 		if (ctx.browserQuitRequested) return;
 		if (isTrayEnabled(process.platform)) {
 			ctx.trayController = createTrayController({
@@ -317,7 +317,6 @@ export function registerAppLifecycle(): void {
 				openSession: trayLifecycle.openSession,
 				quitCompletely: () => app.quit(),
 				stopAllAgents: stopAllAgentsFromTray,
-				locale: initialUiSettings.locale,
 			});
 		}
 		if (process.platform === "darwin") {
@@ -368,7 +367,7 @@ export function registerAppLifecycle(): void {
 	// daemon is stopped explicitly before exit (the dropped supervisor socket is the
 	// backstop). Sessions survive either way.
 	app.on("before-quit", (event) => {
-		if (ctx.chatDraftRisks.length > 0 && !ctx.chatDraftQuitConfirmed) {
+		if (ctx.chatDraftRisks.length > 0 && !ctx.chatDraftQuitConfirmed && quitMayConfirm(testBackground)) {
 			event.preventDefault();
 			if (confirmUnsafeChatDraftLeave(
 				ctx.chatDraftRisks,

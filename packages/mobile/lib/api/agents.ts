@@ -1,17 +1,19 @@
+import type { JsonResult } from "@tallpine/shared/client/api-client";
 import type { components } from "@tallpine/shared/api/schema";
 import type { ServerConfig } from "../config";
-import { API, req } from "./http";
+import {
+	getAgentModels as sharedGetAgentModels,
+	refreshAgentModels as sharedRefreshAgentModels,
+	refreshAgents as sharedRefreshAgents,
+} from "@tallpine/shared/client/agents";
+import { API, apiClient, req } from "./http";
 import type { SessionMode } from "./sessions";
 
 // ---- Agent catalog ----------------------------------------------------------
 
 export type AgentInfo = components["schemas"]["AgentInfo"];
 
-export type AgentCatalog = {
-	supported: AgentInfo[];
-	installed: AgentInfo[];
-	authorized: AgentInfo[];
-};
+export type AgentCatalog = JsonResult<"/api/v1/agents", "get">;
 
 export type AgentModelInfo = components["schemas"]["AgentModelInfo"];
 export type AgentModelCatalog = components["schemas"]["AgentModelsResponse"];
@@ -73,13 +75,8 @@ export async function getAgents(cfg: ServerConfig): Promise<AgentCatalog> {
 }
 
 export async function refreshAgents(cfg: ServerConfig): Promise<AgentCatalog> {
-	const res = await req(cfg, `${API}/agents/refresh`, { method: "POST" });
-	const data = await res.json();
-	return {
-		supported: Array.isArray(data?.supported) ? data.supported : [],
-		installed: Array.isArray(data?.installed) ? data.installed : [],
-		authorized: Array.isArray(data?.authorized) ? data.authorized : [],
-	};
+	const data = await sharedRefreshAgents(apiClient(cfg));
+	return { supported: data?.supported ?? [], installed: data?.installed ?? [], authorized: data?.authorized ?? [] };
 }
 
 // The daemon answers an agent it has never discovered with an empty catalog
@@ -108,10 +105,10 @@ function pollDelay(signal: AbortSignal | undefined): Promise<void> {
  * that asked closes.
  */
 export async function getAgentModels(cfg: ServerConfig, agent: string, projectId?: string, signal?: AbortSignal): Promise<AgentModelCatalog> {
-	const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : "";
+	const client = apiClient(cfg);
 	for (;;) {
-		const res = await req(cfg, `${API}/agents/${encodeURIComponent(agent)}/models${query}`);
-		const catalog = await res.json() as AgentModelCatalog;
+		// Each read runs to completion; `signal` only ends the polling between reads.
+		const catalog = await sharedGetAgentModels(client, agent, { projectId });
 		const discovering = catalog?.refreshState === "refreshing" && !catalog.models?.length;
 		if (!discovering || signal?.aborted) return catalog;
 		await pollDelay(signal);
@@ -120,8 +117,6 @@ export async function getAgentModels(cfg: ServerConfig, agent: string, projectId
 }
 
 export async function refreshAgentModels(cfg: ServerConfig, agent: string, projectId?: string): Promise<AgentModelCatalog> {
-	const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : "";
-	const res = await req(cfg, `${API}/agents/${encodeURIComponent(agent)}/models/refresh${query}`, { method: "POST" });
-	return await res.json() as AgentModelCatalog;
+	return sharedRefreshAgentModels(apiClient(cfg), agent, { projectId });
 }
 

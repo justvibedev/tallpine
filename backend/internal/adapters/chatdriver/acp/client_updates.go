@@ -144,6 +144,7 @@ func (c *conversation) processUpdate(params acpsdk.SessionNotification) error {
 				}})
 			}
 		}
+		c.emitInfoTurnUsage(update.SessionInfoUpdate.Meta, emit)
 		if turnID != "" {
 			if event, ok := c.sessionFailureEvent(turnID, sourceID, update.SessionInfoUpdate.Meta); ok {
 				emit(event)
@@ -197,4 +198,20 @@ func messageID(id *string, prefix, turnID string) string {
 		return *id
 	}
 	return prefix + "-" + turnID
+}
+
+// emitInfoTurnUsage records the spend a live session_info_update reports for a
+// finished turn. Replayed history was charged when it ran, so it is skipped.
+func (c *conversation) emitInfoTurnUsage(meta map[string]any, emit func(ports.ChatEvent)) {
+	if c.infoTurnUsage == nil || c.historyReplayActive() {
+		return
+	}
+	models := c.infoTurnUsage(meta, c.configOptionCurrent("model"))
+	if len(models) == 0 {
+		return
+	}
+	c.mu.Lock()
+	c.turnChargedByInfo = true
+	c.mu.Unlock()
+	emit(ports.ChatEvent{Kind: ports.ChatEventUsage, Usage: &ports.ChatUsage{ModelUsage: models}})
 }

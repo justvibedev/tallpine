@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/pathx"
 )
 
@@ -26,12 +26,12 @@ type creatorStore interface {
 func (m *Service) checkAgentCreate(ctx context.Context, in AddInput, path string, id domain.ProjectID) (creatorStore, domain.ProjectID, error) {
 	creators, ok := m.store.(creatorStore)
 	if !ok {
-		return nil, id, apierr.Internal("PROJECT_ADD_FAILED", "Failed to register project")
+		return nil, id, apperr.Internal("PROJECT_ADD_FAILED", "Failed to register project")
 	}
 	target := resolvedPath(path)
 	for _, dir := range m.protectedDirs {
 		if pathx.Within(resolvedPath(dir), target) {
-			return nil, id, apierr.Invalid("PATH_NOT_ALLOWED", "Agents may not register a project inside the Tallpine data directory.", nil)
+			return nil, id, apperr.Invalid("PATH_NOT_ALLOWED", "Agents may not register a project inside the Tallpine data directory.", nil)
 		}
 	}
 	paths, err := creators.ListAllProjectPaths(ctx)
@@ -41,14 +41,14 @@ func (m *Service) checkAgentCreate(ctx context.Context, in AddInput, path string
 	for _, other := range paths {
 		root := resolvedPath(other)
 		if pathx.Within(root, target) || pathx.Within(target, root) {
-			return nil, id, apierr.Invalid("PATH_NOT_ALLOWED", "Agents may not register a path equal to, inside, or containing another project.", nil)
+			return nil, id, apperr.Invalid("PATH_NOT_ALLOWED", "Agents may not register a path equal to, inside, or containing another project.", nil)
 		}
 	}
 	if _, exists, err := m.store.GetProject(ctx, string(id)); err != nil {
 		return nil, id, projectStoreError(err, "PROJECT_LOAD_FAILED", "Failed to load project")
 	} else if exists {
 		if in.ProjectID != nil {
-			return nil, id, apierr.Conflict("ID_ALREADY_REGISTERED", "A project with this id exists or existed", nil)
+			return nil, id, apperr.Conflict("ID_ALREADY_REGISTERED", "A project with this id exists or existed", nil)
 		}
 		id = m.suggestID(ctx, id)
 	}

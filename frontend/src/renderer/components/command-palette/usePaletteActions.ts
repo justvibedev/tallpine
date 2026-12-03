@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react";
+import { triggerSessionReview } from "@tallpine/shared/client/reviews";
 import { workspaceQueryKey } from "../../hooks/useWorkspaceQuery";
-import { apiClient, apiErrorMessage } from "../../lib/api-client";
+import { apiClient } from "../../lib/api-client";
 import { tallpineBridge } from "../../lib/bridge";
 import { type CommandItem as CommandItemModel } from "../../lib/command-palette";
 import { backlogInboxCountsKey, backlogProjectKey, createBacklogItem } from "../../lib/backlog-api";
@@ -102,10 +103,7 @@ export function usePaletteActions(data: ReturnType<typeof usePaletteData>, nav: 
 					closePalette();
 					break;
 				case "trigger-review": {
-					const { error: triggerError } = await apiClient.POST("/api/v1/sessions/{sessionId}/reviews/trigger", {
-						params: { path: { sessionId: action.sessionId } },
-					});
-					if (triggerError) throw new Error(apiErrorMessage(triggerError, "Unable to start review"));
+					await triggerSessionReview(apiClient, action.sessionId);
 					await queryClient.invalidateQueries({ queryKey: ["session-reviews", action.sessionId] });
 					await queryClient.invalidateQueries({ queryKey: workspaceQueryKey });
 					closePalette();

@@ -14,8 +14,8 @@ import (
 	"tallpine.eu/tallpine/backend/internal/agentpolicy/rules/protectstate"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	"tallpine.eu/tallpine/backend/internal/previewserver"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 func newTrustServer(t *testing.T, agent bool, capped bool, managed *fakeManagedPreviewServer, workspace string) *httptest.Server {
@@ -33,11 +33,7 @@ func newPolicyTrustServer(t *testing.T, agent bool, rules map[string]map[string]
 	sess := svc.sessions["tp-1"]
 	sess.Metadata.WorkspacePath = workspace
 	svc.sessions["tp-1"] = sess
-	deps := httpd.APIDeps{
-		Sessions:            svc,
-		PreviewServer:       managed,
-		SessionCapabilities: allowSessionCapability{},
-	}
+	deps := previewDeps(svc, allowSessionCapability{}, managed)
 	if rules != nil {
 		engine, _ := policytest.Engine(t, rules)
 		deps.AgentPolicy = engine
@@ -133,7 +129,7 @@ func TestCuesAPI_AgentCannotWriteCommandCues(t *testing.T) {
 	} {
 		svc := &fakeCueService{created: sampleCue(), updated: sampleCue(), got: sampleCue()}
 		svc.got.Type = "command"
-		router := httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, httpd.APIDeps{Cues: svc}, httpd.ControlDeps{})
+		router := httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, httpd.APIDeps{BacklogDeps: httpd.BacklogDeps{Cues: svc}}, httpd.ControlDeps{})
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			r = r.WithContext(requestscope.WithAgent(r.Context(), requestscope.Agent{Role: requestscope.RoleWorker, SessionID: "tp-1", ProjectID: "portfolio"}))
 			router.ServeHTTP(w, r)

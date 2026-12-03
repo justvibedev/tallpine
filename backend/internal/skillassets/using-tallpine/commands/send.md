@@ -11,6 +11,10 @@ running turn or fail rather than queue.
 Plain `tallpine send` prints what happened to the message:
 
 - `delivered to <session> (id …)`: the agent received it.
+- `QUEUED, NOT delivered: <session> (id …) is in a turn that has been running for <age>`:
+  Tallpine accepted it, but the agent sees it only when that turn ends. If it
+  cannot wait, `--interrupt` cancels the running turn (its work in flight is lost)
+  and delivers the queued messages, this one included.
 - `queued for next turn in <session> (id …)`: Tallpine accepted it, but the agent
   will only see it after its current turn (or an interface transition).
 - `accepted for <session> (id …) but delivery is unconfirmed`: the session's

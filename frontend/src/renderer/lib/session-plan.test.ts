@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ConversationPlan } from "../types/conversation";
+import type { ConversationPlan } from "@tallpine/shared/chat/conversation";
 import { latestSpanningPlan, planUpdateSince, samePlanContent, splitPlanSteps } from "./session-plan";
 
 const plan = (...statuses: Array<"pending" | "in_progress" | "completed">): ConversationPlan => ({

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ChatWorkspace } from "./ChatWorkspace";
 import { agentAccountsQueryKey } from "../../hooks/useAgentAccounts";
 import { chatFixture } from "../../lib/chat-fixture";
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { TooltipProvider } from "../ui/tooltip";
 
 /** turn-2 was stopped by an account switch to acct-b. */

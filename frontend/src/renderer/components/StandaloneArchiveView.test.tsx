@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { toKanbanColumn } from "@tallpine/product-ui";
+import { fixtureLane } from "../test/fixture-lane";
 import {
 	STANDALONE_PROJECT_KIND,
 	STANDALONE_WORKSPACE_ID,
@@ -65,7 +65,6 @@ vi.mock("../lib/bridge", () => ({
 	},
 }));
 
-import { appI18n } from "../i18n";
 import { tallpineBridge } from "../lib/bridge";
 import { apiClient } from "../lib/api-client";
 import { StandaloneArchiveView } from "./StandaloneArchiveView";
@@ -104,7 +103,7 @@ describe("StandaloneArchiveView", () => {
 		});
 		vi.mocked(apiClient.GET).mockResolvedValueOnce({
 			data: {
-				sessions: [{ id: "old-adhoc", harness: "claude-code", status: "terminated", isTerminated: true, kind: "worker", displayName: "old ad hoc", prs: [] }],
+				sessions: [{ id: "old-adhoc", harness: "claude-code", status: "terminated", kanbanColumn: "archive", isTerminated: true, kind: "worker", displayName: "old ad hoc", prs: [] }],
 				nextCursor: "next",
 			},
 		} as never);
@@ -128,6 +127,7 @@ describe("StandaloneArchiveView", () => {
 						id: "standalone-live",
 						title: "active ad hoc",
 						status: "idle",
+						kanbanColumn: "building",
 					}),
 					terminatedSession({
 						id: "standalone-dead",
@@ -207,9 +207,8 @@ describe("archived session card accessible labels", () => {
 			}),
 		]);
 
-	afterEach(async () => {
+	afterEach(() => {
 		vi.useRealTimers();
-		await act(() => appI18n.changeLanguage("en"));
 	});
 
 	it("names the restore and branch copy controls in English with title and branch interpolated", () => {
@@ -219,31 +218,6 @@ describe("archived session card accessible labels", () => {
 
 		expect(screen.getByRole("button", { name: "Restore archived ad hoc" })).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Copy branch ao/bcd" })).toBeInTheDocument();
-	});
-
-	it("names the restore and branch copy controls in German while the headings are German", async () => {
-		await act(() => appI18n.changeLanguage("de"));
-		workspaceQueryMock.mockReturnValue({ data: [branchSession()], isError: false, isSuccess: true });
-
-		renderArchive();
-
-		expect(screen.getByRole("list", { name: "Archivierte Sitzungen" })).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "archived ad hoc wiederherstellen" })).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Branch ao/bcd kopieren" })).toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: "Restore archived ad hoc" })).not.toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: "Copy branch ao/bcd" })).not.toBeInTheDocument();
-	});
-
-	it("updates the card's accessible labels when the language changes without remounting", async () => {
-		workspaceQueryMock.mockReturnValue({ data: [branchSession()], isError: false, isSuccess: true });
-
-		renderArchive();
-		const restore = screen.getByRole("button", { name: "Restore archived ad hoc" });
-
-		await act(() => appI18n.changeLanguage("de"));
-
-		expect(screen.getByRole("button", { name: "archived ad hoc wiederherstellen" })).toBe(restore);
-		expect(screen.getByRole("button", { name: "Branch ao/bcd kopieren" })).toBeInTheDocument();
 	});
 
 	it("announces the copied branch and reverts the label after the copied timeout", async () => {
@@ -319,7 +293,7 @@ function standaloneSession(
 		workspaceName: "Scratchpad",
 		provider: "claude-code",
 		branch: undefined,
-		kanbanColumn: toKanbanColumn(undefined, overrides.status),
+		kanbanColumn: fixtureLane(overrides.status),
 		updatedAt: "2026-01-01T00:00:00Z",
 		prs: [],
 		...overrides,

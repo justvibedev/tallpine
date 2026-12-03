@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	reportsvc "tallpine.eu/tallpine/backend/internal/service/report"
 )
 
@@ -41,7 +41,7 @@ func (f *fakeReportService) Create(_ context.Context, input reportsvc.CreateInpu
 func TestReportsAPI_CreateAndEnvelope(t *testing.T) {
 	svc := &fakeReportService{}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Reports: svc}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Reports: svc}}, httpd.ControlDeps{}))
 	defer srv.Close()
 	body, status, _ := doRequest(t, srv, "POST", "/api/v1/reports", `{"sessionId":"tp-7","state":"done","note":"finished","outputs":[{"kind":"artifact","reference":"result","label":"Result"},{"kind":"pr_reviewed","reference":"https://github.com/o/r/pull/7"}]}`)
 	if status != http.StatusCreated || svc.input.SessionID != "tp-7" || svc.input.State != domain.ReportDone || svc.input.Note != "finished" || len(svc.input.Outputs) != 2 || svc.input.Outputs[0].Label != "Result" || svc.input.Outputs[1].Kind != domain.ReportOutputPRReviewed {
@@ -50,7 +50,7 @@ func TestReportsAPI_CreateAndEnvelope(t *testing.T) {
 	if string(body) != `{"id":"rpt_1"}`+"\n" {
 		t.Fatalf("response body = %s", body)
 	}
-	svc.err = apierr.Invalid("INVALID_REPORT", "bad report", nil)
+	svc.err = apperr.Invalid("INVALID_REPORT", "bad report", nil)
 	body, status, _ = doRequest(t, srv, "POST", "/api/v1/reports", `{"sessionId":"tp-7","state":"done","note":"x"}`)
 	if status != http.StatusBadRequest || !reportContainsAll(string(body), "INVALID_REPORT", "requestId") {
 		t.Fatalf("status=%d body=%s", status, body)
@@ -59,7 +59,7 @@ func TestReportsAPI_CreateAndEnvelope(t *testing.T) {
 
 func TestReportsAPI_InvalidJSON(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Reports: &fakeReportService{}}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Reports: &fakeReportService{}}}, httpd.ControlDeps{}))
 	defer srv.Close()
 	_, status, _ := doRequest(t, srv, "POST", "/api/v1/reports", `{"unknown":true}`)
 	if status != http.StatusBadRequest {
@@ -75,7 +75,7 @@ func TestReportsAPI_ListIsReadOnlyProjection(t *testing.T) {
 		Outputs: []domain.ReportOutput{{Kind: domain.ReportOutputArtifact, Reference: "opaque"}},
 	}}}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Reports: svc}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Reports: svc}}, httpd.ControlDeps{}))
 	defer srv.Close()
 	body, status, _ := doRequest(t, srv, "GET", "/api/v1/reports?projectId=tallpine", "")
 	if status != http.StatusOK || !reportContainsAll(string(body), `"id":"rpt_1"`, `"sessionId":"worker"`, `"reference":"opaque"`, `"repeatCount":2`) {
@@ -101,7 +101,7 @@ func TestReportsAPI_ListShowsWhyAReportWasNotDelivered(t *testing.T) {
 		},
 	}}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Reports: svc}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Reports: svc}}, httpd.ControlDeps{}))
 	defer srv.Close()
 	body, status, _ := doRequest(t, srv, "GET", "/api/v1/reports?projectId=tallpine", "")
 	if status != http.StatusOK || !strings.Contains(string(body), `"undelivered":"not delivered: project tallpine was archived`) {

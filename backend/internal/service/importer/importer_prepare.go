@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/gitdefault"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // PrepareGit executes approved missing Git preparation actions for a project
@@ -19,7 +19,7 @@ import (
 func (m *Manager) PrepareGit(ctx context.Context, in GitPreparationInput) (GitPreparationResult, error) {
 	importKind := strings.TrimSpace(in.ImportKind)
 	if importKind != ImportKindProject && importKind != ImportKindWorkspace {
-		return GitPreparationResult{}, apierr.Invalid("UNSUPPORTED_IMPORT_KIND", "Only project and workspace imports are supported.", map[string]any{"importKind": in.ImportKind})
+		return GitPreparationResult{}, apperr.Invalid("UNSUPPORTED_IMPORT_KIND", "Only project and workspace imports are supported.", map[string]any{"importKind": in.ImportKind})
 	}
 	validation, err := m.Validate(ctx, ImportValidationInput{ImportKind: importKind, Path: in.Path})
 	if err != nil {
@@ -92,26 +92,26 @@ preparation:
 
 func validatePreparationTarget(target gitPreparationTarget) error {
 	if unsafeImportPath(target.Status.RepoPath) {
-		return apierr.Invalid("IMPORT_PATH_UNSAFE", "Selected folder is too broad for automatic Git setup.", map[string]any{"path": target.Status.RepoPath})
+		return apperr.Invalid("IMPORT_PATH_UNSAFE", "Selected folder is too broad for automatic Git setup.", map[string]any{"path": target.Status.RepoPath})
 	}
 	required := actionSet(target.Status.RequiredActions)
 	for action := range required {
 		if !containsAction(target.Input.ApprovedActions, action) {
-			return apierr.Invalid("IMPORT_ACTION_APPROVAL_REQUIRED", "Every missing Git preparation action requires explicit approval.", map[string]any{"repoPath": target.Status.RepoPath, "action": action})
+			return apperr.Invalid("IMPORT_ACTION_APPROVAL_REQUIRED", "Every missing Git preparation action requires explicit approval.", map[string]any{"repoPath": target.Status.RepoPath, "action": action})
 		}
 	}
 	if required[GitPreparationActionCreateRemoteRepository] && target.Input.GitHubRepository == nil && strings.TrimSpace(target.Input.RemoteURL) == "" {
-		return apierr.Invalid("IMPORT_GITHUB_REPOSITORY_REQUIRED", "GitHub repository owner and name are required before Tallpine can create an origin remote.", map[string]any{"repoPath": target.Status.RepoPath})
+		return apperr.Invalid("IMPORT_GITHUB_REPOSITORY_REQUIRED", "GitHub repository owner and name are required before Tallpine can create an origin remote.", map[string]any{"repoPath": target.Status.RepoPath})
 	}
 	if required[GitPreparationActionCreateRemoteRepository] && target.Input.GitHubRepository != nil {
 		owner := strings.TrimSpace(target.Input.GitHubRepository.Owner)
 		name := strings.TrimSpace(target.Input.GitHubRepository.Name)
 		if owner == "" || name == "" {
-			return apierr.Invalid("IMPORT_GITHUB_REPOSITORY_REQUIRED", "GitHub repository owner and name are required before Tallpine can create an origin remote.", map[string]any{"repoPath": target.Status.RepoPath})
+			return apperr.Invalid("IMPORT_GITHUB_REPOSITORY_REQUIRED", "GitHub repository owner and name are required before Tallpine can create an origin remote.", map[string]any{"repoPath": target.Status.RepoPath})
 		}
 	}
 	if required[GitPreparationActionSetRemote] && strings.TrimSpace(target.Input.RemoteURL) == "" {
-		return apierr.Invalid("IMPORT_REMOTE_URL_REQUIRED", "remoteUrl is required before Tallpine can add an origin remote.", map[string]any{"repoPath": target.Status.RepoPath})
+		return apperr.Invalid("IMPORT_REMOTE_URL_REQUIRED", "remoteUrl is required before Tallpine can add an origin remote.", map[string]any{"repoPath": target.Status.RepoPath})
 	}
 	if required[GitPreparationActionSetRemote] || (required[GitPreparationActionCreateRemoteRepository] && target.Input.GitHubRepository == nil) {
 		if err := validateImportRemoteURL(target.Input.RemoteURL); err != nil {
@@ -165,7 +165,7 @@ func preparationTargets(ctx context.Context, validation ImportValidationResult, 
 	for _, repo := range in.Repositories {
 		path, err := normalizeImportPath(repo.RepoPath)
 		if err != nil {
-			return nil, apierr.Invalid("INVALID_REPOSITORY_PATH", "Repository path is invalid.", map[string]any{"repoPath": repo.RepoPath})
+			return nil, apperr.Invalid("INVALID_REPOSITORY_PATH", "Repository path is invalid.", map[string]any{"repoPath": repo.RepoPath})
 		}
 		repo.RepoPath = path
 		byPath[path] = repo
@@ -177,7 +177,7 @@ func preparationTargets(ctx context.Context, validation ImportValidationResult, 
 		}
 		input, ok := byPath[status.RepoPath]
 		if !ok {
-			return nil, apierr.Invalid("IMPORT_REPOSITORY_APPROVAL_REQUIRED", "Every repository with missing Git preparation requires explicit approval.", map[string]any{"repoPath": status.RepoPath})
+			return nil, apperr.Invalid("IMPORT_REPOSITORY_APPROVAL_REQUIRED", "Every repository with missing Git preparation requires explicit approval.", map[string]any{"repoPath": status.RepoPath})
 		}
 		targets = append(targets, gitPreparationTarget{Status: status, Input: input})
 	}
@@ -187,15 +187,15 @@ func preparationTargets(ctx context.Context, validation ImportValidationResult, 
 		}
 		resolvedPath := comparableImportPath(repoPath)
 		if !sameImportPath(filepath.Dir(resolvedPath), comparableImportPath(validation.Root.RepoPath)) {
-			return nil, apierr.Invalid("INVALID_REPOSITORY_PATH", "Repository must be a direct child of the workspace.", map[string]any{"repoPath": repoPath})
+			return nil, apperr.Invalid("INVALID_REPOSITORY_PATH", "Repository must be a direct child of the workspace.", map[string]any{"repoPath": repoPath})
 		}
 		info, statErr := os.Stat(resolvedPath)
 		if statErr != nil || !info.IsDir() {
-			return nil, apierr.Invalid("INVALID_REPOSITORY_PATH", "Repository path is invalid.", map[string]any{"repoPath": repoPath})
+			return nil, apperr.Invalid("INVALID_REPOSITORY_PATH", "Repository path is invalid.", map[string]any{"repoPath": repoPath})
 		}
 		status := inspectImportRepo(ctx, resolvedPath)
 		if len(status.BlockingErrors) > 0 {
-			return nil, apierr.Invalid("INVALID_REPOSITORY_PATH", "Repository cannot be prepared.", map[string]any{"repoPath": repoPath})
+			return nil, apperr.Invalid("INVALID_REPOSITORY_PATH", "Repository cannot be prepared.", map[string]any{"repoPath": repoPath})
 		}
 		targets = append(targets, gitPreparationTarget{Status: status, Input: input})
 	}

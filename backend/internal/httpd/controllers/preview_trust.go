@@ -9,8 +9,8 @@ import (
 	"tallpine.eu/tallpine/backend/internal/agentpolicy/rules/protectstate"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	"tallpine.eu/tallpine/backend/internal/previewserver"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // PolicyDecider decides the agent policy for a session; the policy engine

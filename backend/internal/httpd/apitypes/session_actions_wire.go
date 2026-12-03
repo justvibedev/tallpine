@@ -72,6 +72,10 @@ type SendSessionMessageRequest struct {
 	// or "last"). The daemon checks it is a turn the owner typed and delivers
 	// it verbatim in a daemon-stamped block before Message.
 	RelayOwnerMessage string `json:"relayOwnerMessage,omitempty" maxLength:"128"`
+	// Interrupt asks a Chat session whose running turn cannot take the message
+	// mid-turn to cancel that turn and deliver its queued messages, this one
+	// included, right away. Queued messages are kept, unlike Stop.
+	Interrupt bool `json:"interrupt,omitempty"`
 	// Attachment is an optional inline image (e.g. a browser-annotation
 	// snapshot) delivered alongside the message. The daemon writes it into the
 	// session worktree and appends a path reference to the message.
@@ -103,4 +107,10 @@ type SendSessionMessageResponse struct {
 	// usage-limit pause holds back: it runs after that time, or sooner once any
 	// session on the target's agent account completes a turn.
 	HeldUntil string `json:"heldUntil,omitempty"`
+	// TurnRunningSince (RFC 3339) is set on a "queued" Chat message waiting
+	// behind a running turn: when that turn started.
+	TurnRunningSince string `json:"turnRunningSince,omitempty"`
+	// InterruptedTurn is true when the running turn was cancelled at the
+	// sender's request (Interrupt) so the queued message is delivered next.
+	InterruptedTurn bool `json:"interruptedTurn,omitempty"`
 }

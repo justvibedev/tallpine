@@ -18,20 +18,22 @@ import (
 	"tallpine.eu/tallpine/backend/internal/attachmentstore"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/session_manager/sessionerr"
+	"tallpine.eu/tallpine/backend/internal/session_manager/transition"
 	"tallpine.eu/tallpine/backend/internal/sessionguard"
 )
 
 // Sentinel errors returned by the Session Manager; callers match them with
 // errors.Is.
 var (
-	ErrNotFound                      = errors.New("session: not found")
+	ErrNotFound                      = sessionerr.ErrNotFound
 	ErrSemanticAcceptanceUnsupported = errors.New("session: semantic message acceptance unsupported")
 	// ErrSemanticAcceptancePending means the message is typed but the agent is
 	// still mid-turn, so it has not accepted it yet. This is not a failure: it
 	// clears by itself when the turn ends.
 	ErrSemanticAcceptancePending = errors.New("session: semantic message not yet accepted by the running turn")
 	ErrNotRestorable             = errors.New("session: not restorable (not terminal)")
-	ErrTerminated                = errors.New("session: terminated")
+	ErrTerminated                = sessionerr.ErrTerminated
 	ErrAgentExited               = errors.New("session: agent exited")
 	// ErrAgentStoppedByUser refuses a send to a Chat whose agent was stopped
 	// on purpose; only an explicit Resume brings it back.
@@ -83,39 +85,17 @@ var (
 	// Tallpine could not prove whether the source still owns the session. No target is
 	// launched in this case.
 	ErrSwitchSourceStopUnconfirmed = errors.New("session: source agent stop could not be confirmed")
-	// ErrInterfaceHandoffUnsupported means the harness has not proven that its
-	// TUI resume identity and Chat protocol identity name the same conversation.
-	ErrInterfaceHandoffUnsupported = errors.New("session: interface handoff unsupported")
-	// ErrNativeConversationMissing means a supported harness has not yet exposed
-	// the native id required to resume it through the other controller.
-	ErrNativeConversationMissing = errors.New("session: native conversation id unavailable")
-	// ErrNativeConversationUnverified means the stored native id belongs to an
-	// older terminal generation and the currently visible TUI has not confirmed
-	// that it resumed the same provider conversation yet.
-	ErrNativeConversationUnverified = errors.New("session: native conversation id is not confirmed for the current terminal launch")
-	// ErrInterfaceWorkspaceUnavailable means the session's start failed before
-	// its workspace existed, so no controller can run there until it restarts.
-	ErrInterfaceWorkspaceUnavailable = errors.New("session: workspace was never set up")
-	// ErrInterfaceAlreadySelected makes a stale/double switch request an explicit
-	// conflict instead of leaking a generic 500 after the first switch commits.
-	ErrInterfaceAlreadySelected = errors.New("session: requested interface is already selected")
-	// ErrInterfaceTransitionInProgress distinguishes TUI/Chat controller handoff
-	// from a provider agent switch so the API can report the correct operation.
-	ErrInterfaceTransitionInProgress = errors.New("session: interface transition already in progress")
-	// ErrInterfaceTransitionNotFound distinguishes a missing handoff from a
-	// missing session when DELETE is retried after the transition settled.
-	ErrInterfaceTransitionNotFound = errors.New("session: interface transition not found")
-	// ErrInterfaceTransitionNotCancellable protects the no-overlap invariant once
-	// the source controller is already stopping or stopped.
-	ErrInterfaceTransitionNotCancellable = errors.New("session: interface transition can no longer be cancelled")
-	// ErrInterfaceTransitionNoticeNotAcknowledgeable rejects acknowledgements for
-	// active/successful rows that have no failure or recovery notice to dismiss.
-	ErrInterfaceTransitionNoticeNotAcknowledgeable = errors.New("session: interface transition has no acknowledgeable notice")
-	// ErrInterfaceProviderHistoryRecoveryUnavailable rejects broad or stale
-	// recovery requests. Tallpine permits provider authority only for the latest exact
-	// TUI-to-Chat saga after it proved every mismatch was legacy text, including
-	// the same explicit recovery saga after startup reconciliation interrupted it.
-	ErrInterfaceProviderHistoryRecoveryUnavailable = errors.New("session: provider-history recovery is unavailable")
+	// Interface and account transition errors; see package transition.
+	ErrInterfaceHandoffUnsupported                 = transition.ErrInterfaceHandoffUnsupported
+	ErrNativeConversationMissing                   = transition.ErrNativeConversationMissing
+	ErrNativeConversationUnverified                = transition.ErrNativeConversationUnverified
+	ErrInterfaceWorkspaceUnavailable               = transition.ErrInterfaceWorkspaceUnavailable
+	ErrInterfaceAlreadySelected                    = transition.ErrInterfaceAlreadySelected
+	ErrInterfaceTransitionInProgress               = transition.ErrInterfaceTransitionInProgress
+	ErrInterfaceTransitionNotFound                 = transition.ErrInterfaceTransitionNotFound
+	ErrInterfaceTransitionNotCancellable           = transition.ErrInterfaceTransitionNotCancellable
+	ErrInterfaceTransitionNoticeNotAcknowledgeable = transition.ErrInterfaceTransitionNoticeNotAcknowledgeable
+	ErrInterfaceProviderHistoryRecoveryUnavailable = transition.ErrInterfaceProviderHistoryRecoveryUnavailable
 	// ErrResumeInProgress prevents concurrent resume requests from replacing the
 	// same runtime twice.
 	ErrResumeInProgress = errors.New("session: agent resume already in progress")
@@ -372,8 +352,6 @@ func New(d Deps) *Manager {
 		inputDrained:                   make(map[domain.SessionID]chan struct{}),
 		agentOperationSince:            make(map[domain.SessionID]time.Time),
 		inputLeaseSince:                make(map[domain.SessionID]time.Time),
-		transitions:                    make(map[domain.SessionID]*interfaceTransitionRun),
-		transitionDeliveryWake:         make(chan struct{}, 1),
 		sendConfirm: sendConfirmConfig{
 			pollInterval:    sendConfirmPollInterval,
 			attemptDeadline: sendConfirmAttemptDeadline,

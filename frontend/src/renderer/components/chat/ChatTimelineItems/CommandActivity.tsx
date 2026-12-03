@@ -4,7 +4,7 @@ import { Keyboard } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { caretNotation, stripAnsi } from "../../../lib/ansi";
 import { commandBinaryLabel } from "../activity-command";
-import { type ConversationActivity } from "../../../types/conversation";
+import { type ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 
 /**
  * Expanded command / explore body: one soft chat-surface card with the shell

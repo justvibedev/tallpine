@@ -19,7 +19,7 @@ import {
 import { useDaemonTcpOpen } from "../../lib/daemon-tcp";
 import { cn } from "../../lib/utils";
 import { useUiStore } from "../../stores/ui-store";
-import type { ArtifactRef, RenderRef } from "../../types/conversation";
+import type { ArtifactRef, RenderRef } from "@tallpine/shared/chat/render-frame";
 import { Button, type ButtonProps } from "../ui/button";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";

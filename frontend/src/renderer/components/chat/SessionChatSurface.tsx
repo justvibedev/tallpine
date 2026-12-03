@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { agentLabel } from "../../lib/agent-options";
 import { memo } from "react";
 import { conversationQueryKey, ProviderSwitchFailed } from "../../hooks/conversation";
-import { can } from "../../types/conversation";
+import { can } from "@tallpine/shared/chat/selectors";
 import { switchEffort } from "./AgentSwitchPicker";
 import { ComposerErrorNotice } from "./ComposerErrorNotice";
 import { apiErrorMessage } from "../../lib/api-client";

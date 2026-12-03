@@ -46,32 +46,6 @@ export function agentBlocked(session: Pick<DashboardSession, "status" | "display
 }
 
 /**
- * The daemon's column, falling back to deriving one.
- *
- * Mirrors desktop's `toKanbanColumn`: trust the server's placement when it sends
- * one, because it is derived from durable delivery facts that the client cannot
- * see — whether Tallpine's review pass is mid-run, whether auto-inject is configured.
- * The fallback only covers a daemon too old to send the field.
- */
-export function kanbanColumnOf(session: DashboardSession): KanbanColumn {
-	if (session.kanbanColumn) return session.kanbanColumn;
-	switch (attentionOf(session)) {
-		case "merge":
-			return "ready";
-		case "pending":
-			return "validating";
-		case "respond":
-		case "action":
-		case "review":
-			return "needs_review";
-		case "done":
-			return "archive";
-		default:
-			return "building";
-	}
-}
-
-/**
  * Which section a session belongs in.
  *
  * Agent-level blockage outranks delivery placement: a worker waiting on your
@@ -79,7 +53,9 @@ export function kanbanColumnOf(session: DashboardSession): KanbanColumn {
  */
 export function boardZoneOf(session: DashboardSession): BoardZone {
 	if (agentBlocked(session)) return "needs_you";
-	const column = kanbanColumnOf(session);
+	// The daemon places every session; its column is derived from delivery facts
+	// the phone cannot see, so it is never re-derived here.
+	const column = session.kanbanColumn;
 	// `archive` never reaches a section — isArchived routes terminated runtimes
 	// to the archive strip before grouping.
 	return column === "archive" ? "building" : column;

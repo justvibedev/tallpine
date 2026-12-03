@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 )
 
 const maxEntries = 500
@@ -48,22 +48,22 @@ func (*Service) List(ctx context.Context, path string) (Listing, error) {
 		path = home
 	}
 	if !filepath.IsAbs(path) {
-		return Listing{}, apierr.Invalid("FS_PATH_NOT_ABSOLUTE", "path must be absolute on the daemon host", nil)
+		return Listing{}, apperr.Invalid("FS_PATH_NOT_ABSOLUTE", "path must be absolute on the daemon host", nil)
 	}
 	path = filepath.Clean(path)
 	if blockedPath(home, path) {
-		return Listing{}, apierr.Forbidden("FS_FORBIDDEN", "that folder is not browsable")
+		return Listing{}, apperr.Forbidden("FS_FORBIDDEN", "that folder is not browsable")
 	}
 
 	entries, err := os.ReadDir(path)
 	if err != nil {
 		switch {
 		case errors.Is(err, os.ErrNotExist):
-			return Listing{}, apierr.NotFound("FS_NOT_FOUND", "no such directory on the daemon host")
+			return Listing{}, apperr.NotFound("FS_NOT_FOUND", "no such directory on the daemon host")
 		case errors.Is(err, os.ErrPermission):
-			return Listing{}, apierr.Forbidden("FS_FORBIDDEN", "the daemon may not read that directory")
+			return Listing{}, apperr.Forbidden("FS_FORBIDDEN", "the daemon may not read that directory")
 		default:
-			return Listing{}, apierr.Invalid("FS_NOT_A_DIRECTORY", "not a directory", nil)
+			return Listing{}, apperr.Invalid("FS_NOT_A_DIRECTORY", "not a directory", nil)
 		}
 	}
 

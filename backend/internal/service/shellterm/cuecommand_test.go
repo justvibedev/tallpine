@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 func cueTestShell(t *testing.T) string {
@@ -206,7 +206,7 @@ func TestCueCommandDoesNotSendWhenShellExitsBeforePrompt(t *testing.T) {
 	svc := newTestService(rt, st, &fakeProjectRootLocator{roots: map[domain.ProjectID]string{"portfolio": root}})
 	svc.dataDir = t.TempDir()
 	_, err := svc.RunCueCommand(context.Background(), RunCueCommandInput{ProjectID: "portfolio", Shell: cueTestShell(t), Command: "pwd"})
-	var apiErr *apierr.Error
+	var apiErr *apperr.Error
 	if !errors.As(err, &apiErr) || apiErr.Code != "CUE_SHELL_NOT_READY" || len(rt.sentCh) != 0 || len(st.records) != 1 {
 		t.Fatalf("err=%v sends=%d records=%d", err, len(rt.sentCh), len(st.records))
 	}
@@ -222,7 +222,7 @@ func TestCueCommandDoesNotSendWhenShellReadinessTimesOut(t *testing.T) {
 	svc := newTestService(rt, st, &fakeProjectRootLocator{roots: map[domain.ProjectID]string{"portfolio": root}})
 	svc.dataDir = t.TempDir()
 	_, err := svc.RunCueCommand(context.Background(), RunCueCommandInput{ProjectID: "portfolio", Shell: cueTestShell(t), Command: "pwd"})
-	var apiErr *apierr.Error
+	var apiErr *apperr.Error
 	if !errors.As(err, &apiErr) || apiErr.Code != "CUE_SHELL_NOT_READY" || len(rt.sentCh) != 0 || len(st.records) != 1 {
 		t.Fatalf("err=%v sends=%d records=%d", err, len(rt.sentCh), len(st.records))
 	}
@@ -265,8 +265,8 @@ func TestCueCommandRejectsInvalidInputAndCancellation(t *testing.T) {
 	svc := newTestService(newFakeShellRuntime(), &fakeShellTerminalStore{}, &fakeProjectRootLocator{})
 	for _, input := range []RunCueCommandInput{{Command: "pwd"}, {ProjectID: "portfolio", Command: "  "}} {
 		_, err := svc.RunCueCommand(context.Background(), input)
-		var apiErr *apierr.Error
-		if !errors.As(err, &apiErr) || apiErr.Kind != apierr.KindInvalid {
+		var apiErr *apperr.Error
+		if !errors.As(err, &apiErr) || apiErr.Kind != apperr.KindInvalid {
 			t.Fatalf("err = %v", err)
 		}
 	}

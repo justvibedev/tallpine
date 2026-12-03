@@ -10,7 +10,6 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
-	tallpineprocess "tallpine.eu/tallpine/backend/internal/process"
 )
 
 type defaultBranchRefreshTarget struct {
@@ -237,52 +236,4 @@ func (m *Manager) createSessionWorkspace(ctx context.Context, project domain.Pro
 		}
 	}
 	return info.Root, &info, err
-}
-
-func resolveSpawnDiffBase(ctx context.Context, root, defaultBranch string) (string, string) {
-	for _, ref := range spawnDiffBaseRefCandidates(defaultBranch) {
-		if sha, ok := spawnGitSingleLine(ctx, root, "merge-base", "HEAD", ref); ok {
-			return sha, ref
-		}
-	}
-	if sha, ok := spawnGitSingleLine(ctx, root, "rev-parse", "HEAD"); ok {
-		return sha, "HEAD"
-	}
-	return "", ""
-}
-
-func spawnDiffBaseRefCandidates(defaultBranch string) []string {
-	defaultBranch = strings.TrimSpace(defaultBranch)
-	if defaultBranch == "" {
-		return nil
-	}
-	seen := map[string]struct{}{}
-	var refs []string
-	add := func(ref string) {
-		ref = strings.TrimSpace(ref)
-		if ref == "" {
-			return
-		}
-		if _, ok := seen[ref]; ok {
-			return
-		}
-		seen[ref] = struct{}{}
-		refs = append(refs, ref)
-	}
-	if !strings.HasPrefix(defaultBranch, "origin/") && !strings.HasPrefix(defaultBranch, "refs/") {
-		add("origin/" + defaultBranch)
-		add("refs/remotes/origin/" + defaultBranch)
-	}
-	add(defaultBranch)
-	return refs
-}
-
-func spawnGitSingleLine(ctx context.Context, root string, args ...string) (string, bool) {
-	cmd := tallpineprocess.CommandContext(ctx, "git", append([]string{"-C", root}, args...)...)
-	out, err := cmd.Output()
-	if err != nil {
-		return "", false
-	}
-	value := strings.TrimSpace(string(out))
-	return value, value != ""
 }

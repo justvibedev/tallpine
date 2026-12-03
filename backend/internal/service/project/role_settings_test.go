@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/managedcfg"
 	"tallpine.eu/tallpine/backend/internal/service/project"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite"
@@ -165,7 +165,7 @@ func TestSetRoleSettingsHonoursManagedLocks(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := m.SetRoleSettings(ctx, "app", project.SetRoleSettingsInput{Worker: &project.RoleSettingsPatch{Effort: sp("low")}})
-	var api *apierr.Error
+	var api *apperr.Error
 	if !errors.As(err, &api) || api.Code != managedcfg.CodeLocked {
 		t.Fatalf("err = %v, want SETTING_LOCKED", err)
 	}

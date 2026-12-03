@@ -1,4 +1,6 @@
-import type { ApprovalMode, ChatConfigOption, ChatConfigOptionValue, ChatModel, ChatSteerOutcome, ConversationActivity, ConversationSnapshot, ConversationTurn, QueuedMessageEditOptions, TurnSettings } from "../../types/conversation";
+import type { ChatSteerOutcome, ConversationTurn, QueuedMessageEditOptions } from "@tallpine/shared/chat/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
+import type { ApprovalMode, ChatConfigOption, ChatConfigOptionValue, ChatModel, ConversationSnapshot, TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 import type { WorkspaceSession } from "../../types/workspace";
 import type { ConversationLocalEcho } from "../../hooks/conversation";
 import { useMemo } from "react";
@@ -11,7 +13,7 @@ import { QueuedMessageDock, type QueuedMessage } from "./QueuedMessageDock";
 import { TurnSettingsBar } from "./TurnSettingsBar";
 import { ElicitationDock } from "./ElicitationDock";
 import { liveModel } from "./liveModel";
-import { answeringModel, can } from "../../types/conversation";
+import { answeringModel, can } from "@tallpine/shared/chat/selectors";
 import { AgentSwitchProps } from "./AgentSwitchPicker";
 
 /**

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	"tallpine.eu/tallpine/backend/internal/service/cue"
 	"tallpine.eu/tallpine/backend/internal/service/shellterm"
@@ -107,18 +107,18 @@ func TestGetCue(t *testing.T) {
 		t.Fatalf("Get existing = %+v, %v", got, err)
 	}
 	_, err = svc.Get(context.Background(), "cue-missing")
-	wantCode(t, err, apierr.KindNotFound, "CUE_NOT_FOUND")
+	wantCode(t, err, apperr.KindNotFound, "CUE_NOT_FOUND")
 	_, err = svc.Get(context.Background(), "  ")
-	wantCode(t, err, apierr.KindInvalid, "INVALID_CUE_ID")
+	wantCode(t, err, apperr.KindInvalid, "INVALID_CUE_ID")
 }
 
-// wantCode asserts err is an *apierr.Error carrying the given kind and machine
+// wantCode asserts err is an *apperr.Error carrying the given kind and machine
 // code.
-func wantCode(t *testing.T, err error, kind apierr.Kind, code string) {
+func wantCode(t *testing.T, err error, kind apperr.Kind, code string) {
 	t.Helper()
-	var e *apierr.Error
+	var e *apperr.Error
 	if !errors.As(err, &e) || e.Kind != kind || e.Code != code {
-		t.Fatalf("error = %v, want *apierr.Error kind=%v code=%s", err, kind, code)
+		t.Fatalf("error = %v, want *apperr.Error kind=%v code=%s", err, kind, code)
 	}
 }
 
@@ -166,7 +166,7 @@ func TestCreateValidation(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := svc.Create(context.Background(), tc.projectID, tc.input)
-			wantCode(t, err, apierr.KindInvalid, tc.code)
+			wantCode(t, err, apperr.KindInvalid, tc.code)
 		})
 	}
 	if len(store.cues) != 0 {
@@ -180,7 +180,7 @@ func TestCreateDuplicateName(t *testing.T) {
 	svc := newTestService(store)
 
 	_, err := svc.Create(context.Background(), "mer", commandInput("Test"))
-	wantCode(t, err, apierr.KindConflict, "CUE_NAME_EXISTS")
+	wantCode(t, err, apperr.KindConflict, "CUE_NAME_EXISTS")
 
 	// The name may be reused in a different project.
 	got, err := svc.Create(context.Background(), "tp", commandInput("Test"))
@@ -198,7 +198,7 @@ func TestCreateUnknownProject(t *testing.T) {
 	svc := newTestService(store)
 
 	_, err := svc.Create(context.Background(), "ghost", commandInput("Test"))
-	wantCode(t, err, apierr.KindNotFound, "PROJECT_NOT_FOUND")
+	wantCode(t, err, apperr.KindNotFound, "PROJECT_NOT_FOUND")
 }
 
 func TestList(t *testing.T) {
@@ -213,7 +213,7 @@ func TestList(t *testing.T) {
 	}
 
 	_, err = svc.List(context.Background(), "")
-	wantCode(t, err, apierr.KindInvalid, "INVALID_PROJECT_ID")
+	wantCode(t, err, apperr.KindInvalid, "INVALID_PROJECT_ID")
 }
 
 func TestUpdateHappyPath(t *testing.T) {
@@ -253,16 +253,16 @@ func TestUpdateErrors(t *testing.T) {
 	svc := newTestService(store)
 
 	_, err := svc.Update(context.Background(), "cue-missing", commandInput("Fresh"))
-	wantCode(t, err, apierr.KindNotFound, "CUE_NOT_FOUND")
+	wantCode(t, err, apperr.KindNotFound, "CUE_NOT_FOUND")
 
 	_, err = svc.Update(context.Background(), "cue-b", commandInput("Test"))
-	wantCode(t, err, apierr.KindConflict, "CUE_NAME_EXISTS")
+	wantCode(t, err, apperr.KindConflict, "CUE_NAME_EXISTS")
 
 	_, err = svc.Update(context.Background(), "cue-a", cue.Input{Name: "Test", Type: "prompt", Prompt: "run"})
-	wantCode(t, err, apierr.KindInvalid, "INVALID_CUE_TYPE")
+	wantCode(t, err, apperr.KindInvalid, "INVALID_CUE_TYPE")
 
 	_, err = svc.Update(context.Background(), "", commandInput("Test"))
-	wantCode(t, err, apierr.KindInvalid, "INVALID_CUE_ID")
+	wantCode(t, err, apperr.KindInvalid, "INVALID_CUE_ID")
 }
 
 func TestDelete(t *testing.T) {
@@ -273,12 +273,12 @@ func TestDelete(t *testing.T) {
 	if err := svc.Delete(context.Background(), ""); err == nil {
 		t.Fatal("delete with empty id succeeded")
 	} else {
-		wantCode(t, err, apierr.KindInvalid, "INVALID_CUE_ID")
+		wantCode(t, err, apperr.KindInvalid, "INVALID_CUE_ID")
 	}
 	if err := svc.Delete(context.Background(), "cue-missing"); err == nil {
 		t.Fatal("delete of missing cue succeeded")
 	} else {
-		wantCode(t, err, apierr.KindNotFound, "CUE_NOT_FOUND")
+		wantCode(t, err, apperr.KindNotFound, "CUE_NOT_FOUND")
 	}
 	if err := svc.Delete(context.Background(), "cue-a"); err != nil {
 		t.Fatalf("delete: %v", err)
@@ -440,7 +440,7 @@ func TestInvokeCommandCueRequiresLoopbackAndPropagatesTerminalErrors(t *testing.
 	svc := cue.New(cue.Deps{Store: store, Sessions: sessions, Terminals: terminals})
 
 	_, err := svc.Invoke(context.Background(), "cue-a", cue.InvokeInput{})
-	wantCode(t, err, apierr.KindForbidden, "CUE_COMMAND_LOOPBACK_REQUIRED")
+	wantCode(t, err, apperr.KindForbidden, "CUE_COMMAND_LOOPBACK_REQUIRED")
 	if len(terminals.opened) != 0 || len(sessions.sent) != 0 || len(sessions.spawned) != 0 {
 		t.Fatal("forbidden command dispatched")
 	}
@@ -478,7 +478,7 @@ func TestInvokeWithoutSessionSpawnsWorker(t *testing.T) {
 }
 
 func TestInvokeLookupErrorsNeverSpawn(t *testing.T) {
-	for _, lookupErr := range []error{apierr.NotFound("SESSION_NOT_FOUND", "Unknown session"), errors.New("storage unavailable"), context.Canceled} {
+	for _, lookupErr := range []error{apperr.NotFound("SESSION_NOT_FOUND", "Unknown session"), errors.New("storage unavailable"), context.Canceled} {
 		store := newFakeStore()
 		store.cues["cue-a"] = agentCue("cue-a", "mer", "Bump the version.")
 		sessions := newFakeSessions()
@@ -510,7 +510,7 @@ func TestInvokeUnmessageableSessionNeverSpawns(t *testing.T) {
 			svc := newInvokeService(t, store, sessions)
 
 			got, err := svc.Invoke(context.Background(), "cue-a", cue.InvokeInput{SessionID: "sess-1", AllowDirectCommand: true})
-			wantCode(t, err, apierr.KindConflict, "CUE_TARGET_UNAVAILABLE")
+			wantCode(t, err, apperr.KindConflict, "CUE_TARGET_UNAVAILABLE")
 			if got != (cue.InvokeResult{}) {
 				t.Fatalf("unexpected destination %+v", got)
 			}
@@ -528,13 +528,13 @@ func TestInvokeErrors(t *testing.T) {
 	t.Run("empty cue id", func(t *testing.T) {
 		svc := newInvokeService(t, newFakeStore(), newFakeSessions())
 		_, err := svc.Invoke(context.Background(), "", cue.InvokeInput{SessionID: "sess-1", AllowDirectCommand: true})
-		wantCode(t, err, apierr.KindInvalid, "INVALID_CUE_ID")
+		wantCode(t, err, apperr.KindInvalid, "INVALID_CUE_ID")
 	})
 
 	t.Run("unknown cue", func(t *testing.T) {
 		svc := newInvokeService(t, newFakeStore(), newFakeSessions())
 		_, err := svc.Invoke(context.Background(), "cue-x", cue.InvokeInput{SessionID: "sess-1", AllowDirectCommand: true})
-		wantCode(t, err, apierr.KindNotFound, "CUE_NOT_FOUND")
+		wantCode(t, err, apperr.KindNotFound, "CUE_NOT_FOUND")
 	})
 
 	t.Run("send error propagates", func(t *testing.T) {
@@ -623,7 +623,7 @@ func TestInvokeBlankExplicitTargetDoesNotSpawn(t *testing.T) {
 	sessions := newFakeSessions()
 	svc := newInvokeService(t, store, sessions)
 	_, err := svc.Invoke(context.Background(), "cue-a", cue.InvokeInput{SessionID: "  ", AllowDirectCommand: true})
-	wantCode(t, err, apierr.KindInvalid, "INVALID_SESSION_ID")
+	wantCode(t, err, apperr.KindInvalid, "INVALID_SESSION_ID")
 	if len(sessions.sent) != 0 || len(sessions.spawned) != 0 {
 		t.Fatal("blank target dispatched")
 	}

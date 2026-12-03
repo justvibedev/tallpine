@@ -14,7 +14,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/daemontoken"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd/apispec"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	"tallpine.eu/tallpine/backend/internal/sessiontoken"
 )
 
@@ -430,7 +430,7 @@ func TestAgentRulesNameRealRoutes(t *testing.T) {
 func TestAgentScopeGuardsTheWholeRouter(t *testing.T) {
 	store, tokens := newAgentScopeFixture()
 	srv := httptest.NewServer(NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, discardLogger(), nil,
-		APIDeps{AgentScopes: store}, ControlDeps{DaemonToken: testDaemonToken, RequestShutdown: func() {}}))
+		APIDeps{SessionsDeps: SessionsDeps{AgentScopes: store}}, ControlDeps{DaemonToken: testDaemonToken, RequestShutdown: func() {}}))
 	t.Cleanup(srv.Close)
 	worker := store.tokenFor(tokens, "app-1")
 	for _, tc := range []struct {

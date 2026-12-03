@@ -16,6 +16,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/agentpolicy/rules/githubcreds"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/sessionscratch"
+	"tallpine.eu/tallpine/backend/internal/shellquote"
 )
 
 const githubCredsDecideTimeout = 5 * time.Second
@@ -75,7 +76,7 @@ func (m *Manager) applyGitHubCredentials(id domain.SessionID, project domain.Pro
 			// authenticated, and the daemon log says why.
 			m.logger.Warn("github credential helper unavailable; this session has no GitHub access", "session", id, "error", err)
 		} else {
-			helperCommand = shellQuote(exe) + " git-credential"
+			helperCommand = shellquote.Single(exe) + " git-credential"
 			if shimDir, err := m.ensureGHShim(exe); err != nil {
 				m.logger.Warn("gh shim unavailable; gh in this session is not authenticated", "session", id, "error", err)
 			} else {
@@ -204,7 +205,7 @@ func (m *Manager) writeGHHosts(dir string, project domain.ProjectID, projectEnv 
 				continue
 			}
 		}
-		b.WriteString(host + ":\n    oauth_token: " + shellQuote(token) + "\n    git_protocol: https\n")
+		b.WriteString(host + ":\n    oauth_token: " + yamlSingleQuote(token) + "\n    git_protocol: https\n")
 	}
 	if b.Len() == 0 {
 		return
@@ -225,7 +226,7 @@ func (m *Manager) ensureGHShim(exe string) (string, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
-	script := "#!/bin/sh\nexec " + shellQuote(exe) + ` gh-exec -- "$@"` + "\n"
+	script := "#!/bin/sh\nexec " + shellquote.Single(exe) + ` gh-exec -- "$@"` + "\n"
 	path := filepath.Join(dir, "gh")
 	if existing, err := os.ReadFile(path); err == nil && string(existing) == script {
 		return dir, nil
@@ -284,8 +285,10 @@ func githubFacts(decision agentpolicy.Decision, projectEnv map[string]string) ma
 	return nil
 }
 
-func shellQuote(value string) string {
-	return "'" + strings.ReplaceAll(value, "'", `'"'"'`) + "'"
+// yamlSingleQuote writes value as a YAML single-quoted scalar, where an
+// embedded single quote is doubled (shell quoting is not valid YAML).
+func yamlSingleQuote(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", "''") + "'"
 }
 
 // hostOS is the operating system the session launches on; tests override it.

@@ -2,7 +2,7 @@ import { renderHook } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { chatFixture } from "../../lib/chat-fixture";
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { useComposerProps } from "./useComposerProps";
 
 vi.mock("./TurnSettingsBar", () => ({ TurnSettingsBar: () => null }));

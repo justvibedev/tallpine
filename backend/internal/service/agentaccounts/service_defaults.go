@@ -221,7 +221,7 @@ func (s *Service) SetDefault(ctx context.Context, accountID string) error {
 	if err != nil {
 		return err
 	}
-	if err := s.store.SetAgentAccountDefault(ctx, account.Provider, account.ID); err != nil {
+	if err := s.store.SetAgentAccountDefault(ctx, account.Provider, account.ID, s.now()); err != nil {
 		return err
 	}
 	s.notifyDefaultChanged(account.Provider)

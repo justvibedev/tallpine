@@ -6,12 +6,13 @@ import { DEV_BUILD_INFO } from "../lib/dev-build-info";
 import { IS_DEV } from "../lib/is-dev";
 import { cn } from "../lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { devBuildChannelStorageKey } from "../lib/storage-keys";
 
 type BuildChannel = "dev" | "nightly" | "stable";
 
 function readPreviewChannel(): string | null {
   try {
-    return window.localStorage.getItem("tallpine.dev.buildChannel");
+    return window.localStorage.getItem(devBuildChannelStorageKey);
   } catch {
     return null;
   }
@@ -34,7 +35,7 @@ function useBuildChannel(): { channel: BuildChannel; version: string | undefined
     };
   }, []);
   if (IS_DEV) {
-    // Dev-only preview of the other channels: localStorage.setItem("tallpine.dev.buildChannel", "nightly" | "stable"),
+    // Dev-only preview of the other channels: set the devBuildChannelStorageKey item to "nightly" | "stable",
     // then reload. Stripped from production builds with the IS_DEV gate.
     const preview = readPreviewChannel();
     if (preview === "nightly") return { channel: "nightly", version: version ?? "0.0.0-nightly.preview" };

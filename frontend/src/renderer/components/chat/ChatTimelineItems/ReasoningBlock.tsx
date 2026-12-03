@@ -1,7 +1,7 @@
 import { PRODUCT_NAME } from "../../../../shared/brand";
 import { Brain, Loader2 } from "lucide-react";
 import { ChatMarkdown } from "../ChatMarkdown";
-import { type ConversationActivity } from "../../../types/conversation";
+import { type ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { Spinner } from "../../ui/spinner";
 
 /**

@@ -108,31 +108,6 @@ const commandGroupLabelKeys: Record<CommandGroupId, MessageKey> = {
 	global: "command.group.global",
 };
 
-/** Live labels for the current locale. */
-export const commandGroupLabel: Record<CommandGroupId, string> = {
-	get current() {
-		return appI18n.t(commandGroupLabelKeys.current);
-	},
-	get attention() {
-		return appI18n.t(commandGroupLabelKeys.attention);
-	},
-	get files() {
-		return appI18n.t(commandGroupLabelKeys.files);
-	},
-	get projects() {
-		return appI18n.t(commandGroupLabelKeys.projects);
-	},
-	get sessions() {
-		return appI18n.t(commandGroupLabelKeys.sessions);
-	},
-	get prs() {
-		return appI18n.t(commandGroupLabelKeys.prs);
-	},
-	get global() {
-		return appI18n.t(commandGroupLabelKeys.global);
-	},
-};
-
 function isSyntheticBranch(session: WorkspaceSession): boolean {
 	return session.branch === `session/${session.id}`;
 }

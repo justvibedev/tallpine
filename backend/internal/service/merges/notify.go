@@ -30,6 +30,8 @@ type Notifier struct {
 	// (Orchestrator("")), never to other orchestrators.
 	Owner func(ctx context.Context, project domain.ProjectID, worker domain.SessionID) (domain.SessionID, bool)
 	Send  func(ctx context.Context, to domain.SessionID, message string) error
+	// Held, when set, holds notices for an exited orchestrator (B878).
+	Held *HeldPolicy
 
 	mu   sync.Mutex
 	seen map[string]bool
@@ -63,9 +65,7 @@ func (n *Notifier) NotifyMerge(ctx context.Context, project domain.ProjectID, pr
 		}
 		return n.Owner(ctx, project, w)
 	}) {
-		if err := n.Send(ctx, t.To, t.Text); err != nil {
-			slog.Warn("merge notice: send", "to", t.To, "err", err)
-		}
+		n.deliver(ctx, project, prURL, t)
 	}
 }
 

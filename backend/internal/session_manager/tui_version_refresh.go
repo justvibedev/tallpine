@@ -9,6 +9,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/session_manager/transition"
 )
 
 type staleTerminalStore interface {
@@ -56,7 +57,7 @@ func (m *Manager) refreshStaleTerminal(ctx context.Context, store staleTerminalS
 		return err
 	}
 	defer m.endAgentOperation(id, agentOperationResume)
-	if active, err := m.hasActiveInterfaceTransition(operationCtx, id); err != nil || active {
+	if active, err := m.transition().HasActive(operationCtx, id); err != nil || active {
 		return err
 	}
 	rec, err := m.getRecord(operationCtx, id)
@@ -122,7 +123,7 @@ func (m *Manager) refreshStaleTerminal(ctx context.Context, store staleTerminalS
 // session on the old release for good. Then the provider's screen, sampled
 // once that input settled, must show an idle agent with an empty composer.
 func (m *Manager) terminalIdleForRestart(ctx context.Context, rec domain.SessionRecord, lastInputAt time.Time) bool {
-	if tuiIdleAfterInput(rec, lastInputAt) {
+	if transition.TUIIdleAfterInput(rec, lastInputAt) {
 		return true
 	}
 	if rec.Activity.State != domain.ActivityIdle || m.clock().Before(lastInputAt.Add(interfaceTransitionIdleSettle)) {

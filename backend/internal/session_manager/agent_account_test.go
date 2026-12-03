@@ -292,7 +292,7 @@ func TestAccountTransitionRecoveryStopsAnUncommittedTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	recovered, err := manager.recoverInterruptedInterfaceTransitions(context.Background())
+	recovered, err := manager.transition().RecoverInterrupted(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +324,7 @@ func TestAccountTransitionRecoveryKeepsACommittedTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	recovered, err := manager.recoverInterruptedInterfaceTransitions(context.Background())
+	recovered, err := manager.transition().RecoverInterrupted(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -364,24 +364,6 @@ func TestAccountPreflightEnvLeavesOtherLaunchesOnTheBoundAccount(t *testing.T) {
 	}
 	if _, set := concurrent["CLAUDE_CONFIG_DIR"]; set {
 		t.Fatalf("a launch during the preflight got %v, want the bound account's environment", concurrent)
-	}
-}
-
-// TestAccountMoveFailuresSpeakOfTheAccount pins the wording an account move
-// shows: never "interface", and never an action the account switch hides.
-func TestAccountMoveFailuresSpeakOfTheAccount(t *testing.T) {
-	t.Parallel()
-
-	move := domain.SessionInterfaceTransition{SourceMode: domain.SessionModeTUI, TargetMode: domain.SessionModeTUI, TargetAccountID: "acct-b"}
-	for _, code := range []string{"DRAIN_QUIESCENCE_UNVERIFIED", "DRAIN_DECISION_PENDING", "TRANSITION_CANCELLED", "SESSION_CHANGED"} {
-		got := transitionDetail(move, code, "The source interface was left untouched; choose Cancel request and switch")
-		if strings.Contains(got, "interface") || strings.Contains(got, "Cancel request") || !strings.Contains(got, "account") {
-			t.Fatalf("%s: %q", code, got)
-		}
-	}
-	modeSwitch := domain.SessionInterfaceTransition{SourceMode: domain.SessionModeTUI, TargetMode: domain.SessionModeChat}
-	if got := transitionDetail(modeSwitch, "TRANSITION_CANCELLED", "The interface switch was cancelled."); got != "The interface switch was cancelled." {
-		t.Fatalf("interface switch detail changed: %q", got)
 	}
 }
 

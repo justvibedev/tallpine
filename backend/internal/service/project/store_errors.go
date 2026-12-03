@@ -6,7 +6,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -15,9 +15,9 @@ import (
 // 409 PROJECT_ENV_LOCKED; anything else is the given 500.
 func projectStoreError(err error, code, message string) error {
 	if errors.Is(err, ports.ErrProjectEnvLocked) {
-		return apierr.Conflict(ports.CodeProjectEnvLocked, ports.ProjectEnvLockedMessage, nil)
+		return apperr.Conflict(ports.CodeProjectEnvLocked, ports.ProjectEnvLockedMessage, nil)
 	}
-	return apierr.Internal(code, message)
+	return apperr.Internal(code, message)
 }
 
 // envClearer is the store's recovery for a project whose encrypted env key is

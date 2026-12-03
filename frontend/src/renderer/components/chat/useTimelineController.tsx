@@ -25,7 +25,7 @@ import { useAnnotationScroll } from "./useAnnotationScroll";
 import { useTimelineScrollLayout } from "./useTimelineScrollLayout";
 import { useTimelineScrollInput } from "./useTimelineScrollInput";
 import { inspectorIsOpen, useUiStore } from "../../stores/ui-store";
-import { activeTurn, queuedTurnIds } from "../../types/conversation";
+import { activeTurn, queuedTurnIds } from "@tallpine/shared/chat/selectors";
 
 /** State, effects and derived values behind the Timeline's JSX. */
 export function useTimelineController(props: TimelineProps) {

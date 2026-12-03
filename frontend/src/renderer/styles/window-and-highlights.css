@@ -1,0 +1,249 @@
+.notification-row-enter {
+	animation: notification-row-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.notification-row-enter {
+		animation: none;
+		transition: none;
+	}
+}
+
+/* Reviewer picker menu: the agent list needs more room than the default option
+   menu so harness names are not truncated mid-word. */
+@utility reviews-agent-menu-surface {
+	width: max-content;
+	min-width: 0;
+	max-width: min(13rem, calc(100vw - 2rem));
+	padding: var(--space-1_5);
+	gap: var(--space-1);
+}
+
+@utility reviews-agent-menu-item {
+	padding-inline: var(--space-2_5);
+	padding-block: var(--space-2);
+}
+
+::highlight(chat-annotation) {
+	background-color: #6b728040;
+	color: inherit;
+}
+
+/* Text selected in an artifact preview while its ask bar has focus. */
+::highlight(artifact-selection) {
+	background-color: var(--color-term-selection-light);
+	color: inherit;
+}
+
+.chat-annotation-target {
+	background-color: #6b72801f;
+	outline: 2px solid #6b7280;
+	outline-offset: 4px;
+	border-radius: 10px;
+}
+
+/* The top effort level ("Ultra", "Ultracode"): a slow colour sweep on its label. */
+@keyframes ultra-sweep {
+	from { background-position: 0% 50%; }
+	to { background-position: 200% 50%; }
+}
+
+.ultra-text {
+	background-image: linear-gradient(90deg, #5aa2ff, #9b6dff, #ed6ac4, #9b6dff, #5aa2ff);
+	background-size: 200% 100%;
+	animation: ultra-sweep 3.2s linear infinite;
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	-webkit-text-fill-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ultra-text { animation: none; }
+}
+
+/* macOS window transparency.
+ *
+ * Native vibrancy blurs the desktop below the window. To keep translucent
+ * layers from compounding (a tinted panel over a tinted shell reads as a
+ * darker patch), the window follows the material model native apps use:
+ *   1. One tint: only the shell plate paints the theme colour, at 70%. Every
+ *      other chrome surface is clear.
+ *   2. Nested fills are additive overlays (foreground at a few percent), so a
+ *      card or button reads one step up from whatever sits behind it.
+ *   3. Floating surfaces (menus, popovers, tooltips, dialogs) restore the
+ *      solid theme values so they stay legible above the material.
+ * Terminal canvases are clear too, showing the same shell tint. */
+
+/* Solid copies, resolved on :root where the theme declares them. :root raises
+ * specificity past the theme catalog's :root[data-style-theme] blocks. */
+html:root[data-window-translucent="true"] {
+	--solid-bg-primary: var(--color-bg-primary);
+	--solid-bg-secondary: var(--color-bg-secondary);
+	--solid-bg-tertiary: var(--color-bg-tertiary);
+	--solid-bg-sidebar: var(--color-bg-sidebar);
+	--solid-muted: var(--muted);
+	--solid-secondary: var(--secondary);
+	--solid-accent: var(--accent);
+	--solid-sidebar-accent: var(--sidebar-accent);
+}
+
+/* Chrome: clear canvases, overlay fills. Declared on body so the theme's
+ * :root values stay intact for the solid copies above. */
+html[data-window-translucent="true"] body {
+	--color-bg-primary: transparent;
+	--color-bg-sidebar: transparent;
+	--color-bg-terminal: transparent;
+	--color-bg-terminal-opaque: transparent;
+	--term-bg: transparent;
+	--color-bg-secondary: color-mix(in oklch, var(--foreground) 5%, transparent);
+	--color-bg-tertiary: color-mix(in oklch, var(--foreground) 8%, transparent);
+	--muted: color-mix(in oklch, var(--foreground) 8%, transparent);
+	--secondary: color-mix(in oklch, var(--foreground) 6%, transparent);
+	--accent: color-mix(in oklch, var(--foreground) 8%, transparent);
+	--sidebar-accent: color-mix(in oklch, var(--foreground) 7%, transparent);
+	background: transparent;
+}
+
+/* Floating surfaces sit above the material: back to solid theme values.
+ * `.z-overlay` covers custom floating menus; update notices also need solid
+ * fills so the decorative stack stays behind the front card. */
+html[data-window-translucent="true"] :is(
+	.z-overlay,
+	.harness-update-notice,
+	[data-radix-popper-content-wrapper],
+	[role="dialog"],
+	[role="alertdialog"],
+	[role="tooltip"]
+) {
+	--color-bg-primary: var(--solid-bg-primary);
+	--color-bg-secondary: var(--solid-bg-secondary);
+	--color-bg-tertiary: var(--solid-bg-tertiary);
+	--color-bg-sidebar: var(--solid-bg-sidebar);
+	--color-bg-terminal: var(--background);
+	--color-bg-terminal-opaque: var(--background);
+	--term-bg: var(--background);
+	--muted: var(--solid-muted);
+	--secondary: var(--solid-secondary);
+	--accent: var(--solid-accent);
+	--sidebar-accent: var(--solid-sidebar-accent);
+}
+
+/* tokens.css resolves the legacy aliases on :root, before the swaps above.
+ * Re-resolve them wherever the surface tokens change. */
+html[data-window-translucent="true"] :is(
+	body,
+	.z-overlay,
+	.harness-update-notice,
+	[data-radix-popper-content-wrapper],
+	[role="dialog"],
+	[role="alertdialog"],
+	[role="tooltip"]
+) {
+	--bg: var(--color-bg-primary);
+	--bg-0: var(--color-bg-primary);
+	--bg-1: var(--color-bg-secondary);
+	--bg-2: var(--color-bg-tertiary);
+	--surface: var(--color-bg-secondary);
+}
+
+/* The single tint, on its own layer under the shell's content. The native
+ * browser rules clear .app-shell-root's own background while a page is live,
+ * which would drop the tint; this pseudo-element is untouched by them. */
+html[data-window-translucent="true"] .app-shell-root {
+	position: relative;
+	isolation: isolate;
+}
+
+html[data-window-translucent="true"] .app-shell-root::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background-color: color-mix(in srgb, var(--sidebar) 70%, transparent);
+}
+
+/* The startup screen covers the window above (or before) the shell. It has
+ * only the mascot to show, so it skips the tint and shows the bare blur. */
+html[data-window-translucent="true"] .tallpine-startup-screen {
+	background-color: transparent;
+}
+
+/* A loader inside the running shell (remote host loading, missing
+ * dependency) would let the shell show through it. Hide the shell, tint
+ * included, and keep only the loader visible. */
+html[data-window-translucent="true"] .app-shell-root:has(.tallpine-startup-screen) {
+	visibility: hidden;
+}
+
+html[data-window-translucent="true"] .app-shell-root .tallpine-startup-screen {
+	visibility: visible;
+}
+
+/* The live page is a native view below the shell. Cut the tint out over its
+ * rect (published by useBrowserView) so the page is not tinted. */
+html[data-window-translucent="true"][data-browser-hole="true"]:has(.browser-panel[data-browser-native-page="live"]) .app-shell-root::before {
+	mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+	mask-size: 100% 100%, var(--browser-hole-w) var(--browser-hole-h);
+	mask-position: 0 0, var(--browser-hole-x) var(--browser-hole-y);
+	mask-repeat: no-repeat;
+	mask-composite: exclude;
+}
+
+/* Nightly build-info tooltip: a fixed deep-indigo card (theme independent) with a
+   purple-blue mist and a few stars, so the nightly channel reads as its own place. */
+.build-info-nightly {
+	background-color: oklch(0.2 0.05 285);
+	background-image:
+		radial-gradient(1px 1px at 14% 26%, oklch(0.98 0.02 280 / 0.95), transparent),
+		radial-gradient(1px 1px at 38% 72%, oklch(0.98 0.02 280 / 0.7), transparent),
+		radial-gradient(1.5px 1.5px at 62% 20%, oklch(0.98 0.02 280 / 0.9), transparent),
+		radial-gradient(1px 1px at 84% 58%, oklch(0.98 0.02 280 / 0.8), transparent),
+		radial-gradient(1px 1px at 92% 18%, oklch(0.98 0.02 280 / 0.6), transparent),
+		radial-gradient(1px 1px at 52% 88%, oklch(0.98 0.02 280 / 0.55), transparent),
+		radial-gradient(90% 120% at 8% 0%, oklch(0.5 0.2 305 / 0.55), transparent 70%),
+		radial-gradient(90% 120% at 100% 100%, oklch(0.55 0.17 250 / 0.5), transparent 70%);
+	color: oklch(0.96 0.01 285);
+	box-shadow: 0 0 0 1px oklch(0.6 0.15 285 / 0.28), 0 6px 18px oklch(0.15 0.08 285 / 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.build-info-nightly::after {
+		animation: build-info-twinkle 3.6s ease-in-out infinite;
+		background-image:
+			radial-gradient(1px 1px at 28% 40%, oklch(0.98 0.02 280), transparent),
+			radial-gradient(1.5px 1.5px at 74% 78%, oklch(0.98 0.02 280), transparent),
+			radial-gradient(1px 1px at 46% 12%, oklch(0.98 0.02 280), transparent);
+		border-radius: inherit;
+		content: "";
+		inset: 0;
+		pointer-events: none;
+		position: absolute;
+	}
+}
+
+@keyframes build-info-twinkle {
+	0%, 100% { opacity: 0.15; }
+	50% { opacity: 1; }
+}
+
+/* Setup steps arrive one after another on a fresh start. */
+@keyframes session-startup-step-in {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.session-startup-step-in {
+	animation: session-startup-step-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.session-startup-step-in { animation: none; }
+}

@@ -1,0 +1,494 @@
+.browser-panel__tab-strip {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: 2px;
+	flex: 1 1 auto;
+	overflow-x: auto;
+	overflow-y: hidden;
+	scrollbar-width: none;
+}
+
+.browser-panel__tab-strip::-webkit-scrollbar {
+	display: none;
+}
+
+.browser-panel__tab-fade {
+	pointer-events: none;
+	position: absolute;
+	inset-block: 0;
+	right: 0;
+	z-index: 2;
+	width: 24px;
+	background: linear-gradient(90deg, transparent 0%, var(--bg) 82%);
+}
+
+.browser-panel__tab-fade--left {
+	left: 0;
+	right: auto;
+	background: linear-gradient(270deg, transparent 0%, var(--bg) 82%);
+}
+
+.browser-panel__tab {
+	position: relative;
+	display: flex;
+	width: 200px;
+	min-width: 150px;
+	max-width: 200px;
+	height: 28px;
+	flex: 0 1 200px;
+	border-radius: var(--radius-md);
+	color: var(--fg-muted);
+	background: transparent;
+}
+
+.browser-panel__tab--drag-placeholder {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.browser-panel__tab--drag-overlay {
+	width: 100%;
+	min-width: 0;
+	max-width: none;
+	flex: none;
+	color: var(--fg);
+	background: var(--surface);
+	box-shadow: var(--shadow-popover);
+	cursor: grabbing;
+	pointer-events: none;
+}
+
+.browser-panel__tab:hover {
+	color: var(--fg);
+	background: var(--interactive-hover);
+}
+
+.browser-panel__tab--active {
+	color: var(--fg);
+	background: var(--interactive-active);
+}
+
+.browser-panel__tab-select {
+	display: flex;
+	min-width: 0;
+	height: 100%;
+	align-items: center;
+	gap: 7px;
+	flex: 1;
+	padding: 0 4px 0 10px;
+	border: 0;
+	color: inherit;
+	background: transparent;
+	font-size: 12px;
+	text-align: left;
+}
+
+.browser-panel__tab-select:focus-visible,
+.browser-panel__tab-close:focus-visible {
+	outline: 2px solid var(--color-accent);
+	outline-offset: -2px;
+}
+
+.browser-panel__tab-icon {
+	width: 16px;
+	height: 16px;
+	flex: none;
+	color: var(--fg-passive);
+}
+
+.browser-panel__tab-title {
+	min-width: 0;
+	overflow: hidden;
+	font-weight: 550;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.browser-panel__tab-close {
+	position: relative;
+	top: 1px;
+	display: grid;
+	width: 26px;
+	height: 26px;
+	place-items: center;
+	flex: none;
+	margin-right: 3px;
+	border: 0;
+	border-radius: 5px;
+	color: var(--fg-muted);
+	background: transparent;
+	transition:
+		background var(--duration-fast) ease,
+		color var(--duration-fast) ease,
+		transform var(--duration-fast) ease;
+}
+
+.browser-panel__tab-close:not(:disabled):hover {
+	color: var(--fg);
+	background: var(--surface-hover);
+}
+
+.browser-panel__tab-close:not(:disabled):active {
+	transform: scale(0.98);
+	transform-origin: center;
+}
+
+.browser-panel__tab-close:disabled {
+	display: none;
+}
+
+.browser-panel__tab-strip:has(.browser-panel__tab:nth-child(8)) .browser-panel__tab-close {
+	display: none;
+}
+
+.browser-panel__tab-strip:has(.browser-panel__tab:nth-child(8)) .browser-panel__tab--active .browser-panel__tab-close {
+	display: grid;
+}
+
+.browser-panel__tab-new {
+	display: grid;
+	width: var(--size-control-md);
+	height: var(--size-control-md);
+	place-items: center;
+	flex: none;
+	margin-left: 0;
+	border: 0;
+	border-radius: var(--radius-md);
+	color: var(--fg-muted);
+	background: transparent;
+	transform-origin: center;
+	transition:
+		background var(--duration-fast) ease,
+		color var(--duration-fast) ease,
+		transform var(--duration-fast) ease;
+}
+
+.browser-panel__tab-new--dragging {
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.browser-panel__tab-new:not(:disabled):hover {
+	color: var(--fg);
+	background: var(--interactive-hover);
+}
+
+.browser-panel__tab-new:focus-visible {
+	outline: 2px solid var(--color-accent);
+	outline-offset: -2px;
+}
+
+.browser-panel__tab-new:active {
+	transform: scale(0.98);
+	transform-origin: center;
+}
+
+.browser-panel__url-wrap {
+	display: flex;
+	align-items: center;
+	position: relative;
+	min-width: 0;
+	flex: 1;
+	max-width: 240px;
+	height: var(--size-control-md);
+	transition: max-width var(--duration-fast) ease;
+}
+
+.browser-panel > .browser-panel__address-bar--editing .browser-panel__url-wrap {
+	max-width: min(520px, calc(100% - 8px));
+}
+
+.browser-panel__topbar-host > .browser-panel__address-bar--editing .browser-panel__url-wrap {
+	max-width: 100%;
+}
+
+.browser-panel__history-suggestions {
+	--browser-history-suggestion-inset: 4px;
+	width: min(var(--radix-popover-trigger-width, 240px), calc(100vw - 16px));
+	min-width: min(var(--radix-popover-trigger-width, 240px), calc(100vw - 16px));
+	max-height: min(360px, var(--radix-popover-content-available-height));
+	padding: var(--browser-history-suggestion-inset);
+	overflow-x: hidden;
+	overflow-y: auto;
+	animation: none;
+}
+
+.browser-panel__history-suggestions > [role="option"] {
+	border-radius: calc(var(--radius-settings-panel) - var(--browser-history-suggestion-inset));
+}
+
+.browser-panel__annotate-btn[aria-pressed="true"] {
+	background: var(--accent-weak);
+	color: var(--fg);
+}
+
+.browser-panel__url-input {
+	width: 100%;
+	box-sizing: border-box;
+	height: var(--size-control-md);
+	border-color: transparent;
+	border-radius: var(--radius-md);
+	background: var(--color-interactive-active);
+	font-family: var(--font-family-base);
+	font-size: 12px;
+	text-align: center;
+	transition:
+		border-color var(--duration-fast) ease,
+		box-shadow var(--duration-fast) ease;
+}
+
+.browser-panel__url-input:focus,
+.browser-panel__url-input:focus-visible {
+	text-align: left;
+	border-color: color-mix(in oklab, var(--ring) 60%, var(--color-border));
+	box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 45%, transparent);
+	outline: none;
+}
+
+.browser-panel__url-external,
+.browser-panel__url-copy {
+	position: absolute;
+	top: 3px;
+	right: 3px;
+	z-index: 3;
+	width: 23px;
+	height: 23px;
+	border-radius: var(--radius-sm);
+	color: var(--fg-muted);
+	background: var(--surface);
+	box-shadow: 0 1px 4px color-mix(in srgb, black 18%, transparent);
+	opacity: 0;
+	pointer-events: none;
+}
+
+.browser-panel__url-copy {
+	right: 30px;
+}
+
+.browser-panel__url-copy--only {
+	right: 3px;
+}
+
+.browser-panel__url-wrap:hover:not(:has(.browser-panel__url-input:focus)) :is(.browser-panel__url-external, .browser-panel__url-copy),
+:is(.browser-panel__url-external, .browser-panel__url-copy):focus-visible {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.browser-panel__content {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+	background: var(--bg);
+}
+
+.browser-panel__body {
+	padding: 4px;
+	background: var(--bg);
+}
+
+.browser-panel__viewport {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+}
+
+/* Opaque only when there's no live native page expected to show through
+   (no native bridge, or no URL loaded yet) — see the data-placeholder
+   comment in BrowserPanel.tsx. Any other state must stay transparent so the
+   native WebContentsView (or, briefly, the raised transparent shell during
+   an overlay) is what's actually visible here, not this div's own paint. */
+.browser-panel__viewport[data-placeholder="true"] {
+	background: var(--bg);
+}
+
+.browser-popout-overlay .browser-panel__viewport {
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.browser-panel__slot {
+	position: absolute;
+	inset: 0;
+	min-width: 1px;
+	min-height: 1px;
+}
+
+.browser-panel__overlay {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	padding: 20px;
+	text-align: center;
+	font-family: var(--font-mono);
+	font-size: 12px;
+	color: var(--fg-passive);
+	pointer-events: none;
+}
+
+.browser-panel__error {
+	position: absolute;
+	left: 10px;
+	right: 10px;
+	bottom: 10px;
+	margin: 0;
+	padding: 8px 10px;
+	border: 1px solid color-mix(in srgb, var(--red) 35%, transparent);
+	border-radius: 7px;
+	background: color-mix(in srgb, var(--red) 8%, var(--bg));
+	color: var(--red);
+	font-size: 12px;
+}
+
+/* Native composition keeps the browser page in an Electron
+ * WebContentsView below the transparent shell renderer. The normal renderer
+ * path remains available for web-only development; these rules remove the
+ * opaque paint layers that would otherwise hide the native page behind the
+ * shell. Toolbar and controls stay opaque so the app chrome remains readable. */
+html[data-native-browser-composition="true"] body:has(.browser-panel[data-browser-native-page="live"]),
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay),
+html[data-native-browser-composition="true"] #root:has(.browser-panel[data-browser-native-page="live"]) {
+	background: transparent;
+}
+
+/* `.app-shell-root` is the same element as the `.platform-*` selectors below —
+ * those classes are only applied on Windows/Linux, so macOS had no hook here
+ * and this opaque `bg-sidebar` wrapper painted over the live native page
+ * whenever an overlay raised the shell. Match it by its own class so every
+ * platform is covered. */
+html[data-native-browser-composition="true"] .app-shell-root:has(.browser-panel[data-browser-native-page="live"]),
+html[data-native-browser-composition="true"] .platform-windows:has(.browser-panel[data-browser-native-page="live"]),
+html[data-native-browser-composition="true"] .platform-linux:has(.browser-panel[data-browser-native-page="live"]) {
+	background: transparent;
+}
+
+/* A maximized BrowserPanel is portaled directly under <body>, outside the
+ * normal shell root. Clear the shell layers beneath that portal as well, or a
+ * sidebar/center surface can paint an opaque sheet over the live native page
+ * whenever the transparent shell is raised for its tabs/menu portals.
+ * `.app-shell-root` needs listing here for the same reason it needs listing in
+ * the docked rule above: it carries an opaque `bg-sidebar` spanning the whole
+ * window, and macOS applies neither `.platform-windows` nor `.platform-linux`,
+ * so those two selectors leave it unmatched. The docked rule cannot cover this
+ * case either — it keys off `:has(.browser-panel[data-browser-native-page="live"])`,
+ * and once the panel is portaled to <body> the panel is no longer a descendant,
+ * so `:has()` never matches. Symptom without this line: opening any overlay over
+ * a maximized browser panel on macOS blanks the live page to black. */
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root,
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root .app-shell-root,
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root .platform-windows,
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root .platform-linux,
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root .center-panel-shell,
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root .center-panel-surface,
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root [data-testid="session-detail"],
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root .session-split,
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root .session-inspector,
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root .session-inspector__body,
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root [data-slot="sidebar-container"],
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root [data-slot="sidebar-inner"],
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root .dashboard-app-header,
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root .session-topbar-surface {
+	background: transparent !important;
+}
+
+/* The popout is the only visible workspace while maximized. Hide the normal
+ * shell subtree instead of letting its terminal/sidebar controls show through
+ * the transparent compositor when the shell is raised for a menu portal. The
+ * BrowserPanel portal and the Windows titlebar remain outside this wrapper and
+ * stay interactive. */
+html[data-native-browser-composition="true"] body:has(.browser-popout-overlay) #root [data-slot="sidebar-wrapper"] {
+	visibility: hidden;
+}
+
+html[data-native-browser-composition="true"] .center-panel-shell--session:has(.browser-panel[data-browser-native-page="live"]),
+html[data-native-browser-composition="true"] .center-panel-shell--session:has(.browser-panel[data-browser-native-page="live"]) > .center-panel-surface,
+html[data-native-browser-composition="true"] [data-testid="session-detail"]:has(.browser-panel[data-browser-native-page="live"]),
+html[data-native-browser-composition="true"] .session-split:has(.browser-panel[data-browser-native-page="live"]) {
+	background: transparent;
+}
+
+html[data-native-browser-composition="true"] .browser-panel[data-browser-native-page="live"],
+html[data-native-browser-composition="true"] .browser-panel[data-browser-native-page="live"] .browser-panel__content,
+html[data-native-browser-composition="true"] .browser-panel[data-browser-native-page="live"] .browser-panel__body,
+html[data-native-browser-composition="true"] .browser-panel[data-browser-native-page="live"] .browser-panel__viewport {
+	background: transparent !important;
+	box-shadow: none;
+}
+
+/* The inspector rail paints its own opaque background. When its browser tab is
+ * active, clear only that containing rail so the native page remains visible
+ * when the transparent shell is raised for a menu. Other inspector tabs keep
+ * their existing surface unchanged. */
+html[data-native-browser-composition="true"] .session-inspector:has(.browser-panel[data-browser-native-page="live"]),
+html[data-native-browser-composition="true"] .session-inspector:has(.browser-panel[data-browser-native-page="live"]) .session-inspector__body,
+/* The element that actually paints is SessionView.tsx's inspector container,
+ * which carries an opaque `bg-background` utility. `.session-inspector` alone is
+ * NOT enough: that class sits on a `display: contents` wrapper which generates
+ * no box, and product-ui's SessionInspectorShellView `<aside>` carries only
+ * layout classes. Verified by measuring the live paint stack at the blanked
+ * pixel — this container and the app shell root were the only opaque layers. */
+html[data-native-browser-composition="true"] [data-slot="inspector-container"]:has(.browser-panel[data-browser-native-page="live"]) {
+	background: transparent;
+}
+
+html[data-native-browser-composition="true"] .browser-popout-overlay {
+	background: transparent;
+}
+
+html[data-native-browser-composition="true"] .browser-popout-backdrop {
+	background: transparent;
+}
+
+/* The popped-out frame is the direct wrapper of the maximized browser panel
+ * (SessionView.tsx's portal) and paints its own opaque `background: var(--bg)`
+ * plate. It is NOT covered by the `:has(.browser-popout-overlay)` shell clears
+ * above — those target ancestors under #root — and leaving it opaque blanked
+ * the live page to black on Windows whenever an overlay (tooltip, menu) raised
+ * the transparent shell over the native view in a maximized window. */
+html[data-native-browser-composition="true"] .browser-popout-frame {
+	background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.browser-popout-frame,
+	.browser-popout-backdrop {
+		transition: none;
+	}
+
+	.browser-panel,
+	.browser-panel__toolbar button,
+	.browser-panel__toolbar > :not(.browser-panel__url-wrap),
+	.browser-panel__url-input,
+	.browser-panel__tab-new,
+	.browser-panel__tab-close {
+		transition: none;
+	}
+
+	.browser-panel__toolbar button:not(:disabled):hover,
+	.browser-panel__toolbar button:not(:disabled):active,
+	.browser-panel__tab-new:active,
+	.browser-panel__tab-close:not(:disabled):active {
+		transform: none;
+	}
+}
+
+/* Notification rows: subtle entrance so new/unread items slide in when the
+   panel opens or a fresh notification arrives. `backwards` fill keeps the
+   run-time animation from pinning transform/opacity afterwards, so the row's
+   own hover/active transforms still apply once it settles. */
+@keyframes notification-row-in {
+	from {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}

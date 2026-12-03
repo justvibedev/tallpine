@@ -13,7 +13,7 @@ resolveShellEnvWithSpec,
 resolveWindowsShellProbe,
 type ShellRunner,
 } from "../shared/shell-env";
-import { DEFAULT_TERMINAL_SHELL } from "../shared/ui-locale";
+import { DEFAULT_TERMINAL_SHELL } from "../shared/ui-settings";
 import { ctx } from "./app-context";
 
 

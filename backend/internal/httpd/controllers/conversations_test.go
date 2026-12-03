@@ -25,7 +25,7 @@ func conversationTestServer(t *testing.T, service *fakeConversationService) *htt
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	server := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Sessions: newFakeSessionService(), Conversations: service,
+		SessionsDeps: httpd.SessionsDeps{Sessions: newFakeSessionService()}, ConversationsDeps: httpd.ConversationsDeps{Conversations: service},
 	}, httpd.ControlDeps{}))
 	t.Cleanup(server.Close)
 	return server
@@ -296,8 +296,8 @@ func conversationSnapshotBody(t *testing.T, snapshot chatsvc.Snapshot) map[strin
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Sessions:      newFakeSessionService(),
-		Conversations: &fakeConversationService{snapshot: snapshot},
+		SessionsDeps:      httpd.SessionsDeps{Sessions: newFakeSessionService()},
+		ConversationsDeps: httpd.ConversationsDeps{Conversations: &fakeConversationService{snapshot: snapshot}},
 	}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 

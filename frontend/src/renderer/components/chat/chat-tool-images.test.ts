@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toolImagePaths } from "./chat-tool-images";
-import type { ConversationActivity } from "../../types/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 
 function activity(partial: Partial<ConversationActivity> & { detail?: Record<string, unknown> }): ConversationActivity {
 	return { kind: "activity", id: "a", sequence: 1, revision: 1, activityKind: "mcp_tool", status: "completed", summary: "tool", createdAt: "2026-01-01T00:00:00Z", ...partial } as ConversationActivity;

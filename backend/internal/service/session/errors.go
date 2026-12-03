@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"tallpine.eu/tallpine/backend/internal/agentpolicy"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	sessionmanager "tallpine.eu/tallpine/backend/internal/session_manager"
 )
@@ -42,15 +42,15 @@ func (r sessionErrorRule) apply(err error) error {
 	}
 	switch r.kind {
 	case kindNotFound:
-		return apierr.NotFound(r.code, message)
+		return apperr.NotFound(r.code, message)
 	case kindInvalid:
-		return apierr.Invalid(r.code, message, nil)
+		return apperr.Invalid(r.code, message, nil)
 	case kindForbidden:
-		return apierr.Forbidden(r.code, message)
+		return apperr.Forbidden(r.code, message)
 	case kindUnavailable:
-		return apierr.Unavailable(r.code, message)
+		return apperr.Unavailable(r.code, message)
 	default:
-		return apierr.Conflict(r.code, message, nil)
+		return apperr.Conflict(r.code, message, nil)
 	}
 }
 
@@ -80,7 +80,7 @@ func splitHistoryError(err error) error {
 	if errors.As(err, &split) {
 		message = split.Error()
 	}
-	return apierr.Conflict("AGENT_ACCOUNT_SPLIT_HISTORY", message, nil)
+	return apperr.Conflict("AGENT_ACCOUNT_SPLIT_HISTORY", message, nil)
 }
 
 func cleanupRefusedError(err error) error {
@@ -89,7 +89,7 @@ func cleanupRefusedError(err error) error {
 	if errors.As(err, &refused) && refused.Reason != "" {
 		message += ": " + refused.Reason
 	}
-	return apierr.Conflict("WORKSPACE_CLEANUP_REFUSED", message, nil)
+	return apperr.Conflict("WORKSPACE_CLEANUP_REFUSED", message, nil)
 }
 
 // operationInProgressError names the holding operation and its age (B541) so
@@ -98,9 +98,9 @@ func operationInProgressError(err error) error {
 	const message = "Another operation is already running on this session"
 	var busy *sessionmanager.OperationInProgressError
 	if !errors.As(err, &busy) || busy.Holder == "" {
-		return apierr.Conflict("SESSION_OPERATION_IN_PROGRESS", message, nil)
+		return apperr.Conflict("SESSION_OPERATION_IN_PROGRESS", message, nil)
 	}
-	return apierr.Conflict("SESSION_OPERATION_IN_PROGRESS",
+	return apperr.Conflict("SESSION_OPERATION_IN_PROGRESS",
 		fmt.Sprintf("%s: %s, running for %s; retry when it finishes", message, busy.Holder, busy.HeldFor.Round(time.Second)),
 		map[string]any{"operation": busy.Holder, "heldForSeconds": int(busy.HeldFor.Seconds())})
 }
@@ -116,16 +116,16 @@ func chatUnsupportedError(err error) error {
 		for _, mode := range capabilityErr.AllowedPermissionModes {
 			allowed = append(allowed, string(mode))
 		}
-		return apierr.Conflict("SESSION_MODE_UNSUPPORTED", err.Error(), map[string]any{
+		return apperr.Conflict("SESSION_MODE_UNSUPPORTED", err.Error(), map[string]any{
 			"missingCapabilities":  missing,
 			"allowedApprovalModes": allowed,
 		})
 	}
-	return apierr.Conflict("SESSION_MODE_UNSUPPORTED", err.Error(), nil)
+	return apperr.Conflict("SESSION_MODE_UNSUPPORTED", err.Error(), nil)
 }
 
 func chatRecoveryInconclusiveError(err error) error {
-	return apierr.Conflict("CHAT_RECOVERY_INCONCLUSIVE",
+	return apperr.Conflict("CHAT_RECOVERY_INCONCLUSIVE",
 		"Tallpine could not safely reconnect to the session's still-running chat process: "+err.Error(), nil)
 }
 
@@ -213,7 +213,7 @@ var sessionErrorRules = []sessionErrorRule{
 func fenceRequiredError(err error) error {
 	var fence *agentpolicy.FenceRequiredError
 	if !errors.As(err, &fence) {
-		return apierr.Conflict(agentpolicy.CodeRequiresFence, err.Error(), nil)
+		return apperr.Conflict(agentpolicy.CodeRequiresFence, err.Error(), nil)
 	}
-	return apierr.Conflict(agentpolicy.CodeRequiresFence, fence.Error(), map[string]any{"harness": fence.Harness, "os": fence.GOOS})
+	return apperr.Conflict(agentpolicy.CodeRequiresFence, fence.Error(), map[string]any{"harness": fence.Harness, "os": fence.GOOS})
 }

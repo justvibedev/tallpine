@@ -35,7 +35,7 @@ func (f *fakeIntents) MarkOrchestratorIntentDone(_ context.Context, _ domain.Pro
 func TestIntentsRoutes(t *testing.T) {
 	f := &fakeIntents{}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, log, nil, httpd.APIDeps{Intents: f}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, log, nil, httpd.APIDeps{PlansDeps: httpd.PlansDeps{Intents: f}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	_, st, _ := doRequest(t, srv, http.MethodPost, "/api/v1/projects/tp/intents", `{"text":"  hold install "}`)
 	if st != http.StatusCreated || len(f.added) != 1 || f.added[0].Text != "hold install" {

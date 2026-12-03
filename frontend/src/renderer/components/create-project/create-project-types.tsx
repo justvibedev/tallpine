@@ -1,11 +1,10 @@
-/** Storage keys, view types and reducer for the create-project flow. */
-import type { components } from "../../../api/schema";
+/** View types and reducer for the create-project flow. */
+import type { components } from "@tallpine/shared/api/schema";
 import type { ImportFolderScan } from "../../../preload";
 import type { ProjectKind } from "../../types/workspace";
 import { type CloneRepositoryDetails } from "../CloneRepositoryDialog";
+import { LAST_CLONE_DESTINATION_KEY } from "../../lib/storage-keys";
 
-export const LAST_CLONE_DESTINATION_KEY = "ao.clone.lastDestinationParent";
-export const LAST_IMPORT_REMOTE_URL_KEY = "ao.import.lastRemoteUrl";
 export const GIT_PREPARATION_ACTIONS = ["git_init", "git_commit", "create_remote_repository", "set_remote"] as const;
 export const GIT_ACTION_LABELS: Record<string, string> = {
 	git_init: "Git initialization", git_commit: "Initial commit", create_remote_repository: "Create remote repository", set_remote: "Remote setup",

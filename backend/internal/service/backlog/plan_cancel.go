@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // Cancel drops the item's plan that waits on the owner (open, or failed) and
@@ -36,7 +36,7 @@ func (p *PlanService) Cancel(ctx context.Context, projectID domain.ProjectID, ac
 		}
 		plan, err := p.transition(ctx, cur.ID, domain.PlanSuperseded, func(pl *domain.BacklogPlan) error {
 			if pl.Status == domain.PlanApproved { // an approval landed after the check above
-				return apierr.Conflict("PLAN_NOT_OPEN", fmt.Sprintf("%s has no plan to cancel", item.Ref()), nil)
+				return apperr.Conflict("PLAN_NOT_OPEN", fmt.Sprintf("%s has no plan to cancel", item.Ref()), nil)
 			}
 			noteEnding(pl, planCancelledNote)
 			return nil
@@ -53,7 +53,7 @@ func (p *PlanService) Cancel(ctx context.Context, projectID domain.ProjectID, ac
 		}
 	}
 	if first.ID == "" {
-		return domain.BacklogPlan{}, apierr.Conflict("PLAN_NOT_OPEN", fmt.Sprintf("%s has no plan to cancel", item.Ref()), nil)
+		return domain.BacklogPlan{}, apperr.Conflict("PLAN_NOT_OPEN", fmt.Sprintf("%s has no plan to cancel", item.Ref()), nil)
 	}
 	if p.cancelObserver != nil {
 		p.cancelObserver(ctx, first)

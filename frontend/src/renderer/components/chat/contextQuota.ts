@@ -1,5 +1,5 @@
 export { formatResetIn } from "@tallpine/shared/format/duration";
-import type { ConversationRateLimits } from "../../types/conversation";
+import type { ConversationRateLimits } from "@tallpine/shared/chat/conversation-snapshot";
 
 /**
  * A remaining duration as the largest useful unit. The provider's windows are

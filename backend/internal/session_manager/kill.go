@@ -83,7 +83,7 @@ func (m *Manager) kill(ctx context.Context, id domain.SessionID, backgroundClean
 		}
 	}()
 
-	if active, err := m.hasActiveInterfaceTransition(ctx, id); err != nil {
+	if active, err := m.transition().HasActive(ctx, id); err != nil {
 		return KillResult{}, fmt.Errorf("kill %s: interface transition: %w", id, err)
 	} else if active {
 		return KillResult{}, fmt.Errorf("kill %s: %w", id, ErrInterfaceTransitionInProgress)

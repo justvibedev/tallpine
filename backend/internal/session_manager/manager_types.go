@@ -11,6 +11,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/contextwindow"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/session_manager/transition"
 	"tallpine.eu/tallpine/backend/internal/sessionguard"
 )
 
@@ -362,7 +363,6 @@ type Manager struct {
 	reconcileQueued map[domain.SessionID]struct{}
 	// launchStartWait bounds the wait to see a new supervised launch alive.
 	launchStartWait           time.Duration
-	interfaceRecoveryMu       sync.Mutex
 	deferredInterfaceRecovery map[domain.SessionID]string
 	inputLeases               map[domain.SessionID]int
 	inputDrained              map[domain.SessionID]chan struct{}
@@ -373,16 +373,10 @@ type Manager struct {
 	agentSwitchWorkerMu      sync.Mutex
 	agentSwitchWorkersClosed bool
 
-	transitionMu sync.Mutex
-	transitions  map[domain.SessionID]*interfaceTransitionRun
-	// transitionDeliveryWake drives the durable transition-message outbox. A
-	// daemon-lifetime worker is started by Reconcile; terminal transition paths
-	// also make one immediate delivery attempt so tests and in-process callers do
-	// not depend on the boot worker.
-	transitionDeliveryMu        sync.Mutex
-	transitionDeliveryRunning   bool
-	transitionDeliveryWake      chan struct{}
-	transitionDeliveryAttemptMu sync.Mutex
+	// transitionEngine runs interface and account transitions; reach it through
+	// m.transition(), which binds it on first use.
+	transitionEngine transition.Engine
+	transitionOnce   sync.Once
 	// sendConfirm bounds the best-effort post-send confirmation that the session
 	// actually became active (the agent accepted the prompt). New fills in the
 	// sendConfirm* defaults; tests in this package shrink the timings directly.

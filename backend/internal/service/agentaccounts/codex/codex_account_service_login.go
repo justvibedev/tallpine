@@ -4,16 +4,16 @@ import (
 	"context"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 func (s *Service) prepareCodexAccountLogin(ctx context.Context) error {
 	if s.codexAccounts == nil {
-		return apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
+		return apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
 	}
 	if s.codexSwitches != nil && s.codexSwitches.CodexAccountSwitchInProgress() {
-		return apierr.Conflict("CODEX_ACCOUNT_SWITCH_IN_PROGRESS", "A Codex account switch is already in progress", nil)
+		return apperr.Conflict("CODEX_ACCOUNT_SWITCH_IN_PROGRESS", "A Codex account switch is already in progress", nil)
 	}
 	if err := s.WaitCodexAccountStoreReady(ctx); err != nil {
 		return err
@@ -24,9 +24,9 @@ func (s *Service) prepareCodexAccountLogin(ctx context.Context) error {
 	capabilities := s.codexAccounts.detectCapabilities(ctx)
 	switch capabilities.NativeLogin.State {
 	case domain.CodexCapabilityUnsupported:
-		return apierr.NotImplemented("CODEX_ACCOUNT_MANAGEMENT_UNSUPPORTED", "This Codex version does not support account management")
+		return apperr.NotImplemented("CODEX_ACCOUNT_MANAGEMENT_UNSUPPORTED", "This Codex version does not support account management")
 	case domain.CodexCapabilityUnknown:
-		return apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management capability could not be verified")
+		return apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management capability could not be verified")
 	default:
 		return nil
 	}
@@ -59,13 +59,13 @@ func (s *Service) OpenCodexAccountReauthenticationTerminal(ctx context.Context, 
 // credential after exact structured identity confirmation.
 func (s *Service) LogoutCodexAccount(ctx context.Context, accountID string) (Accounts, error) {
 	if s.codexAccounts == nil || s.codexAccounts.factory == nil {
-		return Accounts{}, apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
+		return Accounts{}, apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
 	}
 	if s.codexSwitches != nil && s.codexSwitches.CodexAccountSwitchInProgress() {
-		return Accounts{}, apierr.Conflict("CODEX_ACCOUNT_SWITCH_IN_PROGRESS", "A Codex account switch is already in progress", nil)
+		return Accounts{}, apperr.Conflict("CODEX_ACCOUNT_SWITCH_IN_PROGRESS", "A Codex account switch is already in progress", nil)
 	}
 	if s.CodexAccountLoginInProgress() {
-		return Accounts{}, apierr.Conflict("CODEX_ACCOUNT_LOGIN_IN_PROGRESS", "Finish or close the Codex account login before logging out", nil)
+		return Accounts{}, apperr.Conflict("CODEX_ACCOUNT_LOGIN_IN_PROGRESS", "Finish or close the Codex account login before logging out", nil)
 	}
 	if err := s.WaitCodexAccountStoreReady(ctx); err != nil {
 		return Accounts{}, err
@@ -89,13 +89,13 @@ func (s *Service) LogoutCodexAccount(ctx context.Context, accountID string) (Acc
 // DeleteCodexAccount permanently removes one inactive signed-out account slot.
 func (s *Service) DeleteCodexAccount(ctx context.Context, accountID string) (Accounts, error) {
 	if s.codexAccounts == nil {
-		return Accounts{}, apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
+		return Accounts{}, apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
 	}
 	if s.codexSwitches != nil && s.codexSwitches.CodexAccountSwitchInProgress() {
-		return Accounts{}, apierr.Conflict("CODEX_ACCOUNT_SWITCH_IN_PROGRESS", "A Codex account switch is already in progress", nil)
+		return Accounts{}, apperr.Conflict("CODEX_ACCOUNT_SWITCH_IN_PROGRESS", "A Codex account switch is already in progress", nil)
 	}
 	if s.CodexAccountLoginInProgress() {
-		return Accounts{}, apierr.Conflict("CODEX_ACCOUNT_LOGIN_IN_PROGRESS", "Finish or close the Codex account login before deleting an account", nil)
+		return Accounts{}, apperr.Conflict("CODEX_ACCOUNT_LOGIN_IN_PROGRESS", "Finish or close the Codex account login before deleting an account", nil)
 	}
 	if err := s.WaitCodexAccountStoreReady(ctx); err != nil {
 		return Accounts{}, err
@@ -116,7 +116,7 @@ func (s *Service) DeleteCodexAccount(ctx context.Context, accountID string) (Acc
 // has been safely validated and committed.
 func (s *Service) VerifyCodexAccountLogin(ctx context.Context, operationID string) (domain.CodexAccountLoginOperation, error) {
 	if s.codexAccounts == nil {
-		return domain.CodexAccountLoginOperation{}, apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
+		return domain.CodexAccountLoginOperation{}, apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
 	}
 	result, err := s.codexAccounts.verifyLogin(ctx, strings.TrimSpace(operationID))
 	if err == nil && result.Status == domain.CodexAccountLoginCompleted && result.Account != nil {
@@ -138,7 +138,7 @@ func (s *Service) VerifyCodexAccountLogin(ctx context.Context, operationID strin
 // CancelCodexAccountLogin destroys a pending login and its credential staging.
 func (s *Service) CancelCodexAccountLogin(ctx context.Context, operationID string) (domain.CodexAccountLoginOperation, error) {
 	if s.codexAccounts == nil {
-		return domain.CodexAccountLoginOperation{}, apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
+		return domain.CodexAccountLoginOperation{}, apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
 	}
 	return s.codexAccounts.cancelLogin(ctx, strings.TrimSpace(operationID))
 }
@@ -148,7 +148,7 @@ func (s *Service) requireCodexAccountInstallation(ctx context.Context) error {
 		return err
 	}
 	if observations.State == domain.AgentInstallationNotInstalled && observations.Freshness == domain.AgentReadinessFresh {
-		return apierr.NotImplemented("CODEX_ACCOUNT_MANAGEMENT_UNSUPPORTED", "Codex is not installed")
+		return apperr.NotImplemented("CODEX_ACCOUNT_MANAGEMENT_UNSUPPORTED", "Codex is not installed")
 	}
 	return nil
 }

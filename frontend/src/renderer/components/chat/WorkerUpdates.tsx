@@ -9,7 +9,7 @@
  * with where each one is now.
  */
 
-import { cachedBy as sharedCachedBy, latestWorkerUpdateKeys, piggybackedUpdates, workerUpdatesOf } from "@tallpine/shared/chat/automation/worker-updates";
+import { cachedBy as sharedCachedBy, piggybackedUpdates, workerUpdatesOf } from "@tallpine/shared/chat/automation/worker-updates";
 import { isTaskTitleUpdate, renamedTitle } from "@tallpine/shared/chat/automation/title-update";
 import { parseViaPrefix } from "@tallpine/shared/chat/automation/sender-prefix";
 import { splitArtifacts, splitHeadline, type WorkerUpdate } from "@tallpine/shared/chat/automation/worker-reports";
@@ -19,7 +19,8 @@ import { useTranslation } from "react-i18next";
 import { needsInputView } from "./needsInputAudienceView";
 import { CatalogTrans } from "../../i18n";
 import { cn } from "../../lib/utils";
-import { isSteer, type ConversationItem, type ConversationMessage } from "../../types/conversation";
+import { type ConversationMessage } from "@tallpine/shared/chat/conversation";
+import { isSteer, type ConversationItem } from "@tallpine/shared/chat/conversation-activity";
 import type { WorkspaceSession } from "../../types/workspace";
 import { AgentAvatar } from "../AgentAvatar";
 import { ArtifactPathCode, ChatMarkdown, SessionLabelLink, useChatLinkWorkspaces } from "./ChatMarkdown";
@@ -50,7 +51,7 @@ export const relayedVia = cachedBy((item): { name: string; body: string } | null
 	return parseViaPrefix(text);
 });
 
-export { isTaskTitleUpdate, latestWorkerUpdateKeys, piggybackedUpdates, renamedTitle, workerUpdatesOf };
+export { isTaskTitleUpdate, piggybackedUpdates, renamedTitle, workerUpdatesOf };
 
 /** The title the orchestrator gave a new task, read from its `tallpine session rename`. */
 /** A turn a worker or Tallpine opened rather than the user: worker traffic, or a task-naming prompt. */
@@ -104,12 +105,6 @@ export function finalReply(items: readonly ConversationItem[]): ConversationMess
 		if (item?.kind === "message" && item.role === "assistant" && item.text.trim() !== "") return item;
 	}
 	return undefined;
-}
-
-/** A worker-led turn whose final orchestrator reply carries the "Needs you:" marker. */
-export function replyNeedsOwner(items: readonly ConversationItem[]): boolean {
-	const reply = finalReply(items);
-	return reply !== undefined && isWorkerLead(items[0]) && hasNeedsYouMarker(reply.text);
 }
 
 /**

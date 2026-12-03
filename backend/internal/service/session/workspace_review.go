@@ -11,11 +11,11 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/gitblob"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/textutil"
 )
 
 const (
@@ -123,7 +123,7 @@ func normalizeWorkspaceDiffScope(scope WorkspaceDiffScope) (WorkspaceDiffScope, 
 	case WorkspaceDiffCombined, WorkspaceDiffUncommitted, WorkspaceDiffCommitted, WorkspaceDiffStaged, WorkspaceDiffUnstaged, WorkspaceDiffUntracked:
 		return scope, nil
 	default:
-		return "", apierr.Invalid("INVALID_WORKSPACE_DIFF_SCOPE", "scope must be combined, uncommitted, committed, staged, unstaged, or untracked", nil)
+		return "", apperr.Invalid("INVALID_WORKSPACE_DIFF_SCOPE", "scope must be combined, uncommitted, committed, staged, unstaged, or untracked", nil)
 	}
 }
 
@@ -230,13 +230,13 @@ func (s *Service) GetWorkspaceDiffs(ctx context.Context, id domain.SessionID, in
 		return WorkspaceDiffs{}, err
 	}
 	if len(input.Paths) == 0 {
-		return WorkspaceDiffs{}, apierr.Invalid("WORKSPACE_DIFF_PATHS_REQUIRED", "at least one path is required", nil)
+		return WorkspaceDiffs{}, apperr.Invalid("WORKSPACE_DIFF_PATHS_REQUIRED", "at least one path is required", nil)
 	}
 	if len(input.Paths) > maxWorkspaceDiffPaths {
-		return WorkspaceDiffs{}, apierr.Invalid("WORKSPACE_DIFF_TOO_MANY_PATHS", "too many paths requested", map[string]any{"limit": maxWorkspaceDiffPaths})
+		return WorkspaceDiffs{}, apperr.Invalid("WORKSPACE_DIFF_TOO_MANY_PATHS", "too many paths requested", map[string]any{"limit": maxWorkspaceDiffPaths})
 	}
 	if input.ContextLines < 0 || input.ContextLines > 20 {
-		return WorkspaceDiffs{}, apierr.Invalid("INVALID_WORKSPACE_DIFF_CONTEXT", "contextLines must be between 0 and 20", nil)
+		return WorkspaceDiffs{}, apperr.Invalid("INVALID_WORKSPACE_DIFF_CONTEXT", "contextLines must be between 0 and 20", nil)
 	}
 	if !input.View.checkedOut() || strings.TrimSpace(input.CommitSHA) != "" || len(input.CommitSHAs) > 0 {
 		shas, err := selectionCommitSHAs(input.CommitSHA, input.CommitSHAs)
@@ -253,7 +253,7 @@ func (s *Service) GetWorkspaceDiffs(ctx context.Context, id domain.SessionID, in
 		return WorkspaceDiffs{}, err
 	}
 	if input.WorkspaceVersion != "" && input.WorkspaceVersion != current.WorkspaceVersion {
-		return WorkspaceDiffs{}, apierr.Conflict("WORKSPACE_SNAPSHOT_STALE", "Workspace changed while the diff was loading", map[string]any{"workspaceVersion": current.WorkspaceVersion})
+		return WorkspaceDiffs{}, apperr.Conflict("WORKSPACE_SNAPSHOT_STALE", "Workspace changed while the diff was loading", map[string]any{"workspaceVersion": current.WorkspaceVersion})
 	}
 
 	groupsByKey := map[string]*workspaceDiffTargetGroup{}
@@ -311,7 +311,7 @@ func workspaceDiffGroup(ctx context.Context, targetGroup *workspaceDiffTargetGro
 				return WorkspaceDiffGroup{}, err
 			}
 		}
-		group.Patch, group.Truncated = truncateUTF8(patch.String(), maxWorkspaceDiffGroupBytes)
+		group.Patch, group.Truncated = textutil.HeadBytes(patch.String(), maxWorkspaceDiffGroupBytes)
 		return group, nil
 	}
 
@@ -331,7 +331,7 @@ func workspaceDiffGroup(ctx context.Context, targetGroup *workspaceDiffTargetGro
 		}
 	}
 	if len(tracked) == 0 {
-		group.Patch, group.Truncated = truncateUTF8(untrackedPatch.String(), maxWorkspaceDiffGroupBytes)
+		group.Patch, group.Truncated = textutil.HeadBytes(untrackedPatch.String(), maxWorkspaceDiffGroupBytes)
 		return group, nil
 	}
 
@@ -370,7 +370,7 @@ func workspaceDiffGroup(ctx context.Context, targetGroup *workspaceDiffTargetGro
 	}
 	// git's own output stays first so the group cap still drops synthesized
 	// untracked content before anything git already reported.
-	group.Patch, group.Truncated = truncateUTF8(out+untrackedPatch.String(), maxWorkspaceDiffGroupBytes)
+	group.Patch, group.Truncated = textutil.HeadBytes(out+untrackedPatch.String(), maxWorkspaceDiffGroupBytes)
 	group.Truncated = group.Truncated || truncated
 	return group, nil
 }
@@ -423,7 +423,7 @@ func (s *Service) GetWorkspaceFileRevision(ctx context.Context, id domain.Sessio
 		return WorkspaceFileRevision{}, err
 	}
 	if side != WorkspaceBlobBefore && side != WorkspaceBlobAfter {
-		return WorkspaceFileRevision{}, apierr.Invalid("INVALID_WORKSPACE_REVISION_SIDE", "side must be before or after", nil)
+		return WorkspaceFileRevision{}, apperr.Invalid("INVALID_WORKSPACE_REVISION_SIDE", "side must be before or after", nil)
 	}
 	// Unversioned live text reads are independent of Git comparison metadata.
 	// Snapshot-fenced and historical reads retain the complete validation path.
@@ -440,7 +440,7 @@ func (s *Service) GetWorkspaceFileRevision(ctx context.Context, id domain.Sessio
 		}
 	}
 	if workspaceVersion != "" && workspaceVersion != current.WorkspaceVersion {
-		return WorkspaceFileRevision{}, apierr.Conflict("WORKSPACE_SNAPSHOT_STALE", "Workspace changed while the file revision was loading", map[string]any{"workspaceVersion": current.WorkspaceVersion})
+		return WorkspaceFileRevision{}, apperr.Conflict("WORKSPACE_SNAPSHOT_STALE", "Workspace changed while the file revision was loading", map[string]any{"workspaceVersion": current.WorkspaceVersion})
 	}
 	result := WorkspaceFileRevision{SessionID: id, Path: joinWorkspaceRelative(target.prefix, target.rel), Side: side, WorkspaceVersion: current.WorkspaceVersion, Encoding: "utf-8"}
 	var data []byte
@@ -468,10 +468,10 @@ func completeWorkspaceFileRevision(result WorkspaceFileRevision, data []byte, si
 	}
 	result.Revision = hashWorkspaceReviewValue(string(data))
 	if expectedRevision != "" && expectedRevision != result.Revision {
-		return WorkspaceFileRevision{}, apierr.Conflict("WORKSPACE_REVISION_STALE", "File changed while it was being loaded", map[string]any{"revision": result.Revision})
+		return WorkspaceFileRevision{}, apperr.Conflict("WORKSPACE_REVISION_STALE", "File changed while it was being loaded", map[string]any{"revision": result.Revision})
 	}
 	result.MediaType = "text/plain"
-	result.Binary = isBinary(data) || !utf8.Valid(data)
+	result.Binary = isBinary(data)
 	if !result.Binary {
 		result.Content = string(data)
 	}
@@ -583,7 +583,7 @@ func scopedWorkspaceFileStatus(ctx context.Context, target workspaceFileTarget, 
 func readWorktreeRevision(root, rel string) ([]byte, int64, bool, bool, error) {
 	handle, info, err := openConfinedWorkspaceFile(root, rel, os.O_RDONLY)
 	if err != nil {
-		var apiError *apierr.Error
+		var apiError *apperr.Error
 		if errors.As(err, &apiError) && apiError.Code == "WORKSPACE_FILE_NOT_FOUND" {
 			return nil, 0, false, false, nil
 		}
@@ -610,7 +610,7 @@ func readGitRevision(ctx context.Context, root, spec string) ([]byte, int64, boo
 func (s *Service) SearchWorkspaceFiles(ctx context.Context, id domain.SessionID, query, cursor string, limit int) (WorkspaceFileSearch, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
-		return WorkspaceFileSearch{}, apierr.Invalid("WORKSPACE_SEARCH_QUERY_REQUIRED", "query is required", nil)
+		return WorkspaceFileSearch{}, apperr.Invalid("WORKSPACE_SEARCH_QUERY_REQUIRED", "query is required", nil)
 	}
 	if limit <= 0 {
 		limit = 50
@@ -622,7 +622,7 @@ func (s *Service) SearchWorkspaceFiles(ctx context.Context, id domain.SessionID,
 	if cursor != "" {
 		parsed, err := strconv.Atoi(cursor)
 		if err != nil || parsed < 0 {
-			return WorkspaceFileSearch{}, apierr.Invalid("INVALID_WORKSPACE_SEARCH_CURSOR", "cursor is invalid", nil)
+			return WorkspaceFileSearch{}, apperr.Invalid("INVALID_WORKSPACE_SEARCH_CURSOR", "cursor is invalid", nil)
 		}
 		offset = parsed
 	}

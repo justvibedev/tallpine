@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // endedLaneStore is the optional store capability that names the orchestrators
@@ -77,7 +77,7 @@ func (s *Service) refuseEndedLaneRestore(ctx context.Context, id domain.SessionI
 		return toAPIError(err)
 	}
 	if ended[id] {
-		return apierr.Conflict("LANE_ENDED", "This lane orchestrator's lane has ended; start a new orchestrator instead", nil)
+		return apperr.Conflict("LANE_ENDED", "This lane orchestrator's lane has ended; start a new orchestrator instead", nil)
 	}
 	return nil
 }

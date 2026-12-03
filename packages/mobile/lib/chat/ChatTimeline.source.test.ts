@@ -11,7 +11,7 @@ const turnSummarySource = source.slice(
 
 describe("chat turn summary styling", () => {
 	it("shows the duration without a trailing divider line", () => {
-		expect(turnSummarySource).toContain("Worked for ${duration}");
+		expect(turnSummarySource).toContain("turnStatusLabel(turn, duration, workingDuration)");
 		expect(turnSummarySource).not.toContain("<View style={styles.ruleHalf} />");
 	});
 

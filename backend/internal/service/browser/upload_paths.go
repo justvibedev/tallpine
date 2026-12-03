@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/sessionscratch"
 )
 
@@ -36,7 +36,7 @@ func within(root, path string) bool {
 }
 
 func uploadDenied(format string, args ...any) error {
-	return apierr.Invalid("BROWSER_UPLOAD_PATH_DENIED", fmt.Sprintf(format, args...), nil)
+	return apperr.Invalid("BROWSER_UPLOAD_PATH_DENIED", fmt.Sprintf(format, args...), nil)
 }
 
 // resolveUploadPaths checks every requested file is a regular file inside one
@@ -46,10 +46,10 @@ func uploadDenied(format string, args ...any) error {
 func resolveUploadPaths(raw any, roots []string) ([]string, error) {
 	items, ok := raw.([]any)
 	if !ok || len(items) == 0 {
-		return nil, apierr.Invalid("INVALID_ARGUMENT", "paths is required", nil)
+		return nil, apperr.Invalid("INVALID_ARGUMENT", "paths is required", nil)
 	}
 	if len(items) > maxUploadFiles {
-		return nil, apierr.Invalid("INVALID_ARGUMENT", fmt.Sprintf("upload accepts at most %d files", maxUploadFiles), nil)
+		return nil, apperr.Invalid("INVALID_ARGUMENT", fmt.Sprintf("upload accepts at most %d files", maxUploadFiles), nil)
 	}
 	if len(roots) == 0 {
 		return nil, uploadDenied("this session has no worktree or temp directory to upload from")
@@ -58,7 +58,7 @@ func resolveUploadPaths(raw any, roots []string) ([]string, error) {
 	for _, item := range items {
 		path, ok := item.(string)
 		if !ok || !filepath.IsAbs(path) {
-			return nil, apierr.Invalid("INVALID_ARGUMENT", "upload paths must be absolute", nil)
+			return nil, apperr.Invalid("INVALID_ARGUMENT", "upload paths must be absolute", nil)
 		}
 		resolved, err := filepath.EvalSymlinks(filepath.Clean(path))
 		if err != nil {

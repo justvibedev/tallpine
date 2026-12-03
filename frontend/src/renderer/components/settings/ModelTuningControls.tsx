@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { isConcreteModelID } from "../../lib/agent-model-choices";
 import { EffortPicker } from "./EffortPicker";
 import { SettingsRow } from "./SettingsRow";

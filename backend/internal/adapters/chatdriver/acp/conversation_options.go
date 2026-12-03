@@ -202,6 +202,13 @@ func (c *conversation) setSessionOption(ctx context.Context, sessionID string, o
 		if err != nil {
 			return err
 		}
+		if option.Optional && (!known || !offered) {
+			// Nothing is sent, so nothing can be silently dropped: the session
+			// keeps the agent's own setting, as an optional setting it rejects does.
+			c.log.Debug("acp: skipping optional config option the session does not offer",
+				"option", option.ID, "value", option.Value, "advertised", known)
+			return nil
+		}
 		if !known {
 			return fmt.Errorf("%w: ACP session does not advertise option %q",
 				ports.ErrChatConfigOptionInvalid, option.ID)

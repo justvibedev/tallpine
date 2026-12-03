@@ -1,5 +1,4 @@
 import type { ContextMenuParams, MenuItemConstructorOptions } from "electron";
-import { DEFAULT_LOCALE } from "../../shared/ui-locale";
 import { trayText, type TrayText } from "../tray-text";
 import type { TabWiring } from "./create-tab-steps";
 import { sitePermissionScope } from "./site-permissions";
@@ -165,7 +164,7 @@ export function wireContextMenu(w: TabWiring): void {
   contents.on("context-menu", (_event, params) => {
     if (!isCurrentEntry() || session.profileReplacing) return;
     if (sitePermissionScope(entry, session) === undefined) return;
-    const text = trayText(options.getLocale?.() ?? DEFAULT_LOCALE);
+    const text = trayText();
     buildMenu(pageMenuTemplate(params, actions, text)).popup();
   });
 }

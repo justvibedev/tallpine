@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/browserruntime"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 type fakeSessions struct {
@@ -157,7 +157,7 @@ func TestAuthorityValidatesDurableVerifierAcrossDaemonReplacement(t *testing.T) 
 }
 
 func apiErrorCode(err error) string {
-	var target *apierr.Error
+	var target *apperr.Error
 	if errors.As(err, &target) {
 		return target.Code
 	}

@@ -6,10 +6,10 @@ import (
 	"log/slog"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/textutil"
 )
 
 type terminalTurnRecorder interface {
@@ -100,21 +100,11 @@ func (m *Manager) recordLastAssistantMessage(ctx context.Context, rec domain.Ses
 	default:
 		return
 	}
-	message := truncateUTF8(strings.TrimSpace(s.FinalAssistantMessage), MaxLastAssistantMessageBytes)
+	message := textutil.TruncateUTF8(strings.TrimSpace(s.FinalAssistantMessage), MaxLastAssistantMessageBytes)
 	if message == "" {
 		return
 	}
 	if err := recorder.RecordLastAssistantMessage(ctx, rec.ID, message, timeOr(s.Timestamp, now)); err != nil {
 		slog.Default().Warn("lifecycle: record last assistant message", "session", rec.ID, "event", s.Event, "error", err)
 	}
-}
-
-func truncateUTF8(s string, limit int) string {
-	if len(s) <= limit {
-		return s
-	}
-	for limit > 0 && !utf8.RuneStart(s[limit]) {
-		limit--
-	}
-	return s[:limit]
 }

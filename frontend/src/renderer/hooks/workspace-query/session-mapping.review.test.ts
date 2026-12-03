@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { toWorkspaceSession } from "./session-mapping";
 
 const project = { id: "p1", name: "proj" };

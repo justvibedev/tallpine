@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import type { ChatDraftInlineEdit } from "../../lib/chat-drafts";
-import type { ConversationBranchPoint, ConversationMessage, ConversationSnapshot, ConversationTurn } from "../../types/conversation";
+import type { ConversationBranchPoint, ConversationMessage, ConversationTurn } from "@tallpine/shared/chat/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import type { ChatWorkspaceProps } from "./ChatWorkspaceProps";
 import type { TimelineGroup } from "./timeline-groups";
 import type { WorkerUpdateIndex } from "./WorkerUpdates";

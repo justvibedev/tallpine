@@ -167,11 +167,8 @@ func (c *Controller) projectUnit(
 }
 
 func (c *Controller) cleanupOwnedControllerWork(ctx context.Context, now time.Time) error {
-	if c.reviewID != "" {
-		_, err := c.store.CleanupOwnedReviewControllerWork(ctx, c.reviewID, c.conversation.ID, c.generation, now)
-		return err
-	}
-	_, err := c.store.CleanupOwnedControllerWork(ctx, c.sessionID, c.conversation.ID, c.generation, now)
+	undelivered, err := c.cleanupOwnedWork(ctx, now)
+	c.reportUndelivered(undelivered)
 	return err
 }
 
@@ -179,9 +176,11 @@ func (c *Controller) cleanupOwnedControllerWork(ctx context.Context, now time.Ti
 // projection in the same SQLite transaction.
 func (c *Controller) projectEvent(ctx context.Context, event ports.ChatEvent, historical bool) (bool, bool, error) {
 	projected, err := c.archive(ctx, event, func(txCtx context.Context) error { return c.apply(txCtx, event, historical) })
+	undelivered := c.takeHeldUndelivered()
 	if err != nil || !projected {
 		return projected, false, err
 	}
+	c.reportUndelivered(undelivered)
 	c.publishCommittedCapacity(event)
 	c.publishCommittedAsyncTask(event)
 	return true, c.applyCommittedTurnLifecycle(event), nil

@@ -11,13 +11,13 @@
 
 import { type InfiniteData, type QueryClient, infiniteQueryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiErrorCode, apiErrorMessage } from "../../lib/api-client";
 import { clientForSessionHost } from "../../lib/host-clients";
 import { sessionUiKey } from "../../lib/hosts";
 import { subscribeWorkspaceFileChanges } from "../../lib/workspace-file-events";
 import { workspaceQueryKeyForHost } from "../useWorkspaceQuery";
-import type { ConversationSnapshot, ChatConfigOption, ChatConfigOptionValue, ChatModel, ChatSkill } from "../../types/conversation";
+import type { ConversationSnapshot, ChatConfigOption, ChatConfigOptionValue, ChatModel, ChatSkill } from "@tallpine/shared/chat/conversation-snapshot";
 import { toSnapshot, mergeConversationPages } from "./conversation-reducer";
 import { WireSnapshot, switchOutcomeUnknown, ProviderSwitchFailed } from "./conversation-types";
 import { conversationQueryKey, clearConversationProviderCatalogs, invalidateConversationProviderCatalogs, conversationModelsQueryKey, conversationConfigOptionsQueryKey, conversationProviderCatalogEpoch, conversationSkillsQueryKey } from "./conversation-state";

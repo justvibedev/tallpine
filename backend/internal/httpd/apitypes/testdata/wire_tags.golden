@@ -96,8 +96,8 @@ ResumeAgentResponse: ok resumeMode session sessionId
 ReviewRunResponse: review reviewerHandleId reviews
 RollbackSessionResponse: deleted,omitempty killed,omitempty ok sessionId
 RunningAgentsResponse: sessionIds
-SendSessionMessageRequest: attachment,omitempty message relayOwnerMessage,omitempty senderSessionId,omitempty userAuthored,omitempty
-SendSessionMessageResponse: deliveryId,omitempty heldUntil,omitempty message ok outcome,omitempty sessionId waitingOnInput,omitempty
+SendSessionMessageRequest: attachment,omitempty interrupt,omitempty message relayOwnerMessage,omitempty senderSessionId,omitempty userAuthored,omitempty
+SendSessionMessageResponse: deliveryId,omitempty heldUntil,omitempty interruptedTurn,omitempty message ok outcome,omitempty sessionId turnRunningSince,omitempty waitingOnInput,omitempty
 SessionActivityResponse: current,omitempty recent
 SessionArchiveSummary: byProject total
 SessionArtifactView: inlineUrl,omitempty kind name path previewUrl,omitempty rawUrl,omitempty size updatedAt
@@ -111,7 +111,7 @@ SessionPRFacts: ci mergeability number review reviewComments state updatedAt url
 SessionPRFailingCheck: conclusion name status url,omitempty
 SessionPRMergeabilitySummary: conflictFiles,omitempty prUrl reasons state
 SessionPRReference: host number provider repo url
-SessionPRReviewCommentLink: autoInjectReview body,omitempty file,omitempty line,omitempty reviewId,omitempty url,omitempty
+SessionPRReviewCommentLink: autoInjectReview body,omitempty file,omitempty id,omitempty line,omitempty reviewId,omitempty url,omitempty
 SessionPRReviewEntry: autoInjectReview body,omitempty isBot,omitempty reviewUrl,omitempty reviewerId submittedAt verdict
 SessionPRReviewSummary: decision hasUnresolvedHumanComments resolvedBy,omitempty reviews,omitempty unresolvedBy unresolvedThreadCount,omitempty
 SessionPRSummary: additions author authorAvatarUrl,omitempty changedFiles ci ciObservedAt,omitempty createdAt,omitempty deletions headSha htmlUrl,omitempty mergeability number observedAt,omitempty provider repo review reviewObservedAt,omitempty sourceBranch state stateChangedAt,omitempty targetBranch title updatedAt url

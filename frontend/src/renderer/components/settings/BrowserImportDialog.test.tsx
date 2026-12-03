@@ -1,10 +1,9 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TallpineBridge } from "../../../preload";
 import { tallpineBridge } from "../../lib/bridge";
 import { BrowserImportDialog } from "./BrowserImportDialog";
-import { appI18n } from "../../i18n";
 import type { BrowserImportWarning } from "../../../shared/browser-profile-import";
 
 const source = {
@@ -333,25 +332,6 @@ describe("BrowserImportDialog", () => {
 		expect(status).not.toHaveTextContent("history");
 		expect(screen.getByText("Cookies and site sign-ins")).toBeInTheDocument();
 		expect(screen.queryByText("Browsing history")).not.toBeInTheDocument();
-	});
-
-	it("preserves an import failure across translation updates", async () => {
-		const discover = vi.fn(async () => ({ sources: [source] }));
-		installBridge({
-			discoverImportSources: discover,
-			import: vi.fn(async () => { throw new Error("Import failed; please retry."); }),
-		});
-		renderDialog();
-		await screen.findByText("Google Chrome");
-		await userEvent.click(screen.getByRole("button", { name: "Start import" }));
-		await screen.findByRole("alert");
-		try {
-			await act(async () => { await appI18n.changeLanguage("de"); });
-			expect(screen.getByRole("alert")).toHaveTextContent("Import failed; please retry.");
-			expect(discover).toHaveBeenCalledOnce();
-		} finally {
-			await act(async () => { await appI18n.changeLanguage("en"); });
-		}
 	});
 
 	it.each([

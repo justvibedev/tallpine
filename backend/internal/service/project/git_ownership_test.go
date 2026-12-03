@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	"tallpine.eu/tallpine/backend/internal/service/project"
 	"tallpine.eu/tallpine/backend/internal/storage/sqlite/sqlitetest"
@@ -39,7 +39,7 @@ func TestManager_AddNamesDubiousOwnership(t *testing.T) {
 
 	dir := t.TempDir()
 	_, err = m.Add(context.Background(), project.AddInput{Path: dir})
-	var e *apierr.Error
+	var e *apperr.Error
 	if !errors.As(err, &e) || e.Code != "NOT_A_GIT_REPO" {
 		t.Fatalf("err = %v, want NOT_A_GIT_REPO", err)
 	}

@@ -3,9 +3,10 @@
 /** Commands against a conversation (send, steer, queue, retry, edit, settings). */
 
 import { type InfiniteData, useMutation } from "@tanstack/react-query";
-import type { components } from "../../../api/schema";
+import { sendConversationMessage } from "@tallpine/shared/client/conversation";
+import type { components } from "@tallpine/shared/api/schema";
 import { clientForSessionHost } from "../../lib/host-clients";
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 
 import { conversationDispatchTrackingQueryKey } from "./conversation-state";
 import { ConversationDispatchTrackingBySession, conversationQueryKey, addConversationLocalEcho, switchEcho, newestCachedSequence, acceptConversationLocalEcho, releaseConversationDispatch, acceptConversationDispatch, releaseConversationLocalEcho } from "./conversation-state";
@@ -81,18 +82,14 @@ export function useSendMutation({ queryClient, hostId, stateKey, refreshSessionI
 				const accepted: components["schemas"]["SendConversationMessageResponse"] = data.message ?? { duplicate: true };
 				return accepted;
 			}
-			const { data, error } = await clientForSessionHost(hostId).POST(
-				"/api/v1/sessions/{sessionId}/conversation/messages",
-				{
-					params: { path: { sessionId: targetSessionId } },
-					headers: input.attachments?.length ? { "X-AO-Attachment-Upload": "1" } : undefined,
-					// A stable id per attempt makes a retry idempotent: the daemon
-					// answers `duplicate` instead of opening a second provider turn.
-					body: { ...message, clientMessageId },
-				},
+			// A stable id per attempt makes a retry idempotent: the daemon
+			// answers `duplicate` instead of opening a second provider turn.
+			return sendConversationMessage(
+				clientForSessionHost(hostId),
+				targetSessionId,
+				{ ...message, clientMessageId },
+				{ hasAttachments: Boolean(input.attachments?.length) },
 			);
-			if (error) throw error;
-			return data;
 		},
 		onSuccess: (data, variables) => {
 			const acceptedTurnId = data?.turnId;

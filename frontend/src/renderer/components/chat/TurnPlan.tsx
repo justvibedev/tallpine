@@ -16,7 +16,7 @@
 import { memo, useState } from "react";
 import { Check, ListChecks, Loader2 } from "lucide-react";
 import { cn } from "../../lib/utils";
-import type { ConversationPlan, PlanStepStatus } from "../../types/conversation";
+import type { ConversationPlan, PlanStepStatus } from "@tallpine/shared/chat/conversation";
 import { Spinner } from "../ui/spinner";
 
 export const STEP_LABEL: Record<PlanStepStatus, string> = {

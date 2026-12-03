@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // PlanCommentInput is an owner comment on a whole submitted plan (B831).
@@ -41,7 +41,7 @@ func (p *PlanService) Comment(ctx context.Context, projectID domain.ProjectID, a
 		return domain.BacklogPlan{}, err
 	}
 	if !ok {
-		return domain.BacklogPlan{}, apierr.Conflict("PLAN_NOT_OPEN", fmt.Sprintf("%s has no open plan", item.Ref()), nil)
+		return domain.BacklogPlan{}, apperr.Conflict("PLAN_NOT_OPEN", fmt.Sprintf("%s has no open plan", item.Ref()), nil)
 	}
 	c := domain.PlanComment{ID: p.newID(), Text: strings.TrimSpace(in.Text), By: "user", Approve: in.Approve, At: p.now().UTC()}
 	if actor.Kind == domain.BacklogOriginOrchestrator {
@@ -56,7 +56,7 @@ func (p *PlanService) Comment(ctx context.Context, projectID domain.ProjectID, a
 	inPlace := p.isInPlace(ctx, open)
 	plan, err := p.store.UpdateBacklogPlan(ctx, open.ID, func(pl *domain.BacklogPlan) error {
 		if pl.Status != domain.PlanAwaitingApproval {
-			return apierr.Conflict("PLAN_WRONG_STATE", fmt.Sprintf("the plan is %s: only a submitted plan takes comments", pl.Status), nil)
+			return apperr.Conflict("PLAN_WRONG_STATE", fmt.Sprintf("the plan is %s: only a submitted plan takes comments", pl.Status), nil)
 		}
 		pl.Comments = append(pl.Comments, c)
 		pl.UpdatedAt = c.At
@@ -115,7 +115,7 @@ func (p *PlanService) AcceptComments(ctx context.Context, projectID domain.Proje
 	held, isHeld := open.HeldApproval()
 	plan, err := p.store.UpdateBacklogPlan(ctx, open.ID, func(pl *domain.BacklogPlan) error {
 		if pl.Status != domain.PlanAwaitingApproval || len(pl.PendingComments()) == 0 {
-			return apierr.Conflict("PLAN_NO_COMMENT", "the plan has no owner comment waiting for an answer", nil)
+			return apperr.Conflict("PLAN_NO_COMMENT", "the plan has no owner comment waiting for an answer", nil)
 		}
 		pl.ResolveComments(domain.PlanCommentAccepted, p.now().UTC())
 		pl.UpdatedAt = p.now().UTC()
@@ -236,7 +236,7 @@ func writePlanComments(b *strings.Builder, plan domain.BacklogPlan) {
 // after its comment was accepted is not blocked.
 func approvalBlocked(pl domain.BacklogPlan, in PlanApproveInput) error {
 	if in.held == nil && len(pl.PendingComments()) > 0 {
-		return apierr.Conflict("PLAN_COMMENT_PENDING", "the planner is still answering the owner's comment: approve once it has accepted the comment or revised the plan", nil)
+		return apperr.Conflict("PLAN_COMMENT_PENDING", "the planner is still answering the owner's comment: approve once it has accepted the comment or revised the plan", nil)
 	}
 	return nil
 }

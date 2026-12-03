@@ -4,7 +4,8 @@ import { startPlanPolling } from "./planPolling";
 import { userFacingError } from "../connectionError";
 import type { ServerConfig } from "../config";
 import { space } from "../tokens";
-import { acceptPlanDefaults, answerPlan, approvePlan, commentOnPlan, listProjectPlans, replanPlan } from "./planApi";
+import { acceptPlanDefaults, answerPlan, approvePlan, commentOnPlan, listProjectPlans, replanItem } from "@tallpine/shared/client/plans";
+import { apiClient } from "../api/http";
 import type { PlanAnswersRequest, PlanView, ProjectPlan } from "./planCardModel";
 import { PlanCard } from "./PlanCard";
 
@@ -32,7 +33,7 @@ export function useProjectPlans(cfg: ServerConfig | null | undefined, projectId:
 	const refresh = useCallback(async () => {
 		if (!cfg || !projectId) return;
 		try {
-			const plans = await listProjectPlans(cfg, projectId);
+			const plans = await listProjectPlans(apiClient(cfg), projectId);
 			if (current.current.cfg !== cfg || current.current.projectId !== projectId) return;
 			setLoaded({ cfg, projectId, plans });
 		} catch { /* keep the last list; the next tick retries */ }
@@ -64,11 +65,11 @@ export function LivePlanCard({ cfg, projectId, itemRef, itemTitle, plan, onChang
 			plan={plan}
 			busy={busy}
 			error={error}
-			onAnswer={(request: PlanAnswersRequest) => void run(() => answerPlan(cfg, projectId, itemRef, request))}
-			onDefaults={() => void run(() => acceptPlanDefaults(cfg, projectId, itemRef))}
-			onApprove={(comment, sent) => void run(() => approvePlan(cfg, projectId, itemRef, comment), sent)}
-			onReplan={(comment, sent) => void run(() => replanPlan(cfg, projectId, itemRef, comment), sent)}
-			onComment={(text, sent) => void run(() => commentOnPlan(cfg, projectId, itemRef, text), sent)}
+			onAnswer={(request: PlanAnswersRequest) => void run(() => answerPlan(apiClient(cfg), projectId, itemRef, request))}
+			onDefaults={() => void run(() => acceptPlanDefaults(apiClient(cfg), projectId, itemRef))}
+			onApprove={(comment, sent) => void run(() => approvePlan(apiClient(cfg), projectId, itemRef, comment), sent)}
+			onReplan={(comment, sent) => void run(() => replanItem(apiClient(cfg), projectId, itemRef, comment), sent)}
+			onComment={(text, sent) => void run(() => commentOnPlan(apiClient(cfg), projectId, itemRef, text), sent)}
 		/>
 	);
 }

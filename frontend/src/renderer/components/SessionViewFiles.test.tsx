@@ -30,7 +30,7 @@ import {
 } from "vitest";
 import { SessionView } from "./SessionView";
 import { appShortcutBus } from "../test/app-shortcut-bus";
-import type { BrowserTabsState } from "../../main/browser-view-host";
+import type { BrowserTabsState } from "../../shared/ipc-types/browser-view";
 import { rememberedFileDisplayMode, useUiStore } from "../stores/ui-store";
 
 // SessionFileExplorer and SessionFileWorkspace are module-level React.lazy

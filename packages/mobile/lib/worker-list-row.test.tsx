@@ -84,6 +84,7 @@ import { WorkerBoardList } from "./worker-board-list";
 const session: DashboardSession = {
 	id: "worker-1",
 	projectId: "project-1",
+	kanbanColumn: "building",
 	status: "working",
 	mode: "chat",
 	branch: "feat/mobile",
@@ -96,12 +97,17 @@ const session: DashboardSession = {
 	lastActivityAt: "2026-10-08T00:00:00Z",
 };
 
+function mount(element: React.ReactElement): ReactTestRenderer {
+	let renderer!: ReactTestRenderer;
+	act(() => { renderer = create(element); });
+	return renderer;
+}
+
 describe("WorkerListRow", () => {
 	// FlatList's default window (21 viewports) kept ~200 rows mounted, so opening
 	// a long Archive built them all at once and stalled the board.
 	it("keeps a bounded scroll window and does not enable clipping", () => {
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(<WorkerBoardList sessions={[session]} contentBottomInset={0} refreshing={false} onRefresh={vi.fn()} />); });
+		const renderer = mount(<WorkerBoardList sessions={[session]} contentBottomInset={0} refreshing={false} onRefresh={vi.fn()} />);
 		const list = renderer.root.findByType("virtual-list" as never);
 		expect(list.props.windowSize).toBe(7);
 		expect(list.props.maxToRenderPerBatch).toBe(8);
@@ -111,8 +117,7 @@ describe("WorkerListRow", () => {
 	});
 	it("keeps the rendered list data when focus and foreground do not change its order", () => {
 		const sessions = [session];
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(<WorkerBoardList sessions={sessions} contentBottomInset={0} refreshing={false} onRefresh={vi.fn()} />); });
+		const renderer = mount(<WorkerBoardList sessions={sessions} contentBottomInset={0} refreshing={false} onRefresh={vi.fn()} />);
 		const before = renderer.root.findByType("virtual-list" as never).props.data;
 		act(() => counters.focus());
 		expect(renderer.root.findByType("virtual-list" as never).props.data).toBe(before);
@@ -126,8 +131,7 @@ describe("WorkerListRow", () => {
 		const scrollToOffset = counters.scrollToOffset.mockClear();
 		const listRef = { current: null } as never;
 		const render = (sessions: DashboardSession[]) => <WorkerBoardList sessions={sessions} listRef={listRef} contentBottomInset={0} refreshing={false} onRefresh={vi.fn()} />;
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(render([a, b])); });
+		const renderer = mount(render([a, b]));
 		act(() => { renderer.update(render([a, { ...b, lastEventAt: "2026-10-08T03:00:00Z" }])); });
 		const pill = renderer.root.findAllByType("Pressable" as never).find(node => node.props.accessibilityLabel?.includes("updated"))!;
 		expect(pill).toBeTruthy();
@@ -143,8 +147,7 @@ describe("WorkerListRow", () => {
 		const local = { ...session, hostId: "mac", lastEventAt: "2026-10-08T02:00:00Z" };
 		const remote = Array.from({ length: 75 }, (_, index) => ({ ...session, id: `dev-${index}`, hostId: "dev", lastEventAt: index < 35 ? "2026-10-08T03:00:00Z" : "2026-10-08T01:00:00Z" }));
 		const render = (sessions: DashboardSession[]) => <WorkerBoardList sessions={sessions} contentBottomInset={0} refreshing={false} onRefresh={vi.fn()} />;
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(render([local])); });
+		const renderer = mount(render([local]));
 		act(() => { renderer.update(render([local, ...remote])); });
 		expect(renderer.root.findAllByType("Pressable" as never).filter(node => node.props.accessibilityLabel?.includes("updated"))).toHaveLength(0);
 		act(() => renderer.unmount());
@@ -152,8 +155,7 @@ describe("WorkerListRow", () => {
 	it("keeps the board data and bound worker actions stable across notification publications", () => {
 		const sessions = Array.from({ length: 120 }, (_, index) => ({ ...session, id: String(index) }));
 		const board = <WorkerBoardList sessions={sessions} contentBottomInset={0} refreshing={false} onRefresh={vi.fn()} />;
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(<appContext.Provider value={{ currentHostId: "host-1", notificationsUnread: 0 }}>{board}</appContext.Provider>); });
+		const renderer = mount(<appContext.Provider value={{ currentHostId: "host-1", notificationsUnread: 0 }}>{board}</appContext.Provider>);
 		const before = renderer.root.findByType("virtual-list" as never).props;
 		counters.renders = 0;
 		act(() => { renderer.update(<appContext.Provider value={{ currentHostId: "host-1", notificationsUnread: 3 }}>{board}</appContext.Provider>); });
@@ -172,8 +174,7 @@ describe("WorkerListRow", () => {
 			onDelete: vi.fn(), onResume: vi.fn(), onRestore: vi.fn(),
 		};
 		const rows = Array.from({ length: 120 }, (_, index) => <WorkerListRow key={index} {...props} />);
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(<appContext.Provider value={{ currentHostId: "host-1", notificationsUnread: 0 }}>{rows}</appContext.Provider>); });
+		const renderer = mount(<appContext.Provider value={{ currentHostId: "host-1", notificationsUnread: 0 }}>{rows}</appContext.Provider>);
 		counters.renders = 0;
 		act(() => { renderer.update(<appContext.Provider value={{ currentHostId: "host-1", notificationsUnread: 3 }}>{rows}</appContext.Provider>); });
 		expect(counters.renders).toBe(0);
@@ -224,8 +225,7 @@ describe("archived workers", () => {
 	// session. Matching it here is what keeps an open Archive cheap: no menu,
 	// swipe container or gesture handlers behind every archived row.
 	it("renders archived sessions read-only with Restore as their only action", () => {
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([live, archivedA, archivedB])); });
+		const renderer = mount(board([live, archivedA, archivedB]));
 		const rows = renderer.root.findByType("virtual-list" as never).props.data as { kind: string; session?: DashboardSession }[];
 		expect(rows.filter((row) => row.kind === "archived").map((row) => row.session!.id)).toEqual(["old-a", "old-b"]);
 		expect(rows.filter((row) => row.kind === "session").map((row) => row.session!.id)).toEqual(["live"]);
@@ -235,8 +235,7 @@ describe("archived workers", () => {
 	});
 
 	it("keeps an archived match read-only inside search results", () => {
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([live, archivedA], "polish")); });
+		const renderer = mount(board([live, archivedA], "polish"));
 		const rows = renderer.root.findByType("virtual-list" as never).props.data as { kind: string }[];
 		expect(rows.map((row) => row.kind)).toEqual(["header", "session", "archived"]);
 		act(() => renderer.unmount());
@@ -245,8 +244,7 @@ describe("archived workers", () => {
 	it("restores on its host and then opens the session", async () => {
 		router.push.mockClear();
 		boardStore.restore.mockReset().mockResolvedValue(undefined);
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([archivedA])); });
+		const renderer = mount(board([archivedA]));
 		act(() => { restoreButtons(renderer)[0].props.onPress(); });
 		await flush();
 		expect(boardStore.restore).toHaveBeenCalledWith("old-a", "mac");
@@ -260,8 +258,7 @@ describe("archived workers", () => {
 	it("shows a failed restore under its own row and does not navigate", async () => {
 		router.push.mockClear();
 		boardStore.restore.mockReset().mockRejectedValue(new Error("Lab: restore failed on purpose."));
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([archivedA, archivedB])); });
+		const renderer = mount(board([archivedA, archivedB]));
 		act(() => { restoreButtons(renderer)[1].props.onPress(); });
 		await flush();
 		const alerts = renderer.root.findAll((node) => node.props.accessibilityRole === "alert" && typeof node.type === "string");
@@ -313,8 +310,7 @@ describe("archived workers", () => {
 		router.push.mockClear();
 		let finish!: () => void;
 		boardStore.restore.mockReset().mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([archivedA])); });
+		const renderer = mount(board([archivedA]));
 		let blur!: () => void;
 		act(() => { blur = (counters.focus as () => () => void)(); });
 		act(() => { restoreButtons(renderer)[0].props.onPress(); });
@@ -329,8 +325,7 @@ describe("archived workers", () => {
 	it("runs one restore at a time", async () => {
 		let finish!: () => void;
 		boardStore.restore.mockReset().mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([archivedA, archivedB])); });
+		const renderer = mount(board([archivedA, archivedB]));
 		act(() => { restoreButtons(renderer)[0].props.onPress(); });
 		expect(restoreButtons(renderer).map((button) => button.props.disabled)).toEqual([true, true]);
 		expect(restoreButtons(renderer)[0].props.accessibilityState).toEqual({ disabled: true, busy: true });
@@ -362,8 +357,7 @@ describe("a computer that pages its archive", () => {
 	// fetched a page at a time, and only once someone opens it.
 	it("counts the archive from the poll and fetches pages only once Archive opens", async () => {
 		archivePages.requests.length = 0;
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([live])); });
+		const renderer = mount(board([live]));
 		expect(archiveHeader(renderer).props.accessibilityLabel).toBe("Archive, 3 sessions");
 		expect(archivePages.requests).toHaveLength(0);
 
@@ -392,8 +386,7 @@ describe("a computer that pages its archive", () => {
 			const n = index * 50 + row;
 			return { ...session, id: `old-${String(n).padStart(4, "0")}`, isTerminated: true, status: "terminated", updatedAt: new Date(base - n * 60_000).toISOString() };
 		});
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([live], source(1200))); });
+		const renderer = mount(board([live], source(1200)));
 		act(() => { archiveHeader(renderer).props.onPress(); });
 		for (let index = 0; index < 20; index++) {
 			if (index > 0) act(() => { list(renderer).props.onEndReached(); });
@@ -412,8 +405,7 @@ describe("a computer that pages its archive", () => {
 	// missing until the count moves again.
 	it("refreshes the archive once an in-flight page settles after the count moved", async () => {
 		archivePages.requests.length = 0;
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([live], source(3))); });
+		const renderer = mount(board([live], source(3)));
 		act(() => { archiveHeader(renderer).props.onPress(); });
 		await answer({ sessions: [arch("a3", 3), arch("a2", 2)], nextCursor: "after-a2" });
 		act(() => { list(renderer).props.onEndReached(); });
@@ -436,8 +428,7 @@ describe("a computer that pages its archive", () => {
 	});
 	it("drops a session deleted on desktop when the refreshed first page is the whole archive", async () => {
 		archivePages.requests.length = 0;
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([live], source(51))); });
+		const renderer = mount(board([live], source(51)));
 		act(() => { archiveHeader(renderer).props.onPress(); });
 		await answer({ sessions: numbered(0, 50), nextCursor: "after-49" });
 		act(() => { list(renderer).props.onEndReached(); });
@@ -454,8 +445,7 @@ describe("a computer that pages its archive", () => {
 
 	it("reloads pages below the first when the archive shrank, instead of keeping stale rows", async () => {
 		archivePages.requests.length = 0;
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([live], source(120))); });
+		const renderer = mount(board([live], source(120)));
 		act(() => { archiveHeader(renderer).props.onPress(); });
 		await answer({ sessions: numbered(0, 50), nextCursor: "after-49" });
 		act(() => { list(renderer).props.onEndReached(); });
@@ -480,8 +470,7 @@ describe("a computer that pages its archive", () => {
 	// would leave sessions in between that nothing ever loads.
 	it("follows the refreshed cursor when the new first page does not reach the loaded rows", async () => {
 		archivePages.requests.length = 0;
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([live], source(1))); });
+		const renderer = mount(board([live], source(1)));
 		act(() => { archiveHeader(renderer).props.onPress(); });
 		await answer({ sessions: numbered(1000, 1), nextCursor: null });
 		expect(archivedIds(renderer)).toEqual(["old-1000"]);
@@ -501,8 +490,7 @@ describe("a computer that pages its archive", () => {
 
 	it("drops a restored session from the archive as soon as it is live again", async () => {
 		archivePages.requests.length = 0;
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([live])); });
+		const renderer = mount(board([live]));
 		act(() => { archiveHeader(renderer).props.onPress(); });
 		await answer({ sessions: [arch("a2", 2), arch("a1", 1)], nextCursor: null });
 		const restored = { ...arch("a2", 2), hostId: "mac", hostName: "Mac", isTerminated: false, status: "idle" };
@@ -513,8 +501,7 @@ describe("a computer that pages its archive", () => {
 
 	it("reads every page while searching so an archived match can be found", async () => {
 		archivePages.requests.length = 0;
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([live], source(3), "archived")); });
+		const renderer = mount(board([live], source(3), "archived"));
 		expect(archivePages.requests).toHaveLength(1);
 		await answer({ sessions: [arch("a3", 3), arch("a2", 2)], nextCursor: "after-a2" });
 		expect(archivePages.requests).toEqual([expect.objectContaining({ cursor: "after-a2" })]);
@@ -527,8 +514,7 @@ describe("a computer that pages its archive", () => {
 	// could not be read: the error and Retry stay until it succeeds.
 	it("keeps a failed archive search's Retry when nothing matched", async () => {
 		archivePages.requests.length = 0;
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([live], source(3), "only-in-the-archive")); });
+		const renderer = mount(board([live], source(3), "only-in-the-archive"));
 		expect(archivePages.requests).toHaveLength(1);
 		await act(async () => { archivePages.requests.shift()!.reject(new Error("socket hang up")); });
 		const retry = renderer.root.findAllByType("Pressable" as never).find((node) => node.props.accessibilityLabel === "Retry loading archived sessions");
@@ -541,8 +527,7 @@ describe("a computer that pages its archive", () => {
 
 	it("offers a retry when a page fails", async () => {
 		archivePages.requests.length = 0;
-		let renderer!: ReactTestRenderer;
-		act(() => { renderer = create(board([live])); });
+		const renderer = mount(board([live]));
 		act(() => { archiveHeader(renderer).props.onPress(); });
 		await act(async () => { archivePages.requests.shift()!.reject(new Error("socket hang up")); });
 		const retry = renderer.root.findAllByType("Pressable" as never).find((node) => node.props.accessibilityLabel === "Retry loading archived sessions");

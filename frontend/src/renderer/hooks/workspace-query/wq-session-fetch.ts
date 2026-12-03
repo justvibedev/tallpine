@@ -1,7 +1,7 @@
 /** Single-session read, artifact listing and remote health recheck for workspace queries. */
 import { PRODUCT_NAME } from "../../../shared/brand";
 import { type QueryClient } from "@tanstack/react-query";
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient } from "../../lib/api-client";
 import { tallpineBridge } from "../../lib/bridge";
 import { clientForHost } from "../../lib/host-clients";

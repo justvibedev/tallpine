@@ -1,14 +1,10 @@
 import type { ConversationLocalEcho } from "../../hooks/conversation";
 import { humanVisibleText } from "./ChatTimelineItems";
 import { stagedAttachmentParts } from "@tallpine/shared/chat/attachments";
-import {
-	isSteer,
-	hiddenTimelineTurnIds,
-	type ConversationSnapshot,
-	type ConversationActivity,
-	type ConversationItem,
-	type ConversationMessage,
-} from "../../types/conversation";
+import { type ConversationMessage } from "@tallpine/shared/chat/conversation";
+import { isSteer, type ConversationActivity, type ConversationItem } from "@tallpine/shared/chat/conversation-activity";
+import { type ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
+import { hiddenTimelineTurnIds } from "@tallpine/shared/chat/selectors";
 
 
 /**

@@ -21,7 +21,7 @@ func TestNormalizeAPIDepsDefaultsDeviceLiveToPresence(t *testing.T) {
 	tracker := presence.NewTracker()
 	tracker.Touch("inst-1")
 
-	deps := APIDeps{Presence: tracker}
+	deps := APIDeps{MobileDeps: MobileDeps{Presence: tracker}}
 	got := normalizeAPIDeps(deps, discardLogger())
 
 	if got.DeviceLive == nil {
@@ -41,7 +41,7 @@ func TestNormalizeAPIDepsDoesNotOverrideExplicitDeviceLive(t *testing.T) {
 	tracker := presence.NewTracker()
 	tracker.Touch("only-presence")
 
-	deps := APIDeps{Presence: tracker, DeviceLive: explicit}
+	deps := APIDeps{MobileDeps: MobileDeps{Presence: tracker, DeviceLive: explicit}}
 	got := normalizeAPIDeps(deps, discardLogger())
 
 	if _, ok := got.DeviceLive.(fakeLiveSet); !ok {
@@ -57,7 +57,7 @@ func TestNormalizeAPIDepsWarnsWhenRosterHasNoLiveness(t *testing.T) {
 	var buf bytes.Buffer
 	log := slog.New(slog.NewTextHandler(&buf, nil))
 
-	deps := APIDeps{DeviceRoster: fakeDeviceRoster{}}
+	deps := APIDeps{MobileDeps: MobileDeps{DeviceRoster: fakeDeviceRoster{}}}
 	normalizeAPIDeps(deps, log)
 
 	if !strings.Contains(buf.String(), "liveness") {
@@ -73,7 +73,7 @@ func TestNormalizeAPIDepsNoWarnWhenPresenceCoversRoster(t *testing.T) {
 	var buf bytes.Buffer
 	log := slog.New(slog.NewTextHandler(&buf, nil))
 
-	deps := APIDeps{DeviceRoster: fakeDeviceRoster{}, Presence: presence.NewTracker()}
+	deps := APIDeps{MobileDeps: MobileDeps{DeviceRoster: fakeDeviceRoster{}, Presence: presence.NewTracker()}}
 	normalizeAPIDeps(deps, log)
 
 	if strings.Contains(buf.String(), "liveness") {

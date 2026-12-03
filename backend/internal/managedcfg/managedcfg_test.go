@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 func TestNilLocksLockNothing(t *testing.T) {
@@ -23,8 +23,8 @@ func TestNilLocksLockNothing(t *testing.T) {
 func TestRefuseNamesLockedKeys(t *testing.T) {
 	l := New(func() map[string]json.RawMessage { return map[string]json.RawMessage{"app.b": nil, "app.a": nil} })
 	err := l.Refuse("app.b", "app.free", "app.a")
-	var api *apierr.Error
-	if !errors.As(err, &api) || api.Code != CodeLocked || api.Kind != apierr.KindConflict {
+	var api *apperr.Error
+	if !errors.As(err, &api) || api.Code != CodeLocked || api.Kind != apperr.KindConflict {
 		t.Fatalf("err = %v, want a 409 SETTING_LOCKED", err)
 	}
 	if keys, _ := api.Details["keys"].([]string); len(keys) != 2 || keys[0] != "app.a" || keys[1] != "app.b" {

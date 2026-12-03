@@ -1,5 +1,7 @@
 package httpd
 
+// Sunset: 2027-05-01. Remove the pre-token phone authentication after that date.
+
 import (
 	"sync/atomic"
 	"time"

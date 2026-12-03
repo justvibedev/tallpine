@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	settingssvc "tallpine.eu/tallpine/backend/internal/service/settings"
 	"tallpine.eu/tallpine/backend/internal/service/settingsview"
 	"tallpine.eu/tallpine/backend/internal/settingsreg"

@@ -1,4 +1,3 @@
-import { toKanbanColumn } from "@tallpine/product-ui";
 import type { WorkspaceSession } from "../../types/workspace";
 
 export const GIB = 1024 ** 3;
@@ -14,7 +13,7 @@ export function session(id: string, title: string, activityState = "idle", lastA
 		workspaceName: "radic",
 		provider: "claude-code",
 		status: "idle",
-		kanbanColumn: toKanbanColumn(undefined, "idle"),
+		kanbanColumn: "building",
 		updatedAt: "2026-09-18T00:00:00Z",
 		activity: { state: activityState as "idle", lastActivityAt },
 		prs: [],

@@ -1,4 +1,4 @@
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient, apiErrorMessage } from "./api-client";
 
 export type BacklogItem = components["schemas"]["BacklogItemResponse"];
@@ -97,8 +97,3 @@ export async function clearBacklogField(projectId: string, ref: string, key: str
 	return data.item;
 }
 
-export async function getBacklogInboxCounts(): Promise<Record<string, number>> {
-	const { data, error } = await apiClient.GET("/api/v1/backlog/inbox-counts");
-	if (error) fail(error);
-	return data?.counts ?? {};
-}

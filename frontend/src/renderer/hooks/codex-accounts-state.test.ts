@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CodexAccountsResponse } from "./useCodexAccountsQuery";
-import { catalogFor } from "../i18n/all-messages";
-import type { AppLocale } from "../i18n/locales";
+import { enMessages } from "../i18n";
 import { codexAccountCanSwitch, codexAccountReasonCodes, codexAccountReasonKey, codexAuthenticationDisplay, codexSwitchDisplay, mergeCodexAccounts } from "./codex-accounts-state";
 import type { CodexAccountSwitch } from "./useCodexAccountsQuery";
 
@@ -145,8 +144,7 @@ it("presents every normal credential phase as the same switch progress", () => {
 	}
 });
 
-it("maps every account reason to complete native locale copy with a safe unknown fallback", () => {
-	const locales: AppLocale[] = ["en", "de", "es", "fr", "ja", "ko", "pt-BR", "zh-CN"];
+it("maps every account reason to English copy with a safe unknown fallback", () => {
 	const switchKeys = ["requested", "completed", "failed", "unknown"].map((phase) => `settings.codexAccounts.switch.${phase}`);
 	const keys = [
 		...codexAccountReasonCodes.map(codexAccountReasonKey),
@@ -162,13 +160,10 @@ it("maps every account reason to complete native locale copy with a safe unknown
 		"settings.codexAccounts.deviceRefreshFailed",
 		"settings.codexAccounts.switch.unchanged",
 	];
-	for (const locale of locales) {
-		const catalog = catalogFor(locale);
-		for (const key of keys) {
-			const value = catalog[key as keyof typeof catalog];
-			expect(value, `${locale}: ${key}`).toBeTruthy();
-			expect(value).not.toBe(key);
-		}
+	const catalog = enMessages as Record<string, unknown>;
+	for (const key of keys) {
+		expect(catalog[key], key).toBeTruthy();
+		expect(catalog[key]).not.toBe(key);
 	}
 	expect(codexAccountReasonKey("provider-private-message")).toBe("settings.codexAccounts.reason.unknown");
 });

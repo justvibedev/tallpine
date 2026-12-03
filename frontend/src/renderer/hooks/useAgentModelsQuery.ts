@@ -1,6 +1,7 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import type { components } from "../../api/schema";
-import { apiClient, apiErrorMessage } from "../lib/api-client";
+import type { components } from "@tallpine/shared/api/schema";
+import { getAgentModels, refreshAgentModels as refreshAgentModelsOnHost } from "@tallpine/shared/client/agents";
+import { apiClient } from "../lib/api-client";
 import { foldClaudeAliasDefault } from "../lib/agent-model-choices";
 import { cacheAgentModels, clearCachedAgentModels, readCachedAgentModels, withCachedModelUsage } from "../lib/agent-model-cache";
 import { clientForHost } from "../lib/host-clients";
@@ -38,22 +39,14 @@ async function requestAgentModels(
 	signal?: AbortSignal,
 ): Promise<AgentModelCatalog> {
 	const client = hostId ? clientForHost(hostId) : apiClient;
-	const path = { agent: agentId };
 	const catalogScope = modelCatalogScope(scope);
+	const query = { projectId: catalogScope, catalogOnly };
 	const result =
 		mode === "cached"
-			? await client.GET("/api/v1/agents/{agent}/models", {
-					params: { path, query: { projectId: catalogScope || undefined, ...(catalogOnly ? { catalogOnly: true } : {}) } },
-				})
-			: await client.POST("/api/v1/agents/{agent}/models/refresh", {
-					params: {
-						path,
-						query: { projectId: catalogScope || undefined, revalidate: mode === "revalidate" || undefined, ...(catalogOnly ? { catalogOnly: true } : {}) },
-					},
-				});
+			? await getAgentModels(client, agentId, query)
+			: await refreshAgentModelsOnHost(client, agentId, { ...query, revalidate: mode === "revalidate" });
 	signal?.throwIfAborted();
-	if (result.error) throw new Error(apiErrorMessage(result.error));
-	const catalog = result.data as AgentModelCatalog;
+	const catalog = result as AgentModelCatalog;
 	const normalized = agentId === "claude-code" ? { ...catalog, models: foldClaudeAliasDefault(catalog.models) } : catalog;
 	if (mode !== "cached" || catalogOnly) {
 		const snapshot = catalogOnly ? withCachedModelUsage(normalized, readCachedAgentModels(agentId, catalogScope, hostId)) : normalized;

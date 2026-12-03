@@ -3,6 +3,7 @@
 /** Commands against a conversation (send, steer, queue, retry, edit, settings). */
 
 import { useMutation } from "@tanstack/react-query";
+import { editConversationTurn } from "@tallpine/shared/client/conversation";
 import { clientForSessionHost } from "../../lib/host-clients";
 
 import { releaseConversationDispatch, acceptConversationDispatch } from "./conversation-state";
@@ -80,17 +81,7 @@ export function useTurnEditMutations({ queryClient, sessionId, hostId, stateKey,
 			requestId,
 			text,
 		}: ConversationEditMutationInput) => {
-			const { data, error } = await clientForSessionHost(hostId).POST(
-				"/api/v1/sessions/{sessionId}/conversation/turns/{turnId}/edit",
-				{
-					params: {
-						path: { sessionId: targetSessionId, turnId: sourceTurnId },
-					},
-					body: { text, clientMessageId: requestId },
-				},
-			);
-			if (error) throw error;
-			return data;
+			return editConversationTurn(clientForSessionHost(hostId), targetSessionId, sourceTurnId, { text, clientMessageId: requestId });
 		},
 		onSuccess: (data, variables) => {
 			if (data?.turnId) {

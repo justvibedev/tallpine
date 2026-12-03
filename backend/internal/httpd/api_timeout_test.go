@@ -84,7 +84,7 @@ func TestAttachmentUploadRouteUsesExtendedTimeout(t *testing.T) {
 		config.Config{RequestTimeout: 250 * time.Millisecond},
 		discardLogger(),
 		nil,
-		APIDeps{Sessions: svc},
+		APIDeps{SessionsDeps: SessionsDeps{Sessions: svc}},
 		ControlDeps{},
 	)
 	req := loopbackRequest(http.MethodPost, "/api/v1/sessions/tp-1/attachments", bytes.NewBufferString(`{"attachments":[{"mimeType":"text/plain","data":"YQ=="}]}`))
@@ -108,9 +108,14 @@ func TestManagedPreviewAppProxyHasNoRequestTimeout(t *testing.T) {
 		config.Config{RequestTimeout: 250 * time.Millisecond},
 		discardLogger(),
 		nil,
-		APIDeps{Sessions: svc, PreviewServer: struct {
-			controllers.ManagedPreviewServer
-		}{}},
+		APIDeps{
+			SessionsDeps: SessionsDeps{Sessions: svc},
+			ShellDeps: ShellDeps{
+				PreviewServer: struct {
+					controllers.ManagedPreviewServer
+				}{},
+			},
+		},
 		ControlDeps{},
 	)
 	router.ServeHTTP(httptest.NewRecorder(), loopbackRequest(http.MethodGet, "/api/v1/sessions/tp-1/preview/app/_next/webpack-hmr", nil))
@@ -126,7 +131,7 @@ func TestAgentBrowserProxyHasNoRequestTimeout(t *testing.T) {
 		config.Config{RequestTimeout: 250 * time.Millisecond, AgentBrowserURL: "http://127.0.0.1:9"},
 		discardLogger(),
 		nil,
-		APIDeps{Sessions: svc},
+		APIDeps{SessionsDeps: SessionsDeps{Sessions: svc}},
 		ControlDeps{},
 	)
 	router.ServeHTTP(httptest.NewRecorder(), loopbackRequest(http.MethodGet, "/api/v1/sessions/tp-1/agent-browser/ws/cdp", nil))
@@ -142,7 +147,7 @@ func TestAttachmentCapableSendUsesExtendedTimeoutOnlyForUploads(t *testing.T) {
 		config.Config{RequestTimeout: configuredTimeout},
 		discardLogger(),
 		nil,
-		APIDeps{Sessions: svc},
+		APIDeps{SessionsDeps: SessionsDeps{Sessions: svc}},
 		ControlDeps{},
 	)
 	for _, tc := range []struct {
@@ -198,7 +203,7 @@ func TestCloneRoutesUseExtendedTimeout(t *testing.T) {
 		config.Config{RequestTimeout: 250 * time.Millisecond},
 		discardLogger(),
 		nil,
-		APIDeps{Projects: mgr},
+		APIDeps{MiscDeps: MiscDeps{Projects: mgr}},
 		ControlDeps{},
 	)
 	for _, path := range []string{"/api/v1/projects/clone", "/api/v1/projects/clone/prepare"} {
@@ -231,7 +236,7 @@ func TestSpawnRouteBudgetCoversSetupOnlyOnceExtended(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &timeoutProbeSessionService{spawnSetup: tc.setup, spawnRuns: 350 * time.Millisecond, spawnLive: make(chan bool, 1)}
-			router := NewRouterWithControl(config.Config{RequestTimeout: configuredTimeout}, discardLogger(), nil, APIDeps{Sessions: svc}, ControlDeps{})
+			router := NewRouterWithControl(config.Config{RequestTimeout: configuredTimeout}, discardLogger(), nil, APIDeps{SessionsDeps: SessionsDeps{Sessions: svc}}, ControlDeps{})
 			req := loopbackRequest(http.MethodPost, "/api/v1/sessions", bytes.NewBufferString(`{"projectId":"p1","kind":"worker","harness":"claude-code"}`))
 			req.Header.Set("Content-Type", "application/json")
 			response := httptest.NewRecorder()

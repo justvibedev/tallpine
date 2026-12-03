@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { type WorkspaceSession } from "../../types/workspace";
 import { Button } from "../ui/button";
-import { type ControllerState } from "../../types/conversation";
+import { type ControllerState } from "@tallpine/shared/chat/conversation-snapshot";
 import { Spinner } from "../ui/spinner";
 
 

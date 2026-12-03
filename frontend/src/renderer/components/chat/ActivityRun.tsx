@@ -26,7 +26,7 @@ import {
 	isNonzeroCommandExit,
 } from "./activity-command";
 import { tallpineActionName, summarizeTallpineActions } from "./activity-action";
-import { fileChangeFiles, type ConversationActivity } from "../../types/conversation";
+import { fileChangeFiles, type ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { Spinner } from "../ui/spinner";
 
 export function ActivityRun({

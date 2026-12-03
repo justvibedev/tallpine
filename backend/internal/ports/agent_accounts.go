@@ -99,11 +99,17 @@ type AgentAccountStore interface {
 	SetAgentAccountLabel(ctx context.Context, id, label string) error
 	DeleteAgentAccount(ctx context.Context, id string) error
 	GetAgentAccountDefault(ctx context.Context, provider domain.AgentAccountProvider) (string, bool, error)
-	SetAgentAccountDefault(ctx context.Context, provider domain.AgentAccountProvider, accountID string) error
+	// SetAgentAccountDefault records accountID as the provider's default, picked at at.
+	SetAgentAccountDefault(ctx context.Context, provider domain.AgentAccountProvider, accountID string, at time.Time) error
+	// GetAgentAccountDefaultSetAt is when the default was last picked; ok is
+	// false when there is none or it was picked before the time was recorded.
+	GetAgentAccountDefaultSetAt(ctx context.Context, provider domain.AgentAccountProvider) (time.Time, bool, error)
 	// BindSessionAgentAccount records that the session uses accountID for the
 	// provider from now on. Earlier bindings are kept for usage attribution.
 	BindSessionAgentAccount(ctx context.Context, sessionID domain.SessionID, provider domain.AgentAccountProvider, accountID string, at time.Time) error
 	GetSessionAgentAccount(ctx context.Context, sessionID domain.SessionID, provider domain.AgentAccountProvider) (string, bool, error)
+	// GetSessionAgentAccountBinding is GetSessionAgentAccount with the time of the binding.
+	GetSessionAgentAccountBinding(ctx context.Context, sessionID domain.SessionID, provider domain.AgentAccountProvider) (string, time.Time, bool, error)
 	// AgentAccountUsageSince sums each account's model usage since the time,
 	// attributing every usage event to the account its session used then.
 	AgentAccountUsageSince(ctx context.Context, since time.Time) ([]domain.AgentAccountUsage, error)
@@ -131,6 +137,11 @@ type AgentAccountLaunchEnv interface {
 	// BindSession pins the session to accountID, or to the provider's default
 	// when accountID is empty.
 	BindSession(ctx context.Context, sessionID domain.SessionID, harness domain.AgentHarness, accountID string) error
+	// BindSessionLike pins the session to the account source runs on for
+	// harness's provider, or binds as BindSession with no account does when
+	// source's account cannot be inherited (a placement policy, none bound, or
+	// not launchable now).
+	BindSessionLike(ctx context.Context, sessionID domain.SessionID, harness domain.AgentHarness, source domain.SessionID) error
 	// CommitSession records that the session now uses accountID, with no
 	// sign-in probe: a move calls it once its agent already runs there.
 	CommitSession(ctx context.Context, sessionID domain.SessionID, harness domain.AgentHarness, accountID string) error

@@ -32,6 +32,7 @@ vi.mock("../hooks/useSessionInterfaceTransition", async (importOriginal) => {
 const base: WorkspaceSession = {
 	id: "sess-1",
 	workspaceId: "proj-1",
+	kanbanColumn: "building",
 	workspaceName: "my-app",
 	title: "do the thing",
 	provider: "claude-code",

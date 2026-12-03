@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { parsePatchFiles, type FileDiffMetadata } from "@pierre/diffs";
 import { type WorkspaceDiffScope, type WorkspaceFileSummary } from "../../../hooks/workspace-files/workspace-files-types";
+import { filesViewedStorageKey } from "../../../lib/storage-keys";
 
 export const parsedPatchCache = new Map<string, { patch: string; files: FileDiffMetadata[] }>();
 export const MAX_PARSED_GROUPS = 24;
@@ -93,10 +94,6 @@ export function isDeferredByDefault(file: WorkspaceFileSummary) {
 
 export type ViewedRecord = Record<string, string>;
 
-export function viewedStorageKey(sessionId: string, selectionKey: string) {
-	return `ao.files.viewed.${sessionId}.${selectionKey}`;
-}
-
 export function readViewedRecords(key: string): ViewedRecord {
 	try {
 		return JSON.parse(window.localStorage.getItem(key) ?? "{}") as ViewedRecord;
@@ -110,7 +107,7 @@ export function isViewedRecord(file: WorkspaceFileSummary, records: ViewedRecord
 }
 
 export function useViewedFiles(sessionId: string, selectionKey: string, files: readonly WorkspaceFileSummary[]) {
-	const key = viewedStorageKey(sessionId, selectionKey);
+	const key = filesViewedStorageKey(sessionId, selectionKey);
 	const [records, setRecords] = useState<ViewedRecord>(() => readViewedRecords(key));
 	useEffect(() => {
 		setRecords(readViewedRecords(key));

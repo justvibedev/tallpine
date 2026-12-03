@@ -292,6 +292,17 @@ func (q *Queries) GetAgentAccountDefault(ctx context.Context, provider string) (
 	return account_id, err
 }
 
+const getAgentAccountDefaultSetAt = `-- name: GetAgentAccountDefaultSetAt :one
+SELECT set_at FROM agent_account_defaults WHERE provider = ?
+`
+
+func (q *Queries) GetAgentAccountDefaultSetAt(ctx context.Context, provider string) (sql.NullTime, error) {
+	row := q.db.QueryRowContext(ctx, getAgentAccountDefaultSetAt, provider)
+	var set_at sql.NullTime
+	err := row.Scan(&set_at)
+	return set_at, err
+}
+
 const getSessionAgentAccount = `-- name: GetSessionAgentAccount :one
 SELECT account_id FROM session_agent_accounts
 WHERE session_id = ? AND provider = ?
@@ -309,6 +320,30 @@ func (q *Queries) GetSessionAgentAccount(ctx context.Context, arg GetSessionAgen
 	var account_id string
 	err := row.Scan(&account_id)
 	return account_id, err
+}
+
+const getSessionAgentAccountBinding = `-- name: GetSessionAgentAccountBinding :one
+SELECT account_id, bound_at FROM session_agent_accounts
+WHERE session_id = ? AND provider = ?
+ORDER BY bound_at DESC
+LIMIT 1
+`
+
+type GetSessionAgentAccountBindingParams struct {
+	SessionID string
+	Provider  string
+}
+
+type GetSessionAgentAccountBindingRow struct {
+	AccountID string
+	BoundAt   time.Time
+}
+
+func (q *Queries) GetSessionAgentAccountBinding(ctx context.Context, arg GetSessionAgentAccountBindingParams) (GetSessionAgentAccountBindingRow, error) {
+	row := q.db.QueryRowContext(ctx, getSessionAgentAccountBinding, arg.SessionID, arg.Provider)
+	var i GetSessionAgentAccountBindingRow
+	err := row.Scan(&i.AccountID, &i.BoundAt)
+	return i, err
 }
 
 const listAgentAccounts = `-- name: ListAgentAccounts :many
@@ -387,17 +422,18 @@ func (q *Queries) SessionAgentAccountChangedSince(ctx context.Context, arg Sessi
 }
 
 const setAgentAccountDefault = `-- name: SetAgentAccountDefault :exec
-INSERT INTO agent_account_defaults (provider, account_id) VALUES (?, ?)
-ON CONFLICT (provider) DO UPDATE SET account_id = excluded.account_id
+INSERT INTO agent_account_defaults (provider, account_id, set_at) VALUES (?, ?, ?)
+ON CONFLICT (provider) DO UPDATE SET account_id = excluded.account_id, set_at = excluded.set_at
 `
 
 type SetAgentAccountDefaultParams struct {
 	Provider  string
 	AccountID string
+	SetAt     sql.NullTime
 }
 
 func (q *Queries) SetAgentAccountDefault(ctx context.Context, arg SetAgentAccountDefaultParams) error {
-	_, err := q.db.ExecContext(ctx, setAgentAccountDefault, arg.Provider, arg.AccountID)
+	_, err := q.db.ExecContext(ctx, setAgentAccountDefault, arg.Provider, arg.AccountID, arg.SetAt)
 	return err
 }
 

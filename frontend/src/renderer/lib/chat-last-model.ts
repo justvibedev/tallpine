@@ -1,13 +1,13 @@
+import { chatLastModelStorageKey } from "./storage-keys";
 // The model each chat's agent last reported running, so a chat that is still
 // starting names it at once. A display hint only; the agent's report replaces it.
-const STORAGE_KEY = "ao.chatLastModel.v1";
 const MAX_CHATS = 500;
 
 type Entries = Record<string, { harness: string; model: string }>;
 
 function read(): Entries {
 	try {
-		const entries = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}") as unknown;
+		const entries = JSON.parse(window.localStorage.getItem(chatLastModelStorageKey) ?? "{}") as unknown;
 		return entries && typeof entries === "object" && !Array.isArray(entries) ? entries as Entries : {};
 	} catch {
 		return {};
@@ -29,7 +29,7 @@ export function rememberChatLastModel(chatKey: string, harness: string, model: s
 		// Insertion order is recency, so the oldest chats drop first.
 		const keys = Object.keys(entries);
 		for (const key of keys.slice(0, Math.max(0, keys.length - MAX_CHATS))) delete entries[key];
-		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+		window.localStorage.setItem(chatLastModelStorageKey, JSON.stringify(entries));
 	} catch {
 		// Storage can be full or blocked; the chat just names its model a moment later.
 	}

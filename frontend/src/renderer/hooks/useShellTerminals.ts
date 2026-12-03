@@ -4,8 +4,9 @@
 // must not invalidate session state when they come and go.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { closeShellTerminal as closeShellOnHost, listShellTerminals, openShellTerminal, retitleShellTerminal } from "@tallpine/shared/client/shell";
 import { markTerminalHandleFresh } from "../lib/fresh-terminal-handles";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiErrorCode, hasTrustedApiBaseUrl } from "../lib/api-client";
 import { clientForSessionHost } from "../lib/host-clients";
 import { LOCAL_HOST, type HostId } from "../lib/hosts";
@@ -124,11 +125,10 @@ async function fetchListedShellTerminals(hostId?: HostId): Promise<ShellTerminal
 	if (!remote && !hasTrustedApiBaseUrl()) {
 		return [];
 	}
-	const { data, error } = await clientForSessionHost(hostId).GET("/api/v1/shell-terminals");
-	if (error) throw error;
+	const shellTerminals = await listShellTerminals(clientForSessionHost(hostId));
 	const closing = closingShellHandles.get(hostKey(hostId));
 	return [
-		...(data?.shellTerminals ?? [])
+		...shellTerminals
 			.filter((terminal) => !closing?.has(terminal.handleId))
 			.map((terminal) => toShellTerminal(terminal, hostId)),
 	];
@@ -247,11 +247,9 @@ export function useOpenShellTerminal(hostId?: HostId) {
 			await useTerminalShellStore.getState().load();
 			body.shell = shell ?? terminalShellRequestValue(useTerminalShellStore.getState().preference);
 		}
-		const { data, error } = await clientForSessionHost(hostId).POST("/api/v1/shell-terminals", { body });
-		if (error) throw error;
-		if (!data) throw new Error("Daemon returned no shell terminal");
-		if (!remote) markTerminalHandleFresh(data.shellTerminal.handleId);
-		return toShellTerminal(data.shellTerminal, hostId);
+		const shellTerminal = await openShellTerminal(clientForSessionHost(hostId), body);
+		if (!remote) markTerminalHandleFresh(shellTerminal.handleId);
+		return toShellTerminal(shellTerminal, hostId);
 	};
 
 	const mutation = useMutation({
@@ -347,12 +345,9 @@ export async function closeShellTerminal(handleId: string, hostId?: HostId): Pro
 		previewShellTerminals = previewShellTerminals.filter((shell) => shell.handleId !== handleId);
 		return;
 	}
-	const { error } = await clientForSessionHost(hostId).DELETE("/api/v1/shell-terminals/{handleId}", {
-		params: { path: { handleId } },
-	});
-	// The desired postcondition is already true when the daemon no longer owns
-	// the record. Treat this as confirmed cleanup, not a failed cancellation.
-	if (error && apiErrorCode(error) !== "SHELL_TERMINAL_NOT_FOUND") throw error;
+	// A daemon that no longer owns the record already holds the desired
+	// postcondition: confirmed cleanup, not a failed cancellation.
+	await closeShellOnHost(clientForSessionHost(hostId), handleId);
 }
 
 export function useCloseShellTerminal(hostId?: HostId) {
@@ -433,13 +428,7 @@ export function useRenameShellTerminal(hostId?: HostId) {
 				if (!shell) throw new Error("No such shell terminal");
 				return shell;
 			}
-			const { data, error } = await clientForSessionHost(hostId).PATCH("/api/v1/shell-terminals/{handleId}", {
-				params: { path: { handleId } },
-				body: { title },
-			});
-			if (error) throw error;
-			if (!data) throw new Error("Daemon returned no shell terminal");
-			return toShellTerminal(data.shellTerminal, hostId);
+			return toShellTerminal(await retitleShellTerminal(clientForSessionHost(hostId), handleId, title), hostId);
 		},
 		onMutate: async ({ handleId, title }) => {
 			await queryClient.cancelQueries({ queryKey });

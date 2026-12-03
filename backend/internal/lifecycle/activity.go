@@ -143,7 +143,11 @@ retryProjection:
 	sameState := sameActivity(rec.Activity, act)
 	completedIdleTurn := completedIdleTurnProof(rec, s, act)
 	if sameState && !rec.FirstSignalAt.IsZero() && !completedIdleTurn {
-		if metadataChanged || s.Event == "user-prompt-submit" {
+		refreshed := refreshesLastActivity(rec.Activity, s, act)
+		if refreshed {
+			rec.Activity.LastActivityAt = act.LastActivityAt
+		}
+		if metadataChanged || refreshed || s.Event == "user-prompt-submit" {
 			rec.UpdatedAt = now
 			_, retry, err := m.project(ctx, proj, rec)
 			if err != nil {

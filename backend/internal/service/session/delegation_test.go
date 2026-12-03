@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -100,8 +100,8 @@ func TestDelegateTaskClientRequestReplaysAndConflictsBeforeSpawn(t *testing.T) {
 	}
 	input.ClientRequestHash = "v1:changed"
 	_, err = svc.DelegateTask(context.Background(), input)
-	var apiError *apierr.Error
-	if !errors.As(err, &apiError) || apiError.Kind != apierr.KindConflict || apiError.Code != "CLIENT_REQUEST_CONFLICT" || cmd.spawnCalls != 0 {
+	var apiError *apperr.Error
+	if !errors.As(err, &apiError) || apiError.Kind != apperr.KindConflict || apiError.Code != "CLIENT_REQUEST_CONFLICT" || cmd.spawnCalls != 0 {
 		t.Fatalf("changed payload: spawnCalls=%d, err=%v", cmd.spawnCalls, err)
 	}
 	rec := st.sessions["tp-1"]

@@ -1,8 +1,6 @@
 import { create } from "zustand";
+import { PENDING_CREATED_PROJECTS_STORAGE_KEY, PINNED_PROJECTS_STORAGE_KEY, PROJECT_ORDER_STORAGE_KEY } from "../lib/storage-keys";
 
-export const PROJECT_ORDER_STORAGE_KEY = "ao.sidebar.project-order";
-const PENDING_CREATED_PROJECTS_STORAGE_KEY = "ao.sidebar.pending-created-projects";
-export const PINNED_PROJECTS_STORAGE_KEY = "ao.sidebar.pinned-projects";
 
 function readStoredOrder(storageKey: string): string[] {
 	try {

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ContextMeter } from "./ContextMeter";
-import type { ConversationCompaction, ConversationRateLimits, ConversationUsage } from "../../types/conversation";
+import type { ConversationCompaction, ConversationRateLimits, ConversationUsage } from "@tallpine/shared/chat/conversation-snapshot";
 
 // The behaviour under test is the threshold encoding, because that is what carries
 // the meaning: a user glances at the fill and the colour, and only reads the digits

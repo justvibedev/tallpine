@@ -15,8 +15,8 @@ import (
 	"unicode/utf8"
 
 	"tallpine.eu/tallpine/backend/internal/agentlaunch"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	"tallpine.eu/tallpine/backend/internal/service/browser"
 	"tallpine.eu/tallpine/backend/internal/sessionreap"
@@ -202,12 +202,12 @@ func (s *Service) acquireSessionGate(ctx context.Context, id domain.SessionID) (
 func (s *Service) OpenShellTerminal(ctx context.Context, in OpenShellTerminalInput) (ShellTerminal, error) {
 	title := strings.TrimSpace(in.Title)
 	if utf8.RuneCountInString(title) > maxShellTerminalTitleLen {
-		return ShellTerminal{}, apierr.Invalid("SHELL_TERMINAL_TITLE_TOO_LONG",
+		return ShellTerminal{}, apperr.Invalid("SHELL_TERMINAL_TITLE_TOO_LONG",
 			fmt.Sprintf("A shell terminal title must be at most %d characters", maxShellTerminalTitleLen), nil)
 	}
 	if in.SessionID != "" {
 		if s.sessions == nil {
-			return ShellTerminal{}, apierr.Internal("SHELL_TERMINAL_NO_SESSION_LOOKUP", "Session lookup is unavailable")
+			return ShellTerminal{}, apperr.Internal("SHELL_TERMINAL_NO_SESSION_LOOKUP", "Session lookup is unavailable")
 		}
 		// Validate the session exists BEFORE allocating a gate for it: a stream
 		// of requests naming made-up session ids would otherwise grow the gate
@@ -245,11 +245,11 @@ func (s *Service) OpenShellTerminal(ctx context.Context, in OpenShellTerminalInp
 	}
 	argv, usedFallback := resolveUserLoginShell(in.Shell)
 	if usedFallback {
-		return ShellTerminal{}, apierr.Invalid("SHELL_TERMINAL_SHELL_UNAVAILABLE",
+		return ShellTerminal{}, apperr.Invalid("SHELL_TERMINAL_SHELL_UNAVAILABLE",
 			fmt.Sprintf("The selected shell is unavailable: %s. Choose another shell in Settings.", in.Shell), nil)
 	}
 	if len(argv) == 0 {
-		return ShellTerminal{}, apierr.Internal("SHELL_TERMINAL_NO_SHELL",
+		return ShellTerminal{}, apperr.Internal("SHELL_TERMINAL_NO_SHELL",
 			"Could not determine a shell to launch. Set SHELL (macOS/Linux) or ComSpec (Windows).")
 	}
 	env := s.pinnedEnv(projectEnv)
@@ -343,10 +343,10 @@ func (s *Service) RunCueCommand(ctx context.Context, in RunCueCommandInput) (She
 		return ShellTerminal{}, err
 	}
 	if in.ProjectID == "" {
-		return ShellTerminal{}, apierr.Invalid("CUE_COMMAND_PROJECT_REQUIRED", "A project is required to run a command Cue", nil)
+		return ShellTerminal{}, apperr.Invalid("CUE_COMMAND_PROJECT_REQUIRED", "A project is required to run a command Cue", nil)
 	}
 	if strings.TrimSpace(in.Command) == "" {
-		return ShellTerminal{}, apierr.Invalid("CUE_COMMAND_REQUIRED", "A command is required to run a command Cue", nil)
+		return ShellTerminal{}, apperr.Invalid("CUE_COMMAND_REQUIRED", "A command is required to run a command Cue", nil)
 	}
 	workingDir, projectID, err := s.resolveCueCommandWorkingDir(ctx, in.ProjectID, in.SessionID)
 	if err != nil {
@@ -370,11 +370,11 @@ func (s *Service) RunCueCommand(ctx context.Context, in RunCueCommandInput) (She
 	}
 	argv, usedFallback := resolveUserLoginShell(in.Shell)
 	if usedFallback {
-		return ShellTerminal{}, apierr.Invalid("SHELL_TERMINAL_SHELL_UNAVAILABLE",
+		return ShellTerminal{}, apperr.Invalid("SHELL_TERMINAL_SHELL_UNAVAILABLE",
 			fmt.Sprintf("The selected shell is unavailable: %s. Choose another shell in Settings.", in.Shell), nil)
 	}
 	if len(argv) == 0 {
-		return ShellTerminal{}, apierr.Internal("SHELL_TERMINAL_NO_SHELL", "Could not determine a shell to launch. Set SHELL (macOS/Linux) or ComSpec (Windows).")
+		return ShellTerminal{}, apperr.Internal("SHELL_TERMINAL_NO_SHELL", "Could not determine a shell to launch. Set SHELL (macOS/Linux) or ComSpec (Windows).")
 	}
 	projectEnv, err := s.projects.ProjectEnv(ctx, projectID)
 	if err != nil {
@@ -411,34 +411,34 @@ func (s *Service) resolveCueCommandWorkingDir(ctx context.Context, projectID dom
 			return "", "", err
 		}
 		if !filepath.IsAbs(root) {
-			return "", "", apierr.Conflict("CUE_TARGET_CONFLICT", "The project root is unavailable", nil)
+			return "", "", apperr.Conflict("CUE_TARGET_CONFLICT", "The project root is unavailable", nil)
 		}
 		info, statErr := os.Stat(root)
 		if statErr != nil || !info.IsDir() {
-			return "", "", apierr.Conflict("CUE_TARGET_CONFLICT", "The project root is unavailable", nil)
+			return "", "", apperr.Conflict("CUE_TARGET_CONFLICT", "The project root is unavailable", nil)
 		}
 		return filepath.Clean(root), projectID, nil
 	}
 	if s.sessions == nil {
-		return "", "", apierr.Internal("SHELL_TERMINAL_NO_SESSION_LOOKUP", "Session lookup is unavailable")
+		return "", "", apperr.Internal("SHELL_TERMINAL_NO_SESSION_LOOKUP", "Session lookup is unavailable")
 	}
 	target, err := s.sessions.CueCommandSessionTarget(ctx, sessionID)
 	if err != nil {
 		return "", "", fmt.Errorf("run cue command: resolve session %s: %w", sessionID, err)
 	}
 	if target.ProjectID != projectID {
-		return "", "", apierr.Conflict("CUE_TARGET_CONFLICT", "The selected session belongs to another project", nil)
+		return "", "", apperr.Conflict("CUE_TARGET_CONFLICT", "The selected session belongs to another project", nil)
 	}
 	if target.IsTerminated || target.Activity == domain.ActivityExited || target.Activity == domain.ActivityBlocked {
-		return "", "", apierr.Conflict("CUE_TARGET_CONFLICT", "The selected session cannot run command Cues", nil)
+		return "", "", apperr.Conflict("CUE_TARGET_CONFLICT", "The selected session cannot run command Cues", nil)
 	}
 	workspace := strings.TrimSpace(target.WorkspacePath)
 	if workspace == "" || !filepath.IsAbs(workspace) {
-		return "", "", apierr.Conflict("CUE_TARGET_CONFLICT", "The selected session worktree is unavailable", nil)
+		return "", "", apperr.Conflict("CUE_TARGET_CONFLICT", "The selected session worktree is unavailable", nil)
 	}
 	info, statErr := os.Stat(workspace)
 	if statErr != nil || !info.IsDir() {
-		return "", "", apierr.Conflict("CUE_TARGET_CONFLICT", "The selected session worktree is unavailable", nil)
+		return "", "", apperr.Conflict("CUE_TARGET_CONFLICT", "The selected session worktree is unavailable", nil)
 	}
 	return filepath.Clean(workspace), target.ProjectID, nil
 }
@@ -559,21 +559,21 @@ const maxShellTerminalTitleLen = 80
 
 func validateOpenCommandTerminalInput(in OpenCommandTerminalInput) error {
 	if len(in.Argv) == 0 {
-		return apierr.Invalid("SHELL_TERMINAL_COMMAND_REQUIRED", "A shell terminal command is required", nil)
+		return apperr.Invalid("SHELL_TERMINAL_COMMAND_REQUIRED", "A shell terminal command is required", nil)
 	}
 	if strings.TrimSpace(in.Title) == "" {
-		return apierr.Invalid("SHELL_TERMINAL_TITLE_REQUIRED", "A shell terminal title is required", nil)
+		return apperr.Invalid("SHELL_TERMINAL_TITLE_REQUIRED", "A shell terminal title is required", nil)
 	}
 	if utf8.RuneCountInString(in.Title) > maxShellTerminalTitleLen {
-		return apierr.Invalid("SHELL_TERMINAL_TITLE_TOO_LONG",
+		return apperr.Invalid("SHELL_TERMINAL_TITLE_TOO_LONG",
 			fmt.Sprintf("A shell terminal title must be at most %d characters", maxShellTerminalTitleLen), nil)
 	}
 	if in.InitialInput != "" && len(in.InitialInputReadyStates) == 0 {
-		return apierr.Invalid("SHELL_TERMINAL_INITIAL_INPUT_READY_TEXT_REQUIRED", "A reviewed readiness marker is required for automatic terminal input", nil)
+		return apperr.Invalid("SHELL_TERMINAL_INITIAL_INPUT_READY_TEXT_REQUIRED", "A reviewed readiness marker is required for automatic terminal input", nil)
 	}
 	for _, state := range in.InitialInputReadyStates {
 		if strings.TrimSpace(state.Text) == "" {
-			return apierr.Invalid("SHELL_TERMINAL_INITIAL_INPUT_READY_TEXT_REQUIRED", "A reviewed readiness marker is required for automatic terminal input", nil)
+			return apperr.Invalid("SHELL_TERMINAL_INITIAL_INPUT_READY_TEXT_REQUIRED", "A reviewed readiness marker is required for automatic terminal input", nil)
 		}
 	}
 	return nil
@@ -583,14 +583,14 @@ func validateOpenCommandTerminalInput(in OpenCommandTerminalInput) error {
 // and must be non-empty and within the length bound; an unknown handle is a 404.
 func (s *Service) RenameShellTerminal(ctx context.Context, handleID, title string) (ShellTerminal, error) {
 	if handleID == "" {
-		return ShellTerminal{}, apierr.Invalid("SHELL_TERMINAL_ID_REQUIRED", "A shell terminal id is required", nil)
+		return ShellTerminal{}, apperr.Invalid("SHELL_TERMINAL_ID_REQUIRED", "A shell terminal id is required", nil)
 	}
 	title = strings.TrimSpace(title)
 	if title == "" {
-		return ShellTerminal{}, apierr.Invalid("SHELL_TERMINAL_TITLE_REQUIRED", "A shell terminal title is required", nil)
+		return ShellTerminal{}, apperr.Invalid("SHELL_TERMINAL_TITLE_REQUIRED", "A shell terminal title is required", nil)
 	}
 	if utf8.RuneCountInString(title) > maxShellTerminalTitleLen {
-		return ShellTerminal{}, apierr.Invalid("SHELL_TERMINAL_TITLE_TOO_LONG",
+		return ShellTerminal{}, apperr.Invalid("SHELL_TERMINAL_TITLE_TOO_LONG",
 			fmt.Sprintf("A shell terminal title must be at most %d characters", maxShellTerminalTitleLen), nil)
 	}
 	rec, found, err := s.store.UpdateShellTerminalTitle(ctx, handleID, title)
@@ -598,7 +598,7 @@ func (s *Service) RenameShellTerminal(ctx context.Context, handleID, title strin
 		return ShellTerminal{}, fmt.Errorf("rename shell terminal %s: %w", handleID, err)
 	}
 	if !found {
-		return ShellTerminal{}, apierr.NotFound("SHELL_TERMINAL_NOT_FOUND", "No such shell terminal: "+handleID)
+		return ShellTerminal{}, apperr.NotFound("SHELL_TERMINAL_NOT_FOUND", "No such shell terminal: "+handleID)
 	}
 	s.log.Info("shell terminal renamed", "handleId", handleID)
 	return shellTerminalFromRecord(rec), nil
@@ -620,14 +620,14 @@ func (s *Service) RenameShellTerminal(ctx context.Context, handleID, title strin
 // while the worktree it's rooted in gets removed anyway.
 func (s *Service) CloseShellTerminal(ctx context.Context, handleID string) error {
 	if handleID == "" {
-		return apierr.Invalid("SHELL_TERMINAL_ID_REQUIRED", "A shell terminal id is required", nil)
+		return apperr.Invalid("SHELL_TERMINAL_ID_REQUIRED", "A shell terminal id is required", nil)
 	}
 	rec, found, err := s.store.SelectShellTerminalByHandleID(ctx, handleID)
 	if err != nil {
 		return fmt.Errorf("close shell terminal %s: %w", handleID, err)
 	}
 	if !found {
-		return apierr.NotFound("SHELL_TERMINAL_NOT_FOUND", "No such shell terminal: "+handleID)
+		return apperr.NotFound("SHELL_TERMINAL_NOT_FOUND", "No such shell terminal: "+handleID)
 	}
 
 	if rec.SessionID != "" {
@@ -641,7 +641,7 @@ func (s *Service) CloseShellTerminal(ctx context.Context, handleID string) error
 	stillAlive, destroyErr := s.destroyConfirmed(ctx, rec)
 	if stillAlive {
 		s.log.Warn("close shell terminal: runtime still alive after destroy", "handleId", handleID, "error", destroyErr)
-		return apierr.Conflict("SHELL_TERMINAL_STILL_RUNNING",
+		return apperr.Conflict("SHELL_TERMINAL_STILL_RUNNING",
 			"The shell process is still running; try closing it again in a moment", nil)
 	}
 	return nil

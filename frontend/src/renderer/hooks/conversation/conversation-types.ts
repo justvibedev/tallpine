@@ -1,6 +1,6 @@
 /** Wire aliases, send input and mutation input types for the conversation hooks. */
 
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiErrorMessage } from "../../lib/api-client";
 
 export type WireSnapshot = components["schemas"]["ConversationSnapshotResponse"];

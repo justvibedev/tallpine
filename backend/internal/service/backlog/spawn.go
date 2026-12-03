@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // SpawnItem is a backlog item prepared for `tallpine spawn --backlog`.
@@ -58,7 +58,7 @@ func (s *Service) ReleaseInPlace(ctx context.Context, planID, reason string) {
 // item needs a plan.
 func (s *Service) PrepareSpawnPlan(ctx context.Context, projectID domain.ProjectID, ref string, force, allowDuplicate, allowBlocked bool, arm string) (SpawnItem, error) {
 	if !ValidPlanArm(arm) {
-		return SpawnItem{}, apierr.Invalid("PLAN_ARM_INVALID", fmt.Sprintf("--plan must be %s or %s", PlanArmInPlace, PlanArmSeparate), nil)
+		return SpawnItem{}, apperr.Invalid("PLAN_ARM_INVALID", fmt.Sprintf("--plan must be %s or %s", PlanArmInPlace, PlanArmSeparate), nil)
 	}
 	if arm == PlanArmInPlace && !s.plans.Enabled() {
 		return SpawnItem{}, errPlannerDisabled()
@@ -68,17 +68,17 @@ func (s *Service) PrepareSpawnPlan(ctx context.Context, projectID domain.Project
 		return SpawnItem{}, err
 	}
 	if item.State != domain.BacklogOpen {
-		return SpawnItem{}, apierr.Conflict("BACKLOG_ITEM_NOT_OPEN", fmt.Sprintf("%s is %s: only open items can be started", item.Ref(), item.State), nil)
+		return SpawnItem{}, apperr.Conflict("BACKLOG_ITEM_NOT_OPEN", fmt.Sprintf("%s is %s: only open items can be started", item.Ref(), item.State), nil)
 	}
 	startable, err := s.IsStartable(ctx, domain.BacklogItem{State: item.State, ID: item.ID})
 	if err != nil {
 		return SpawnItem{}, err
 	}
 	if !startable {
-		return SpawnItem{}, apierr.Conflict("BACKLOG_ITEM_IS_PARENT", fmt.Sprintf("%s has children: start a child instead", item.Ref()), nil)
+		return SpawnItem{}, apperr.Conflict("BACKLOG_ITEM_IS_PARENT", fmt.Sprintf("%s has children: start a child instead", item.Ref()), nil)
 	}
 	if item.Hold != "" && !force {
-		return SpawnItem{}, apierr.Conflict("BACKLOG_ITEM_HELD", fmt.Sprintf("%s is held (%s); pass --force to start it anyway", item.Ref(), item.Hold), nil)
+		return SpawnItem{}, apperr.Conflict("BACKLOG_ITEM_HELD", fmt.Sprintf("%s is held (%s); pass --force to start it anyway", item.Ref(), item.Hold), nil)
 	}
 	if !allowDuplicate {
 		facts, err := s.store.BacklogFactsFor(ctx, item.ID)
@@ -87,7 +87,7 @@ func (s *Service) PrepareSpawnPlan(ctx context.Context, projectID domain.Project
 		}
 		for _, sess := range facts.Sessions {
 			if !sess.Terminated && !s.plans.isPlanner(ctx, domain.SessionID(sess.SessionID)) {
-				return SpawnItem{}, apierr.Conflict("BACKLOG_ITEM_HAS_LIVE_SESSION", fmt.Sprintf("%s already has a live session %s; pass --allow-duplicate to start another", item.Ref(), sess.SessionID), nil)
+				return SpawnItem{}, apperr.Conflict("BACKLOG_ITEM_HAS_LIVE_SESSION", fmt.Sprintf("%s already has a live session %s; pass --allow-duplicate to start another", item.Ref(), sess.SessionID), nil)
 			}
 		}
 	}
@@ -96,7 +96,7 @@ func (s *Service) PrepareSpawnPlan(ctx context.Context, projectID domain.Project
 		return SpawnItem{}, err
 	}
 	if len(v.OpenBlockers) > 0 && !force && !allowBlocked {
-		return SpawnItem{}, apierr.Conflict("BACKLOG_ITEM_BLOCKED", fmt.Sprintf("%s is blocked by %s; finish the blocker first or pass --force to start it anyway", item.Ref(), strings.Join(v.OpenBlockers, ", ")), nil)
+		return SpawnItem{}, apperr.Conflict("BACKLOG_ITEM_BLOCKED", fmt.Sprintf("%s is blocked by %s; finish the blocker first or pass --force to start it anyway", item.Ref(), strings.Join(v.OpenBlockers, ", ")), nil)
 	}
 	var warning string
 	if len(v.OpenBlockers) > 0 {
@@ -206,7 +206,7 @@ func (s *Service) ResolveLane(ctx context.Context, projectID domain.ProjectID, r
 		return "", err
 	}
 	if closed != "" {
-		return "", apierr.Conflict("BACKLOG_LANE_CLOSED", fmt.Sprintf("%s is %s: pick an open item as the lane", ref, closed), nil)
+		return "", apperr.Conflict("BACKLOG_LANE_CLOSED", fmt.Sprintf("%s is %s: pick an open item as the lane", ref, closed), nil)
 	}
 	return id, nil
 }
@@ -220,7 +220,7 @@ func (s *Service) ResolveLaneItem(ctx context.Context, projectID domain.ProjectI
 		return "", "", err
 	}
 	if item.ParentID != "" {
-		return "", "", apierr.Conflict("BACKLOG_LANE_NOT_TOP_LEVEL", fmt.Sprintf("%s is a child item: a lane is a top-level topic item", item.Ref()), nil)
+		return "", "", apperr.Conflict("BACKLOG_LANE_NOT_TOP_LEVEL", fmt.Sprintf("%s is a child item: a lane is a top-level topic item", item.Ref()), nil)
 	}
 	if item.State.Closed() {
 		return item.ID, item.State, nil
@@ -253,7 +253,7 @@ func (s *Service) inPlaceOrRefuse(ctx context.Context, item domain.BacklogItem, 
 	on := s.plans.InPlaceEnabled(ctx, item.ProjectID)
 	switch {
 	case arm == PlanArmInPlace && !on:
-		return "", "", apierr.Conflict("PLAN_IN_PLACE_OFF", "plan-in-place is off for this project (set planInPlace, unless a managed policy locks it off)", nil)
+		return "", "", apperr.Conflict("PLAN_IN_PLACE_OFF", "plan-in-place is off for this project (set planInPlace, unless a managed policy locks it off)", nil)
 	case arm == PlanArmSeparate, arm == "" && (!on || refusal == nil):
 		return "", "", refusal
 	}
@@ -285,7 +285,7 @@ func (s *Service) approvedPlanContext(ctx context.Context, item, owner domain.Ba
 		skip = s.siblingMergeCommits(ctx, owner, entry)
 	}
 	if !force && s.plans.staleSplitSkipping(ctx, narrowedForChild(plan, owner.ID != item.ID, entry, hasEntry), skip) {
-		return "", apierr.Conflict("PLAN_STALE", fmt.Sprintf("the plan for %s is stale: files it names changed on the default branch since it was made. Re-plan (`tallpine plan replan %s`) or build anyway (`tallpine plan build-anyway %s`), or pass --force", owner.Ref(), owner.Ref(), owner.Ref()), nil)
+		return "", apperr.Conflict("PLAN_STALE", fmt.Sprintf("the plan for %s is stale: files it names changed on the default branch since it was made. Re-plan (`tallpine plan replan %s`) or build anyway (`tallpine plan build-anyway %s`), or pass --force", owner.Ref(), owner.Ref(), owner.Ref()), nil)
 	}
 	out := "\n\n" + planSpawnContext(plan, owner.Ref())
 	if hasEntry {
@@ -330,7 +330,7 @@ func (s *Service) planRequiredRefusal(ctx context.Context, item domain.BacklogIt
 	if hasPlan && plan.Status.Open() {
 		why = "has a plan that is not approved yet"
 	}
-	return apierr.Conflict("PLAN_REQUIRED", fmt.Sprintf("plan first: %s %s and this project plans before it builds. Run `tallpine plan start %s`, or pass --force to build without a plan", item.Ref(), why, item.Ref()), nil)
+	return apperr.Conflict("PLAN_REQUIRED", fmt.Sprintf("plan first: %s %s and this project plans before it builds. Run `tallpine plan start %s`, or pass --force to build without a plan", item.Ref(), why, item.Ref()), nil)
 }
 
 // narrowedForChild is the plan to check for staleness. A child is stale only

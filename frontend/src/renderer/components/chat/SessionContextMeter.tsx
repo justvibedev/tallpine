@@ -1,5 +1,5 @@
 import { useContextDetails } from "../../hooks/useContextDetails";
-import type { ConversationCompaction, ConversationRateLimits, ConversationUsage, TurnSettings } from "../../types/conversation";
+import type { ConversationCompaction, ConversationRateLimits, ConversationUsage, TurnSettings } from "@tallpine/shared/chat/conversation-snapshot";
 import { isPercentContextHarness } from "../../lib/context-view";
 import { ContextMeter } from "./ContextMeter";
 

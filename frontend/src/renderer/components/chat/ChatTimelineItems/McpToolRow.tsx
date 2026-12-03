@@ -5,7 +5,7 @@ import { ChevronRight, Loader2 } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { HighlightedCode } from "../HighlightedCode";
 import { ACTIVITY_SUMMARY_BUTTON_CLASS } from "../activity-command";
-import { type ConversationActivity } from "../../../types/conversation";
+import { type ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { formatBytes, formatJson, lastLine } from "./format";
 import { Spinner } from "../../ui/spinner";
 

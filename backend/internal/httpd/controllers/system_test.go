@@ -44,7 +44,7 @@ func TestOpenGitHubAuthTerminal(t *testing.T) {
 		HandleID: "shellterm-github", WorkingDir: "/tmp/auth", Title: "Connect GitHub", CreatedAt: time.Unix(1, 0).UTC(),
 	}}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		SystemChecks: checker,
+		MiscDeps: httpd.MiscDeps{SystemChecks: checker},
 	}, httpd.ControlDeps{}))
 	defer srv.Close()
 
@@ -73,7 +73,7 @@ func TestGetGitHubAuthRequirement(t *testing.T) {
 		ID: "github-auth", Label: "GitHub access", Required: false, Satisfied: false, Detail: "Sign in.",
 	}}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		SystemChecks: checker,
+		MiscDeps: httpd.MiscDeps{SystemChecks: checker},
 	}, httpd.ControlDeps{}))
 	defer srv.Close()
 
@@ -102,7 +102,7 @@ func TestGetSystemRequirements(t *testing.T) {
 		},
 	}}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		SystemChecks: checker,
+		MiscDeps: httpd.MiscDeps{SystemChecks: checker},
 	}, httpd.ControlDeps{}))
 	defer srv.Close()
 

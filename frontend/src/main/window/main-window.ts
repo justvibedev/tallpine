@@ -316,7 +316,6 @@ export async function createWindowInternal(): Promise<void> {
 		}),
 		clearBrowserProfileData: clearElectronBrowserProfileData,
 		...pageMenuOptions(() => ctx.mainWindow),
-		getLocale: () => ctx.uiLocale,
 		onNativeViewAdded: () => ctx.windowComposition?.restackShell(),
 	});
 	ctx.chromeBrowser = createAppChromeBrowser({ ipcMain, shellWebContents, runtime: agentBrowserRuntime });

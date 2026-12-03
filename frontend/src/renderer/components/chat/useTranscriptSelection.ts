@@ -5,7 +5,7 @@ import {
 	type ChatDraftExcerptReference,
 	type ChatDraftScope,
 } from "../../lib/chat-drafts";
-import { type ConversationSnapshot } from "../../types/conversation";
+import { type ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import type { Dispatch, SetStateAction, RefObject } from "react";
 
 /**

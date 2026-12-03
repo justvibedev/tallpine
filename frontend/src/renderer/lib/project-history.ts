@@ -1,4 +1,4 @@
-const PROJECT_HISTORY_KEY = "ao.project-history";
+import { PROJECT_HISTORY_KEY } from "./storage-keys";
 
 type ProjectHistory = Record<string, string>;
 

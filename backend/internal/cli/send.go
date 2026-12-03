@@ -19,6 +19,7 @@ type sendOptions struct {
 	session         string
 	message         string
 	steer           bool
+	interrupt       bool
 	clientMessageID string
 	recoverOnly     bool
 	relayOwner      string
@@ -43,7 +44,14 @@ refused with an error instead of being silently dropped.
 (its id, or "last" for the newest one). Tallpine checks it is the owner's own
 turn and delivers it verbatim in a daemon-stamped block the receiver can
 trust; your --message text stays your own, untrusted words. It is refused
-when the message is not one the owner typed.`,
+when the message is not one the owner typed.
+
+A Chat agent that cannot take messages mid-turn (for example Kiro) sees a
+queued message only when its current turn ends, which can be a long time; the
+queued report says how long that turn has been running. --interrupt cancels
+that running turn instead and delivers the queued messages, this one included,
+right away. Work the turn had in flight (a running command, unsaved reasoning)
+is lost, so use it for corrections that cannot wait.`,
 		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return ctx.sendMessage(cmd.Context(), opts)
@@ -54,6 +62,7 @@ when the message is not one the owner typed.`,
 	cmd.Flags().BoolVar(&opts.steer, "steer", false, "Steer an active Chat turn, or start the next turn when idle")
 	cmd.Flags().StringVar(&opts.clientMessageID, "client-message-id", "", "Stable steering delivery handle")
 	cmd.Flags().BoolVar(&opts.recoverOnly, "recover-only", false, "Recover a steering result without contacting the provider")
+	cmd.Flags().BoolVar(&opts.interrupt, "interrupt", false, "If the message would queue behind a running Chat turn, cancel that turn and deliver now")
 	cmd.Flags().StringVar(&opts.relayOwner, "relay-owner-message", "", "Relay an owner message from your own chat, verified by Tallpine (id, or last)")
 	return cmd
 }
@@ -67,6 +76,9 @@ func (c *commandContext) sendMessage(ctx context.Context, opts sendOptions) erro
 	}
 	if opts.recoverOnly && strings.TrimSpace(opts.clientMessageID) == "" {
 		return usageError{errors.New("usage: --recover-only requires --client-message-id")}
+	}
+	if opts.interrupt && opts.steer {
+		return usageError{errors.New("usage: --interrupt cannot be combined with --steer")}
 	}
 	if strings.TrimSpace(opts.relayOwner) != "" && opts.steer {
 		return usageError{errors.New("usage: --relay-owner-message cannot be combined with --steer")}
@@ -88,10 +100,10 @@ func (c *commandContext) sendMessage(ctx context.Context, opts sendOptions) erro
 	path := "sessions/" + url.PathEscape(session)
 	if !opts.steer {
 		var res apitypes.SendSessionMessageResponse
-		if err := c.postJSON(ctx, path+"/send", apitypes.SendSessionMessageRequest{Message: message, SenderSessionID: strings.TrimSpace(brand.Getenv("SESSION_ID")), UserAuthored: strings.TrimSpace(brand.Getenv("SESSION_ID")) == "", RelayOwnerMessage: strings.TrimSpace(opts.relayOwner)}, &res); err != nil {
+		if err := c.postJSON(ctx, path+"/send", apitypes.SendSessionMessageRequest{Message: message, SenderSessionID: strings.TrimSpace(brand.Getenv("SESSION_ID")), UserAuthored: strings.TrimSpace(brand.Getenv("SESSION_ID")) == "", RelayOwnerMessage: strings.TrimSpace(opts.relayOwner), Interrupt: opts.interrupt}, &res); err != nil {
 			return err
 		}
-		_, err := fmt.Fprintln(c.deps.Out, describeSendOutcome(session, res))
+		_, err := fmt.Fprintln(c.deps.Out, describeSendOutcome(session, res, c.deps.Now()))
 		return err
 	}
 	return c.steerMessage(ctx, path, message, strings.TrimSpace(opts.clientMessageID), opts.recoverOnly)
@@ -152,7 +164,7 @@ func (c *commandContext) steerMessage(
 
 // describeSendOutcome tells the caller whether the message reached the agent or
 // is waiting for it, so a send to a busy session is not mistaken for delivery.
-func describeSendOutcome(session string, res apitypes.SendSessionMessageResponse) string {
+func describeSendOutcome(session string, res apitypes.SendSessionMessageResponse, now time.Time) string {
 	handle := ""
 	if res.DeliveryID != "" {
 		handle = " (id " + res.DeliveryID + ")"
@@ -174,8 +186,29 @@ func describeSendOutcome(session string, res apitypes.SendSessionMessageResponse
 		if held, err := time.Parse(time.RFC3339, res.HeldUntil); err == nil {
 			return "queued for " + session + handle + "; NOT delivered yet: held until " + held.Local().Format("15:04") + " by usage-limit pause (sooner if its account completes a turn)"
 		}
+		if started, err := time.Parse(time.RFC3339, res.TurnRunningSince); err == nil {
+			return describeQueuedBehindTurn(session, handle, res.InterruptedTurn, now.Sub(started))
+		}
 		return "queued for next turn in " + session + handle + "; the agent will see it after its current work"
 	default:
 		return "sent to " + session + "; delivery outcome not reported by the daemon"
 	}
+}
+
+// describeQueuedBehindTurn is loud on purpose (B867): a message queued behind a
+// long Chat turn can sit unseen for an hour, and the sender has to know that
+// to decide whether to wait or interrupt.
+func describeQueuedBehindTurn(session, handle string, interrupted bool, running time.Duration) string {
+	age := running.Round(time.Minute).String()
+	if running < time.Minute {
+		age = "under a minute"
+	}
+	age = strings.TrimSuffix(age, "0s")
+	if interrupted {
+		return "QUEUED for " + session + handle + ": interrupted its running turn (running " + age +
+			") so this message is delivered next; work that turn had in flight was cancelled"
+	}
+	return "QUEUED, NOT delivered: " + session + handle + " is in a turn that has been running for " + age +
+		" and cannot take messages mid-turn; the agent sees this only when that turn ends. If it cannot wait, " +
+		"send the correction with --interrupt to cancel the running turn and deliver queued messages now"
 }

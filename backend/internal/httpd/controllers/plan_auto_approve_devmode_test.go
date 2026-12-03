@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // Dev mode lifts the agent limits, not the human-only keys: an orchestrator in

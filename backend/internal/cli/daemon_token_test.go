@@ -86,7 +86,7 @@ func TestCLIPrefersScopedSessionToken(t *testing.T) {
 	rec := domain.SessionRecord{ID: "app-1", ProjectID: "app", Kind: domain.KindWorker}
 	rec.Metadata.BrowserCapabilityVerifier = "launch-verifier"
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, slog.New(slog.DiscardHandler), nil,
-		httpd.APIDeps{AgentScopes: oneSessionScopes{rec: rec}},
+		httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{AgentScopes: oneSessionScopes{rec: rec}}},
 		httpd.ControlDeps{DaemonToken: install, RequestShutdown: func() {}}))
 	t.Cleanup(srv.Close)
 	writeRunFileFor(t, cfg, srv)
@@ -123,7 +123,7 @@ func TestCLIUsesScopedTokenWhenAHarnessStrippedTheTokenVariables(t *testing.T) {
 	rec := domain.SessionRecord{ID: "app-1", ProjectID: "app", Kind: domain.KindWorker}
 	rec.Metadata.BrowserCapabilityVerifier = "launch-verifier"
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, slog.New(slog.DiscardHandler), nil,
-		httpd.APIDeps{AgentScopes: oneSessionScopes{rec: rec}},
+		httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{AgentScopes: oneSessionScopes{rec: rec}}},
 		httpd.ControlDeps{DaemonToken: install, RequestShutdown: func() {}}))
 	t.Cleanup(srv.Close)
 	writeRunFileFor(t, cfg, srv)
@@ -158,7 +158,7 @@ func TestCLISendsScopedTokenOnlyToItsIssuingDaemon(t *testing.T) {
 		t.Fatal(err)
 	}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, slog.New(slog.DiscardHandler), nil,
-		httpd.APIDeps{AgentScopes: oneSessionScopes{}}, httpd.ControlDeps{DaemonToken: install, RequestShutdown: func() {}}))
+		httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{AgentScopes: oneSessionScopes{}}}, httpd.ControlDeps{DaemonToken: install, RequestShutdown: func() {}}))
 	t.Cleanup(srv.Close)
 	writeRunFileFor(t, cfg, srv)
 	// A token another daemon issued, bound to that daemon's run file.

@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
 )
 
@@ -129,7 +129,7 @@ func TestSessionsAPI_SpawnsOpenCodeV2(t *testing.T) {
 
 func TestSessionsAPI_SpawnPreservesUnknownHarnessErrorEnvelope(t *testing.T) {
 	svc := newFakeSessionService()
-	svc.spawnErr = apierr.Invalid("UNKNOWN_HARNESS", "Unknown agent harness", nil)
+	svc.spawnErr = apperr.Invalid("UNKNOWN_HARNESS", "Unknown agent harness", nil)
 	srv := newSessionTestServer(t, svc)
 
 	body, status, _ := doRequest(t, srv, http.MethodPost, "/api/v1/sessions",
@@ -344,7 +344,7 @@ func TestSessionsAPI_SpawnRejectsUnknownRequestedOutput(t *testing.T) {
 
 func TestSessionsAPI_SpawnBranchNotFetchedReturnsTypedError(t *testing.T) {
 	svc := newFakeSessionService()
-	svc.spawnErr = apierr.Invalid("BRANCH_NOT_FETCHED", `workspace: branch is not fetched: "feature/missing"`, nil)
+	svc.spawnErr = apperr.Invalid("BRANCH_NOT_FETCHED", `workspace: branch is not fetched: "feature/missing"`, nil)
 	srv := newSessionTestServer(t, svc)
 
 	body, status, _ := doRequest(t, srv, "POST", "/api/v1/sessions", `{"projectId":"tp","kind":"worker","branch":"feature/missing","prompt":"fix"}`)
@@ -523,7 +523,7 @@ func TestSessionsAPI_DelegateTaskValidationAndServiceError(t *testing.T) {
 		t.Fatalf("promptless delegation input = %#v", svc.delegationInput)
 	}
 
-	svc.delegationErr = apierr.Invalid("UNKNOWN_HARNESS", "Unknown requested agent", nil)
+	svc.delegationErr = apperr.Invalid("UNKNOWN_HARNESS", "Unknown requested agent", nil)
 	body, status, _ = doRequest(t, srv, "POST", "/api/v1/orchestrators/delegate", `{"projectId":"tp","brief":"Fix it"}`)
 	assertErrorCode(t, body, status, http.StatusBadRequest, "UNKNOWN_HARNESS")
 
@@ -612,9 +612,9 @@ func TestSessionsAPI_SpawnRolePlannerFollowsTheSwitch(t *testing.T) {
 		deps httpd.APIDeps
 		want int
 	}{
-		{"switch off", httpd.APIDeps{BacklogPlans: plannerSwitch{on: false}}, http.StatusNotFound},
+		{"switch off", httpd.APIDeps{PlansDeps: httpd.PlansDeps{BacklogPlans: plannerSwitch{on: false}}}, http.StatusNotFound},
 		{"unwired", httpd.APIDeps{}, http.StatusNotFound},
-		{"switch on", httpd.APIDeps{BacklogPlans: plannerSwitch{on: true}}, http.StatusCreated},
+		{"switch on", httpd.APIDeps{PlansDeps: httpd.PlansDeps{BacklogPlans: plannerSwitch{on: true}}}, http.StatusCreated},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := newFakeSessionService()

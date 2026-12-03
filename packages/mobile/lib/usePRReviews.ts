@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getSessionReviews, type PRReviewState } from "./api";
+import { getSessionReviews } from "@tallpine/shared/client/reviews";
+import type { PRReviewState } from "./api";
+import { apiClient } from "./api/http";
 import { machineIdentity, type ServerConfig } from "./config";
 import type { PRSummarySession } from "./usePRSummaries";
 
@@ -36,7 +38,7 @@ export function usePRReviews(sessions: PRSummarySession[]) {
 				const chunk = targets.slice(i, i + BATCH);
 				const results = await Promise.all(chunk.map(async ({ config, sessionId }) => {
 					try {
-						return [key(config, sessionId), (await getSessionReviews(config, sessionId)).reviews] as const;
+						return [key(config, sessionId), (await getSessionReviews(apiClient(config), sessionId)).reviews] as const;
 					} catch {
 						return [key(config, sessionId), null] as const;
 					}

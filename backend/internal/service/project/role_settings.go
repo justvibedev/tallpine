@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // RoleSettingsPatch is one role's harness, model and effort. A nil field is
@@ -41,11 +41,11 @@ func (m *Service) SetRoleSettings(ctx context.Context, id domain.ProjectID, in S
 		return Project{}, err
 	}
 	if in.Orchestrator.empty() && in.Worker.empty() && in.Reviewer.empty() {
-		return Project{}, apierr.Invalid("INVALID_ROLE_SETTINGS", "Set agent, model or effort for the orchestrator, worker or reviewer", nil)
+		return Project{}, apperr.Invalid("INVALID_ROLE_SETTINGS", "Set agent, model or effort for the orchestrator, worker or reviewer", nil)
 	}
 	for role, p := range map[string]*RoleSettingsPatch{"orchestrator": in.Orchestrator, "worker": in.Worker, "reviewer": in.Reviewer} {
 		if err := validateRolePatch(role, p); err != nil {
-			return Project{}, apierr.Invalid("INVALID_ROLE_SETTINGS", err.Error(), nil)
+			return Project{}, apperr.Invalid("INVALID_ROLE_SETTINGS", err.Error(), nil)
 		}
 	}
 	m.configMu.Lock()
@@ -80,7 +80,7 @@ func (m *Service) SetRoleSettings(ctx context.Context, id domain.ProjectID, in S
 		return Project{}, projectStoreError(err, "PROJECT_CONFIG_UPDATE_FAILED", "Failed to update project role settings")
 	}
 	if !found {
-		return Project{}, apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
+		return Project{}, apperr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
 	}
 	actor := in.Actor
 	if actor == "" {
@@ -101,7 +101,7 @@ func (m *Service) mergeRoleSettings(row domain.ProjectRecord, in SetRoleSettings
 		// Scratch projects take no reviewers; refuse before storing an entry
 		// every later full-config save would reject.
 		if row.Kind.WithDefault() == domain.ProjectKindScratch {
-			return next, apierr.Invalid("INVALID_ROLE_SETTINGS", "scratch projects do not support reviewers", nil)
+			return next, apperr.Invalid("INVALID_ROLE_SETTINGS", "scratch projects do not support reviewers", nil)
 		}
 		reviewers := append([]domain.ReviewerConfig(nil), next.Reviewers...)
 		if len(reviewers) == 0 {
@@ -111,7 +111,7 @@ func (m *Service) mergeRoleSettings(row domain.ProjectRecord, in SetRoleSettings
 			p := in.Reviewer
 			picksAgent := p.Agent != nil && *p.Agent != "" && domain.ReviewerHarness(*p.Agent) != harness
 			if harness == "" && !picksAgent {
-				return next, apierr.Invalid("INVALID_ROLE_SETTINGS", "reviewer: choose an agent; this project has no default reviewer to follow", nil)
+				return next, apperr.Invalid("INVALID_ROLE_SETTINGS", "reviewer: choose an agent; this project has no default reviewer to follow", nil)
 			}
 			// The entry then replaces the default, so it starts from the model and
 			// effort that default ran with, unless another agent is picked (the
@@ -133,12 +133,12 @@ func (m *Service) mergeRoleSettings(row domain.ProjectRecord, in SetRoleSettings
 			r.AgentConfig.Effort = *p.Effort
 		}
 		if r.Harness == "" {
-			return next, apierr.Invalid("INVALID_ROLE_SETTINGS", "reviewer: an agent is required", nil)
+			return next, apperr.Invalid("INVALID_ROLE_SETTINGS", "reviewer: an agent is required", nil)
 		}
 		next.Reviewers = reviewers
 	}
 	if err := next.Validate(); err != nil {
-		return next, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+		return next, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 	}
 	return next, nil
 }

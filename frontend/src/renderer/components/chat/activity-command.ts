@@ -1,4 +1,4 @@
-import type { ConversationActivity } from "../../types/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 
 /** The user-facing category of a shell command in the chat timeline. */
 export type CommandCategory = "read" | "search" | "vcs" | "run";

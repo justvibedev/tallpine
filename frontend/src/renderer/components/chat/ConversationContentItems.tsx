@@ -1,7 +1,7 @@
 import { FileText, Image as ImageIcon, Tag } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { ChatImage } from "./ChatImage";
-import type { ConversationContentSummary } from "../../types/conversation";
+import type { ConversationContentSummary } from "@tallpine/shared/chat/conversation";
 
 interface ConversationContentItem extends ConversationContentSummary {
 	data?: string;

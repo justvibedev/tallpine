@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
 	notificationsvc "tallpine.eu/tallpine/backend/internal/service/notification"
 )
@@ -77,13 +77,13 @@ func newNotificationTestServer(t *testing.T, svc controllers.NotificationService
 func newNotificationStreamTestServer(t *testing.T, svc controllers.NotificationService, stream controllers.NotificationStream) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Notifications: svc, NotificationStream: stream}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{ConversationsDeps: httpd.ConversationsDeps{Notifications: svc, NotificationStream: stream}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv
 }
 
 func notificationsvcNotFound() error {
-	return apierr.NotFound("NOTIFICATION_NOT_FOUND", "Unknown unread notification")
+	return apperr.NotFound("NOTIFICATION_NOT_FOUND", "Unknown unread notification")
 }
 
 func TestNotificationsAPI_ListUnread(t *testing.T) {

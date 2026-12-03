@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/service/shellterm"
 )
 
@@ -28,8 +28,8 @@ func TestStartRejectsUnstartablePlans(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := svc.Start(context.Background(), tc.agentID)
-			var apiErr *apierr.Error
-			if !errors.As(err, &apiErr) || apiErr.Kind != apierr.KindInvalid || apiErr.Code != tc.code {
+			var apiErr *apperr.Error
+			if !errors.As(err, &apiErr) || apiErr.Kind != apperr.KindInvalid || apiErr.Code != tc.code {
 				t.Fatalf("Start(%q) error = %#v, want invalid %s", tc.agentID, err, tc.code)
 			}
 		})
@@ -164,7 +164,7 @@ func TestLogoutRejectsUnknownUnsupportedAndMissingExecutable(t *testing.T) {
 		t.Run(tc.agent, func(t *testing.T) {
 			opener := &recordingTerminalOpener{}
 			_, err := New(foundExecutables(nil), opener).Logout(context.Background(), tc.agent)
-			var apiErr *apierr.Error
+			var apiErr *apperr.Error
 			if !errors.As(err, &apiErr) || apiErr.Code != tc.code {
 				t.Fatalf("error = %v, want %s", err, tc.code)
 			}

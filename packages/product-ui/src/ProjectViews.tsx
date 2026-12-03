@@ -10,6 +10,7 @@ import {
 } from "react";
 import { cn } from "./utils";
 import type { ProjectRepositorySummary } from "./project-models";
+import { type ProjectSetupAlert, ProjectSetupAlertView } from "./ProjectSetupAlert";
 
 type ProjectExternalLink = ComponentType<{
 	children: ReactNode;
@@ -288,13 +289,6 @@ export function ProjectSetupHeaderView({
 	);
 }
 
-export type ProjectSetupAlert = {
-	icon?: ReactNode;
-	message: string;
-	title: string;
-	tone: "warning" | "error";
-};
-
 export function ProjectSetupFormView({
 	agentControls,
 	agents,
@@ -309,7 +303,7 @@ export function ProjectSetupFormView({
 	submitClassName,
 	cancelLabel,
 }: {
-	agentControls: { worker: ReactNode; orchestrator: ReactNode };
+	agentControls: { worker: ReactNode; orchestrator: ReactNode; reviewer?: ReactNode };
 	agents: {
 		cacheMessage?: string;
 		error?: string | null;
@@ -339,6 +333,7 @@ export function ProjectSetupFormView({
 			<div className="grid gap-4 sm:grid-cols-2">
 				{agentControls.worker}
 				{agentControls.orchestrator}
+				{agentControls.reviewer}
 			</div>
 
 			{agents.loading && (
@@ -381,30 +376,7 @@ export function ProjectSetupFormView({
 				</div>
 			)}
 
-			{alert && (
-				<div
-					role="alert"
-					className={
-						alert.tone === "warning"
-							? "flex gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5 text-xs leading-body-md"
-							: "flex gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs leading-body-md"
-					}
-				>
-					{alert.icon}
-					<div className="min-w-0 space-y-0.5">
-						<p
-							className={
-								alert.tone === "warning"
-									? "font-medium text-[var(--color-text-agents-sheet-title)]"
-									: "font-medium text-destructive"
-							}
-						>
-							{alert.title}
-						</p>
-						<p className="text-[var(--color-text-agents-sheet-description)]">{alert.message}</p>
-					</div>
-				</div>
-			)}
+			{alert && <ProjectSetupAlertView alert={alert} />}
 
 			<div className="flex items-center justify-end gap-3 pt-1">
 				{cancelLabel ? (

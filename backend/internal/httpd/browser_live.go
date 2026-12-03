@@ -18,8 +18,8 @@ import (
 	"tallpine.eu/tallpine/backend/internal/browserstream"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
 	"tallpine.eu/tallpine/backend/internal/preview"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 const (

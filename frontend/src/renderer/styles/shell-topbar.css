@@ -1,0 +1,380 @@
+/* ── Shell topbar (tallpine .dashboard-app-header) ──────────────
+ * One header for every screen (rendered by the shell layout), so one padding:
+ * Tallpine's session-topbar values. Upstream splits this into a 14px dashboard
+ * header and a 16/14px session override; with the bar hoisted there is a
+ * single frame and the crumb never shifts between views. The bar spans the
+ * full window width with the sidebar pinned below it (approved divergence
+ * 2026-06-12), so its bottom border runs edge-to-edge and the sidebar border
+ * stops at the header instead of crossing the traffic-light strip. */
+.dashboard-app-header {
+	display: flex;
+	height: var(--size-shell-topbar);
+	flex-shrink: 0;
+	align-items: center;
+	gap: 13px;
+	padding: 0 16px 0 14px;
+	border-bottom: 1px solid var(--color-border-strong);
+	background: var(--bg);
+	z-index: 10;
+}
+
+.dashboard-app-header__project {
+	font-size: 14.5px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	line-height: 1;
+	color: var(--fg);
+	white-space: nowrap;
+}
+
+.topbar-project-line {
+	display: inline-flex;
+	min-width: 0;
+	align-items: center;
+	gap: 6px;
+}
+
+.dashboard-app-header__spacer {
+	flex: 1;
+	min-width: 0;
+}
+
+.dashboard-app-header__actions {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 6px;
+}
+
+.dashboard-app-header__icon-btn {
+	display: grid;
+	width: 34px;
+	height: 34px;
+	place-items: center;
+	border-radius: 7px;
+	color: var(--fg-muted);
+	transition:
+		background 0.12s ease,
+		color 0.12s ease;
+}
+
+.dashboard-app-header__icon-btn:hover {
+	background: var(--interactive-hover);
+	color: var(--fg);
+}
+
+.dashboard-app-header__kill-btn {
+	display: inline-flex;
+	height: 30px;
+	align-items: center;
+	gap: 5px;
+	border-radius: 6px;
+	border: 1px solid color-mix(in srgb, var(--red) 58%, transparent);
+	background: color-mix(in srgb, var(--red) 5%, transparent);
+	padding: 0 10px;
+	font-size: 12px;
+	font-weight: 650;
+	line-height: 1;
+	color: var(--red);
+	transition:
+		background 0.12s ease,
+		color 0.12s ease;
+}
+
+.dashboard-app-header__kill-btn:hover {
+	background: color-mix(in srgb, var(--red) 12%, transparent);
+	border-color: color-mix(in srgb, var(--red) 75%, transparent);
+}
+
+.dashboard-app-header__kill-confirm {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.dashboard-app-header__kill-confirm-btn {
+	display: inline-flex;
+	height: 34px;
+	align-items: center;
+	gap: 6px;
+	border-radius: 7px;
+	border: 1px solid color-mix(in srgb, var(--red) 40%, transparent);
+	padding: 0 12px;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1;
+	color: var(--red);
+	background: color-mix(in srgb, var(--red) 10%, transparent);
+	transition: background 0.12s ease;
+}
+
+.dashboard-app-header__kill-confirm-btn:hover {
+	background: color-mix(in srgb, var(--red) 16%, transparent);
+}
+
+.dashboard-app-header__kill-confirm-btn:disabled {
+	opacity: 0.6;
+}
+
+.dashboard-app-header__kill-cancel-btn {
+	display: inline-flex;
+	height: 34px;
+	align-items: center;
+	border-radius: 7px;
+	padding: 0 10px;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1;
+	color: var(--fg-muted);
+	transition: color 0.12s ease;
+}
+
+.dashboard-app-header__kill-cancel-btn:hover {
+	color: var(--fg);
+}
+
+.dashboard-app-header__kill-error {
+	font-size: 11px;
+	color: var(--red);
+}
+
+.dashboard-app-header__primary-btn {
+	display: inline-flex;
+	height: 34px;
+	align-items: center;
+	gap: 6px;
+	border-radius: 7px;
+	padding: 0 15px;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1;
+	background: var(--accent);
+	color: var(--accent-fg);
+	transition: filter 0.12s ease;
+}
+
+.dashboard-app-header__primary-btn:hover {
+	filter: brightness(1.08);
+}
+
+.dashboard-app-header__primary-btn:disabled {
+	opacity: 0.6;
+}
+
+.dashboard-app-header__primary-btn--compact {
+	height: 32px;
+	border-radius: 7px;
+	padding: 0 14px;
+	font-size: 13px;
+}
+
+.dashboard-app-header__accent-btn {
+	display: inline-flex;
+	height: 34px;
+	align-items: center;
+	gap: 6px;
+	border-radius: 7px;
+	border: 1px solid var(--border);
+	padding: 0 15px;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1;
+	background: var(--raised);
+	color: var(--fg-muted);
+	transition: background 0.12s ease;
+}
+
+.dashboard-app-header__accent-btn:hover {
+	background: var(--surface);
+	color: var(--fg);
+}
+
+.session-topbar__lead {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: 13px;
+}
+
+/* Windows custom title bar (WindowTitlebar): the app paints the sidebar toggle,
+ * menus, drag region, and window controls. Interactive children opt out of the
+ * drag region with -webkit-app-region: no-drag. */
+.window-titlebar {
+	position: relative;
+	z-index: var(--z-titlebar);
+	display: flex;
+	height: var(--size-window-titlebar);
+	flex-shrink: 0;
+	align-items: center;
+	gap: 8px;
+	padding: 0 0 0 10px;
+	background: var(--color-bg-sidebar);
+	-webkit-app-region: drag;
+	user-select: none;
+}
+
+.window-titlebar__toggle {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 6px;
+	color: var(--fg-muted);
+	-webkit-app-region: no-drag;
+	transition:
+		background-color 0.12s ease,
+		color 0.12s ease;
+}
+
+.window-titlebar__toggle:hover {
+	background: color-mix(in srgb, var(--fg) 8%, transparent);
+	color: var(--fg);
+}
+
+.window-titlebar__toggle:disabled {
+	cursor: not-allowed;
+	opacity: 0.45;
+}
+
+.window-titlebar__toggle:disabled:hover {
+	background: transparent;
+	color: var(--fg-muted);
+}
+
+.window-titlebar__toggle-icon {
+	width: 16px;
+	height: 16px;
+}
+
+.window-titlebar__menus {
+	display: flex;
+	align-items: center;
+	gap: 1px;
+	-webkit-app-region: no-drag;
+}
+
+.window-titlebar__menu-btn {
+	height: 24px;
+	padding: 0 8px;
+	border-radius: 6px;
+	font-size: 12.5px;
+	line-height: 1;
+	color: var(--fg-muted);
+	transition:
+		background-color 0.12s ease,
+		color 0.12s ease;
+}
+
+.window-titlebar__menu-btn:hover,
+.window-titlebar__menu-btn[data-active] {
+	background: color-mix(in srgb, var(--fg) 8%, transparent);
+	color: var(--fg);
+}
+
+.window-titlebar__menu {
+	min-width: 200px;
+}
+
+.platform-windows .window-titlebar__spacer {
+	min-width: 0;
+	flex: 1 1 auto;
+	align-self: stretch;
+}
+
+.platform-windows .window-titlebar__controls {
+	display: flex;
+	height: 100%;
+	flex: 0 0 auto;
+	align-items: stretch;
+	-webkit-app-region: no-drag;
+}
+
+.platform-windows .window-titlebar__control {
+	display: grid;
+	width: 46px;
+	height: 100%;
+	place-items: center;
+	color: var(--fg-muted);
+	transition:
+		background-color 0.12s ease,
+		color 0.12s ease;
+}
+
+.platform-windows .window-titlebar__control:hover {
+	background: color-mix(in srgb, var(--fg) 8%, transparent);
+	color: var(--fg);
+}
+
+.platform-windows .window-titlebar__control:active {
+	background: color-mix(in srgb, var(--fg) 12%, transparent);
+}
+
+.platform-windows .window-titlebar__control--close:hover {
+	background: #c42b1c;
+	color: white;
+}
+
+.platform-windows .window-titlebar__control--close:active {
+	background: #a92015;
+	color: white;
+}
+
+.platform-windows .window-titlebar__control-icon {
+	width: 14px;
+	height: 14px;
+}
+
+.platform-windows .window-titlebar__control-icon--maximize {
+	width: 12px;
+	height: 12px;
+}
+
+.topbar-project-pills-group {
+	display: inline-flex;
+	min-width: 0;
+	align-items: center;
+	gap: 8px;
+}
+
+.topbar-identity-sep {
+	font-size: 12px;
+	line-height: 1;
+	color: var(--fg-passive);
+}
+
+.session-detail-mode-badge {
+	display: inline-flex;
+	height: 24px;
+	align-items: center;
+	gap: 4px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 0 8px;
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0.05em;
+}
+
+.session-detail-mode-badge--neutral {
+	background: var(--surface);
+	color: var(--fg-muted);
+}
+
+.session-topbar__identity {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: 11px;
+}
+
+.session-topbar__branch {
+	display: inline-flex;
+	min-width: 0;
+	align-items: center;
+	gap: 5px;
+	font-family: var(--font-mono);
+	font-size: 10.5px;
+	line-height: 1;
+	color: var(--fg-passive);
+}

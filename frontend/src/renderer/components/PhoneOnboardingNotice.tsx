@@ -3,12 +3,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUiStore } from "../stores/ui-store";
 import { TopbarButton } from "./TopbarButton";
+import { phoneOnboardingDismissedStorageKey } from "../lib/storage-keys";
 
-const DISMISS_KEY = "tallpine.phoneOnboardingDismissed";
 
 function readDismissed(): boolean {
 	try {
-		return window.localStorage.getItem(DISMISS_KEY) === "1";
+		return window.localStorage.getItem(phoneOnboardingDismissedStorageKey) === "1";
 	} catch {
 		return false;
 	}
@@ -23,7 +23,7 @@ export function PhoneOnboardingNotice() {
 	if (dismissed) return null;
 	const dismiss = () => {
 		try {
-			window.localStorage.setItem(DISMISS_KEY, "1");
+			window.localStorage.setItem(phoneOnboardingDismissedStorageKey, "1");
 		} catch {
 			// Storage unavailable: dismiss for this mount only.
 		}

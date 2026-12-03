@@ -4,6 +4,7 @@ import { compareArchived, mergeArchiveStreams } from "./archiveOrder";
 
 const row = (id: string, updatedAt: string, isPinned = false): DashboardSession => ({
 	id, projectId: "ao", status: "terminated", mode: "chat", branch: null, issueId: null, issueTitle: null,
+	kanbanColumn: "building",
 	userPrompt: null, displayName: id, summary: null, createdAt: updatedAt, lastActivityAt: updatedAt,
 	isTerminated: true, isPinned, updatedAt,
 });

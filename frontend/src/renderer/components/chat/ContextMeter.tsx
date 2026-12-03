@@ -23,7 +23,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/
 import { ContextDetailsPopover } from "./ContextDetailsPopover";
 import type { ContextDetails } from "../../lib/context-view";
 import { formatResetIn, worstWindow } from "./contextQuota";
-import type { ConversationRateLimits, ConversationUsage } from "../../types/conversation";
+import type { ConversationRateLimits, ConversationUsage } from "@tallpine/shared/chat/conversation-snapshot";
 
 /**
  * Where the fill changes colour.

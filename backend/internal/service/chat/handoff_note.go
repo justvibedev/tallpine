@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -44,9 +45,16 @@ func (s *Service) SessionTurns(ctx context.Context, id domain.SessionID) ([]doma
 	return turns, nil
 }
 
-// chatHandoffTurns reduces a conversation to one request and one final response
-// per completed turn. A request is what a person typed or what was sent to the
-// session through Tallpine; the daemon's own messages are not requests.
+// chatHandoffTurns reduces a conversation to one request and one response per
+// turn, with the turn's tool calls. A request is what a person typed or what was
+// sent to the session through Tallpine; the daemon's own messages are not
+// requests.
+//
+// A turn that did not complete is listed with its state: an interrupted or
+// failed turn can hold hours of work, and its last assistant message is the
+// partial output it left. Left out are turns a rollback took back, queued
+// messages the user withdrew, and queued messages delivered inside another
+// turn, which that turn answers.
 //
 // Each turn is credited to the provider that answered it: the one the newest
 // switch marker before it brought in. Turns before the first marker were the
@@ -80,18 +88,25 @@ func chatHandoffTurns(turns []domain.ConversationTurn, messages []domain.Convers
 		return harness
 	}
 	type exchange struct {
+		turn            *domain.ConversationTurn
 		user, assistant *domain.ConversationMessage
+		tools           []domain.HandoffToolCall
 	}
 	exchanges := make(map[string]*exchange, len(turns))
-	for _, turn := range turns {
-		if turn.State == domain.TurnStateCompleted && turn.RolledBackAt == nil {
-			exchanges[turn.ID] = &exchange{}
+	for index := range turns {
+		turn := &turns[index]
+		if turn.RolledBackAt == nil && turn.State != domain.TurnStateCancelled && turn.DeliveredInTurnID == "" {
+			exchanges[turn.ID] = &exchange{turn: turn}
 		}
 	}
 	for index := range messages {
 		message := &messages[index]
 		pair := exchanges[message.TurnID]
-		if pair == nil || message.Streaming {
+		// A finished turn's messages are settled with it, so a streaming one
+		// there is superseded. An unfinished turn keeps whatever it streamed:
+		// the orphan settlement marks the turn failed without settling its
+		// messages, and that text is the only output the turn left.
+		if pair == nil || (message.Streaming && pair.turn.State.Answered()) {
 			continue
 		}
 		switch message.Role {
@@ -106,20 +121,43 @@ func chatHandoffTurns(turns []domain.ConversationTurn, messages []domain.Convers
 			}
 		}
 	}
-	complete := make([]*exchange, 0, len(exchanges))
-	for _, answer := range unpromptedAnswers(messages) {
-		request := &domain.ConversationMessage{Sequence: answer.Sequence, Text: domain.UnpromptedTurnRequest, CreatedAt: answer.CreatedAt}
-		complete = append(complete, &exchange{user: request, assistant: answer})
-	}
-	for _, pair := range exchanges {
-		if pair.user != nil && pair.assistant != nil && strings.TrimSpace(pair.user.Text) != "" {
-			complete = append(complete, pair)
+	sortedActivities := slices.Clone(activities)
+	sort.SliceStable(sortedActivities, func(i, j int) bool { return sortedActivities[i].Sequence < sortedActivities[j].Sequence })
+	for _, activity := range sortedActivities {
+		if pair := exchanges[activity.TurnID]; pair != nil {
+			if call, ok := domain.HandoffToolCallFromActivity(activity); ok {
+				pair.tools = append(pair.tools, call)
+			}
 		}
 	}
-	sort.Slice(complete, func(i, j int) bool { return complete[i].user.Sequence < complete[j].user.Sequence })
-	out := make([]domain.HandoffTurn, 0, len(complete))
-	for _, pair := range complete {
-		out = append(out, domain.HandoffTurn{UserRequest: pair.user.Text, AgentResponse: pair.assistant.Text, At: pair.user.CreatedAt, Harness: answeredBy(pair.user.Sequence)})
+	listed := make([]*exchange, 0, len(exchanges))
+	for _, answer := range unpromptedAnswers(messages) {
+		request := &domain.ConversationMessage{Sequence: answer.Sequence, Text: domain.UnpromptedTurnRequest, CreatedAt: answer.CreatedAt}
+		listed = append(listed, &exchange{user: request, assistant: answer})
+	}
+	for _, pair := range exchanges {
+		if pair.user == nil || strings.TrimSpace(pair.user.Text) == "" {
+			continue
+		}
+		// A completed turn that said nothing and ran nothing has nothing to show.
+		if pair.turn.State.Answered() && pair.assistant == nil && len(pair.tools) == 0 {
+			continue
+		}
+		listed = append(listed, pair)
+	}
+	sort.Slice(listed, func(i, j int) bool { return listed[i].user.Sequence < listed[j].user.Sequence })
+	out := make([]domain.HandoffTurn, 0, len(listed))
+	for _, pair := range listed {
+		turn := domain.HandoffTurn{UserRequest: pair.user.Text, At: pair.user.CreatedAt, Harness: answeredBy(pair.user.Sequence)}
+		if pair.assistant != nil {
+			turn.AgentResponse = pair.assistant.Text
+		}
+		if pair.turn != nil {
+			turn.State, turn.Error = pair.turn.State, pair.turn.ErrorMessage
+		}
+		turn.ToolCallsOmitted = max(0, len(pair.tools)-domain.HandoffToolCallLimit)
+		turn.ToolCalls = pair.tools[turn.ToolCallsOmitted:]
+		out = append(out, turn)
 	}
 	return out
 }

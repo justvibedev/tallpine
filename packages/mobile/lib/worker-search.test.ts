@@ -6,6 +6,7 @@ function session(id: string, overrides: Partial<DashboardSession> = {}): Dashboa
 	return {
 		id,
 		projectId: "alpha",
+		kanbanColumn: "building",
 		status: "working",
 		mode: "chat",
 		branch: null,

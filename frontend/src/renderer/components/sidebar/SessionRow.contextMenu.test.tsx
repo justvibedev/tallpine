@@ -8,7 +8,7 @@ import type { WorkspaceSession } from "../../types/workspace";
 import { SessionRow } from "./SessionRow";
 
 const endLane = vi.hoisted(() => vi.fn());
-vi.mock("../../lib/end-lane", () => ({ endLane }));
+vi.mock("@tallpine/shared/client/sessions", async (importActual) => ({ ...(await importActual<typeof import("@tallpine/shared/client/sessions")>()), endLane }));
 
 function session(overrides: Partial<WorkspaceSession> = {}): WorkspaceSession {
 	return { id: "tallpine-orch-2", title: "mobile", kind: "orchestrator", status: "working", ...overrides } as WorkspaceSession;
@@ -48,9 +48,9 @@ describe("SessionRow context menu", () => {
 		await userEvent.click(await screen.findByRole("menuitem", { name: "End lane…" }));
 		expect(await screen.findByText("End lane B12?")).toBeTruthy();
 		expect(await screen.findByText(/2 live workers move to the default orchestrator/)).toBeTruthy();
-		expect(endLane).toHaveBeenCalledWith("tallpine-orch-2", { dryRun: true, hostId: undefined });
+		expect(endLane).toHaveBeenCalledWith(expect.anything(), "tallpine-orch-2", { dryRun: true });
 		await userEvent.click(screen.getByRole("button", { name: "Confirm, end lane B12" }));
-		await waitFor(() => expect(endLane).toHaveBeenCalledWith("tallpine-orch-2", { hostId: undefined }));
+		await waitFor(() => expect(endLane).toHaveBeenCalledWith(expect.anything(), "tallpine-orch-2"));
 	});
 
 	it("shows the daemon's refusal and keeps Confirm disabled", async () => {

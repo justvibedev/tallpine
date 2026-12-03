@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -94,10 +94,10 @@ func (s *Service) loadModels(ctx context.Context, agentID, projectID string, mod
 	}
 	item, ok := s.agent(agentID)
 	if !ok {
-		return ports.AgentModelCatalog{}, apierr.NotFound("AGENT_NOT_FOUND", "Unknown agent adapter")
+		return ports.AgentModelCatalog{}, apperr.NotFound("AGENT_NOT_FOUND", "Unknown agent adapter")
 	}
 	if s.discoverer == nil {
-		return ports.AgentModelCatalog{}, apierr.Internal("MODEL_DISCOVERY_UNAVAILABLE", "Model discovery is unavailable")
+		return ports.AgentModelCatalog{}, apperr.Internal("MODEL_DISCOVERY_UNAVAILABLE", "Model discovery is unavailable")
 	}
 	cached, hasCached, err := s.cachedCatalog(ctx, agentID, projectID)
 	if err != nil {

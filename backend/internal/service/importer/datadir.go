@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 )
 
 // ResolveDataDir turns a data dir argument into an absolute, symlink-resolved,
@@ -16,11 +16,11 @@ import (
 func ResolveDataDir(p string) (string, error) {
 	p = strings.TrimSpace(p)
 	if p == "" {
-		return "", apierr.Invalid("SOURCE_DATA_DIR_REQUIRED", "a data dir is required", nil)
+		return "", apperr.Invalid("SOURCE_DATA_DIR_REQUIRED", "a data dir is required", nil)
 	}
 	abs, err := filepath.Abs(p)
 	if err != nil {
-		return "", apierr.Invalid("INVALID_DATA_DIR", "data dir path is invalid", map[string]any{"path": p})
+		return "", apperr.Invalid("INVALID_DATA_DIR", "data dir path is invalid", map[string]any{"path": p})
 	}
 	resolved, err := filepath.EvalSymlinks(abs)
 	if err == nil {
@@ -29,7 +29,7 @@ func ResolveDataDir(p string) (string, error) {
 	if errors.Is(err, os.ErrNotExist) {
 		return filepath.Clean(abs), nil
 	}
-	return "", apierr.Invalid("INVALID_DATA_DIR", "data dir path could not be resolved", map[string]any{"path": p})
+	return "", apperr.Invalid("INVALID_DATA_DIR", "data dir path could not be resolved", map[string]any{"path": p})
 }
 
 // SameDataDir reports whether a and b name the same directory. It asks the
@@ -43,10 +43,10 @@ func SameDataDir(a, b string) (bool, error) {
 		return os.SameFile(ai, bi), nil
 	}
 	if aErr != nil && !errors.Is(aErr, os.ErrNotExist) {
-		return false, apierr.Invalid("INVALID_DATA_DIR", "source data dir could not be read", map[string]any{"path": a})
+		return false, apperr.Invalid("INVALID_DATA_DIR", "source data dir could not be read", map[string]any{"path": a})
 	}
 	if bErr != nil && !errors.Is(bErr, os.ErrNotExist) {
-		return false, apierr.Invalid("INVALID_DATA_DIR", "target data dir could not be read", map[string]any{"path": b})
+		return false, apperr.Invalid("INVALID_DATA_DIR", "target data dir could not be read", map[string]any{"path": b})
 	}
 	return filepath.Clean(a) == filepath.Clean(b), nil
 }

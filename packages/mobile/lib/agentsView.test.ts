@@ -6,7 +6,6 @@ import {
 	eventAtOf,
 	groupSessions,
 	holdOrder,
-	kanbanColumnOf,
 	sectionMeta,
 	shouldResnapshot,
 	snapshotOrder,
@@ -26,26 +25,6 @@ const session = (over: SortableSession = {}): DashboardSession =>
 	({ id: "proj-1", projectId: "proj", status: null, lastActivityAt: "", ...over }) as DashboardSession;
 
 const pr = (over: Partial<DashboardPR> = {}): DashboardPR => ({ number: 1, url: "", state: "open", ...over });
-
-describe("kanbanColumnOf", () => {
-	// The daemon derives the column from facts the client cannot see — whether
-	// Tallpine's review pass is mid-run, whether auto-inject is configured — so its
-	// placement wins over anything re-derived here.
-	it("trusts the daemon's column over the local fallback", () => {
-		expect(kanbanColumnOf(session({ status: "working", kanbanColumn: "needs_review" }))).toBe("needs_review");
-		expect(kanbanColumnOf(session({ status: "mergeable", kanbanColumn: "validating" }))).toBe("validating");
-	});
-
-	// Only for a daemon too old to send the field.
-	it("falls back to deriving from status", () => {
-		expect(kanbanColumnOf(session({ status: "mergeable" }))).toBe("ready");
-		expect(kanbanColumnOf(session({ status: "pr_open" }))).toBe("validating");
-		expect(kanbanColumnOf(session({ status: "ci_failed" }))).toBe("needs_review");
-		expect(kanbanColumnOf(session({ status: "working" }))).toBe("building");
-		// A missing status is "unknown" on desktop too (an action), so it is not plain building.
-		expect(kanbanColumnOf(session({ status: null }))).toBe("needs_review");
-	});
-});
 
 describe("boardZoneOf", () => {
 	// The one deliberate deviation from desktop. A worker blocked on a reply has

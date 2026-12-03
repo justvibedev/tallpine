@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 )
 
 func TestPlansMatchAuthenticationMatrix(t *testing.T) {
@@ -61,8 +61,8 @@ func TestUnknownPlanReturnsStableTargetError(t *testing.T) {
 	t.Parallel()
 
 	_, err := New(foundExecutables(nil), nil).Plan(context.Background(), "not-a-harness")
-	var targetErr *apierr.Error
-	if !errors.As(err, &targetErr) || targetErr.Kind != apierr.KindInvalid || targetErr.Code != "AGENT_AUTH_TARGET_UNKNOWN" {
+	var targetErr *apperr.Error
+	if !errors.As(err, &targetErr) || targetErr.Kind != apperr.KindInvalid || targetErr.Code != "AGENT_AUTH_TARGET_UNKNOWN" {
 		t.Fatalf("Plan() error = %v, want AGENT_AUTH_TARGET_UNKNOWN", err)
 	}
 }

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/gitdefault"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -46,12 +46,12 @@ func resolveDefaultBranch(ctx context.Context, path string) string {
 func normalizePath(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return "", apierr.Invalid("PATH_REQUIRED", "Repository path is required", nil)
+		return "", apperr.Invalid("PATH_REQUIRED", "Repository path is required", nil)
 	}
 	if strings.HasPrefix(raw, "~") {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return "", apierr.Invalid("INVALID_PATH", "Repository path could not be expanded", nil)
+			return "", apperr.Invalid("INVALID_PATH", "Repository path could not be expanded", nil)
 		}
 		if raw == "~" {
 			raw = home
@@ -61,7 +61,7 @@ func normalizePath(raw string) (string, error) {
 	}
 	abs, err := filepath.Abs(raw)
 	if err != nil {
-		return "", apierr.Invalid("INVALID_PATH", "Repository path is invalid", nil)
+		return "", apperr.Invalid("INVALID_PATH", "Repository path is invalid", nil)
 	}
 	return filepath.Clean(abs), nil
 }
@@ -86,10 +86,10 @@ func folderExists(path string) (bool, error) {
 func ensureDirectoryPath(path string) error {
 	info, err := os.Stat(path)
 	if err != nil {
-		return apierr.Invalid("INVALID_PATH", "Selected folder could not be read", map[string]any{"path": path})
+		return apperr.Invalid("INVALID_PATH", "Selected folder could not be read", map[string]any{"path": path})
 	}
 	if !info.IsDir() {
-		return apierr.Invalid("INVALID_PATH", "Selected path must be a folder", map[string]any{"path": path})
+		return apperr.Invalid("INVALID_PATH", "Selected path must be a folder", map[string]any{"path": path})
 	}
 	return nil
 }

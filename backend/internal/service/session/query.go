@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // List returns sessions as enriched display models after applying API filters.
@@ -24,7 +24,7 @@ func (s *Service) List(ctx context.Context, filter ListFilter) ([]domain.Session
 func (s *Service) ListPage(ctx context.Context, filter ListFilter) (ListPage, error) {
 	recoveryRevision := s.statusRecoveryRevision()
 	if filter.Limit < 0 || filter.Limit > MaxListLimit {
-		return ListPage{}, apierr.Invalid("INVALID_SESSION_LIMIT", fmt.Sprintf("Session list limit must be between 1 and %d", MaxListLimit), nil)
+		return ListPage{}, apperr.Invalid("INVALID_SESSION_LIMIT", fmt.Sprintf("Session list limit must be between 1 and %d", MaxListLimit), nil)
 	}
 	var after *listPageKey
 	if filter.Cursor != "" {
@@ -194,12 +194,12 @@ func (s *Service) GetRecord(ctx context.Context, id domain.SessionID) (domain.Se
 		return domain.SessionRecord{}, fmt.Errorf("get %s: %w", id, err)
 	}
 	if !ok || rec.IsTaskPreparation {
-		return domain.SessionRecord{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.SessionRecord{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return rec, nil
 }
 
-// Get returns one session as an enriched display model, or an apierr.NotFound
+// Get returns one session as an enriched display model, or an apperr.NotFound
 // (SESSION_NOT_FOUND) if it is absent.
 func (s *Service) Get(ctx context.Context, id domain.SessionID) (domain.Session, error) {
 	recoveryRevision := s.statusRecoveryRevision()
@@ -208,10 +208,10 @@ func (s *Service) Get(ctx context.Context, id domain.SessionID) (domain.Session,
 		return domain.Session{}, fmt.Errorf("get %s: %w", id, err)
 	}
 	if !ok {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if rec.IsTaskPreparation {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	sess, err := s.toSession(ctx, rec)
 	if err != nil {

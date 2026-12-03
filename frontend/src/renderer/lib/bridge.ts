@@ -1,5 +1,5 @@
 import type { TallpineBridge } from "../../preload";
-import { coerceUiSettings, DEFAULT_UI_SETTINGS } from "../../shared/ui-locale";
+import { coerceUiSettings, DEFAULT_UI_SETTINGS } from "../../shared/ui-settings";
 
 
 export const tallpineBridge: TallpineBridge =

@@ -40,6 +40,7 @@ function respondWithProjectAndPRs() {
 							displayName: "fix the bug",
 							harness: "claude-code",
 							status: "draft",
+							kanbanColumn: "validating",
 							isTerminated: false,
 							updatedAt: "2026-06-10T16:15:04Z",
 							prs: [
@@ -174,6 +175,7 @@ function respondWithAttentionPR() {
 							displayName: "fix the bug",
 							harness: "claude-code",
 							status: "changes_requested",
+							kanbanColumn: "needs_review",
 							isTerminated: false,
 							updatedAt: "2026-06-10T16:15:04Z",
 							prs: [

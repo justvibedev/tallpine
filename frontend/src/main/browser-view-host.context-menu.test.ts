@@ -32,7 +32,7 @@ const labels = (items: MenuItemConstructorOptions[]) => items.map((item) => (ite
 const click = (items: MenuItemConstructorOptions[], label: string) =>
 	(items.find((item) => item.label === label)!.click as () => void)();
 
-const en = trayText("en");
+const en = trayText();
 
 describe("page right-click menu", () => {
 	it("offers a link's new tab, default browser and copy, then Inspect", () => {
@@ -113,11 +113,6 @@ describe("page right-click menu", () => {
 		click(items, "Reload");
 		expect(actions.nav).toHaveBeenCalledWith("reload");
 	});
-
-	it("uses the app's language", () => {
-		const items = pageMenuTemplate(params({ linkURL: "https://a.example/" }), fakeActions(), trayText("de"));
-		expect(items[0].label).toBe("Link in neuem Tab öffnen");
-	});
 });
 
 function menuHost() {
@@ -130,7 +125,6 @@ function menuHost() {
 			return { popup };
 		},
 		clipboard: { writeImage: vi.fn(), writeText },
-		getLocale: () => "en",
 	});
 	const contents = harness.webContents as typeof harness.webContents & Record<string, unknown>;
 	contents.inspectElement = vi.fn();

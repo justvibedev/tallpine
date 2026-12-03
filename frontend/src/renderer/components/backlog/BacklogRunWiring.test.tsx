@@ -27,6 +27,7 @@ const openRun = () => backlogRun({ items: [runItem({ title: "Planned thing", sta
 const orchestrator: WorkspaceSession = {
 	id: "proj-1-orch",
 	workspaceId: "proj-1",
+	kanbanColumn: "building",
 	workspaceName: "Project One",
 	title: "Orchestrator",
 	provider: "claude-code",

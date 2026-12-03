@@ -1,7 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { PickerSource } from "./AgentSwitchPicker";
-import type { ChatConfigOption } from "../../types/conversation";
+import type { ChatConfigOption } from "@tallpine/shared/chat/conversation-snapshot";
 
 const picker = vi.hoisted(() => ({ current: undefined as PickerSource | undefined }));
 vi.mock("./AgentSwitchPicker", async (original) => ({

@@ -1,5 +1,7 @@
 package mobilebridge
 
+// Sunset: 2027-05-01. Remove the sealed legacy pairing password after that date.
+
 import (
 	"crypto/hmac"
 	"crypto/rand"

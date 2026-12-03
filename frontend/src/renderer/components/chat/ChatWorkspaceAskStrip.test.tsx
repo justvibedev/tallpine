@@ -6,10 +6,10 @@ import { ChatWorkspace } from "./ChatWorkspace";
 import { renderChat as render } from "../../test/render-chat";
 import { chatFixtureEmpty } from "../../lib/chat-fixture";
 import { chatSession } from "./ChatWorkspaceTestHelpers";
-import type { OwnerAsk } from "../../lib/ask-api";
+import type { OwnerAsk } from "@tallpine/shared/client/asks";
 
 const api = vi.hoisted(() => ({ listProjectAsks: vi.fn() }));
-vi.mock("../../lib/ask-api", async (importActual) => ({ ...(await importActual<typeof import("../../lib/ask-api")>()), ...api }));
+vi.mock("@tallpine/shared/client/asks", async (importActual) => ({ ...(await importActual<typeof import("@tallpine/shared/client/asks")>()), ...api }));
 
 const ask: OwnerAsk = {
 	id: "a1", projectId: "p1", ref: "Q1", text: "Ship it?", state: "open", anchored: false, recommended: "y",

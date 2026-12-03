@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
 	shelltermsvc "tallpine.eu/tallpine/backend/internal/service/shellterm"
 )
@@ -50,7 +50,7 @@ func (f *fakeShellTerminalService) CloseShellTerminal(_ context.Context, handleI
 func newShellTerminalTestServer(t *testing.T, svc controllers.ShellTerminalService) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{ShellTerminals: svc}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{ShellDeps: httpd.ShellDeps{ShellTerminals: svc}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -218,7 +218,7 @@ func TestShellTerminalsAPI_CloseDecodesDirectHostHandle(t *testing.T) {
 }
 
 func TestShellTerminalsAPI_CloseUnknownHandleReturnsNotFoundEnvelope(t *testing.T) {
-	svc := &fakeShellTerminalService{err: apierr.NotFound("SHELL_TERMINAL_NOT_FOUND", "No such shell terminal")}
+	svc := &fakeShellTerminalService{err: apperr.NotFound("SHELL_TERMINAL_NOT_FOUND", "No such shell terminal")}
 	srv := newShellTerminalTestServer(t, svc)
 
 	body, status, _ := doRequest(t, srv, "DELETE", "/api/v1/shell-terminals/shellterm-ghost", "")

@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useAgentPolicy } from "../hooks/useAgentPolicy";
 import { useUiStore } from "../stores/ui-store";
 import { RETENTION_RULE } from "../components/settings/RetentionSection";
+import { retentionDefaultNoticeStorageKey } from "../lib/storage-keys";
 
-const NOTICE_KEY = "tallpine.retentionDefaultNoticeSeen";
 
 /**
  * One-time notice (B201) for an install whose session retention is on only
@@ -23,8 +23,8 @@ export function useRetentionDefaultNotice(navigate: UseNavigateResult<string>) {
 	useEffect(() => {
 		if (!show) return;
 		try {
-			if (window.localStorage.getItem(NOTICE_KEY) === "1") return;
-			window.localStorage.setItem(NOTICE_KEY, "1");
+			if (window.localStorage.getItem(retentionDefaultNoticeStorageKey) === "1") return;
+			window.localStorage.setItem(retentionDefaultNoticeStorageKey, "1");
 		} catch {
 			// No storage: the notice may repeat on the next start.
 		}

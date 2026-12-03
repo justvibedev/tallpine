@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { UpdateChannel, UpdateStatus } from "../../../main/update-settings";
+import type { UpdateChannel, UpdateStatus } from "../../../shared/ipc-types/update-settings";
 import { useAppUpdatePreferences, useAppUpdateStatus } from "../../hooks/useAppUpdates";
 import { tallpineBridge } from "../../lib/bridge";
 import { formatTimeCompact } from "../../lib/format-time";

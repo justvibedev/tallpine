@@ -102,7 +102,7 @@ func TestListAgents(t *testing.T) {
 		Authorized: []agentsvc.Info{{ID: "codex", Label: "Codex"}},
 	}}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Agents: catalog,
+		MiscDeps: httpd.MiscDeps{Agents: catalog},
 	}, httpd.ControlDeps{}))
 	defer srv.Close()
 
@@ -131,7 +131,7 @@ func TestGetAgentReadinessUsesCachedSnapshot(t *testing.T) {
 		Authentication:     domain.AgentAuthenticationObservation{State: domain.AgentAuthenticationAuthorized, Freshness: domain.AgentReadinessFresh, ReasonCode: domain.AgentReadinessReasonAuthorized, Reason: "Codex appears signed in."},
 		EffectiveReadiness: domain.AgentReadinessReady,
 	}}}}
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Agents: catalog}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{MiscDeps: httpd.MiscDeps{Agents: catalog}}, httpd.ControlDeps{}))
 	defer srv.Close()
 
 	body, status, _ := doRequest(t, srv, http.MethodGet, "/api/v1/agents/readiness", "")
@@ -151,7 +151,7 @@ func TestGetAgentReadinessUsesCachedSnapshot(t *testing.T) {
 func TestEnsureAgentReadinessDecodesBatchAndPurpose(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	catalog := &fakeAgentCatalog{readiness: agentsvc.Readiness{Agents: []domain.AgentReadinessSnapshot{}}}
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Agents: catalog}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{MiscDeps: httpd.MiscDeps{Agents: catalog}}, httpd.ControlDeps{}))
 	defer srv.Close()
 
 	body, status, _ := doRequest(t, srv, http.MethodPost, "/api/v1/agents/readiness/ensure", `{"agentIds":["codex","codex"],"purpose":"launch"}`)
@@ -166,7 +166,7 @@ func TestEnsureAgentReadinessDecodesBatchAndPurpose(t *testing.T) {
 func TestEnsureAgentReadinessRejectsInvalidJSON(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	catalog := &fakeAgentCatalog{}
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Agents: catalog}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{MiscDeps: httpd.MiscDeps{Agents: catalog}}, httpd.ControlDeps{}))
 	defer srv.Close()
 
 	body, status, _ := doRequest(t, srv, http.MethodPost, "/api/v1/agents/readiness/ensure", `{`)
@@ -181,7 +181,7 @@ func TestEnsureAgentReadinessRejectsInvalidJSON(t *testing.T) {
 func TestEnsureAgentReadinessReturnsTypedValidationEnvelopes(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Agents: agentsvc.NewWithAgents(nil),
+		MiscDeps: httpd.MiscDeps{Agents: agentsvc.NewWithAgents(nil)},
 	}, httpd.ControlDeps{}))
 	defer srv.Close()
 
@@ -216,7 +216,7 @@ func TestRefreshAgents(t *testing.T) {
 		},
 	}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Agents: catalog,
+		MiscDeps: httpd.MiscDeps{Agents: catalog},
 	}, httpd.ControlDeps{}))
 	defer srv.Close()
 
@@ -244,7 +244,7 @@ func TestProbeAgent(t *testing.T) {
 		},
 	}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Agents: catalog,
+		MiscDeps: httpd.MiscDeps{Agents: catalog},
 	}, httpd.ControlDeps{}))
 	defer srv.Close()
 
@@ -295,7 +295,7 @@ func TestGetAndRefreshAgentModels(t *testing.T) {
 				RefreshError:     "temporary failure",
 				RetryAt:          &retryAt,
 			}}
-			srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Agents: catalog}, httpd.ControlDeps{}))
+			srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{MiscDeps: httpd.MiscDeps{Agents: catalog}}, httpd.ControlDeps{}))
 			defer srv.Close()
 
 			body, status, _ := doRequest(t, srv, tc.method, tc.path, "")

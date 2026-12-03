@@ -1,3 +1,5 @@
+// Sunset: 2027-03-01. Remove the legacy staged-tmux cleanup after that date.
+
 import { readdir, rm, rmdir } from "node:fs/promises";
 import path from "node:path";
 import { HOME_DIR_NAME } from "../shared/brand";

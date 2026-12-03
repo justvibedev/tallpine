@@ -1,4 +1,4 @@
-import type { ConversationCompaction, ConversationRateLimits, ConversationUsage } from "../types/conversation";
+import type { ConversationCompaction, ConversationRateLimits, ConversationUsage } from "@tallpine/shared/chat/conversation-snapshot";
 import type { CompactionControlProps } from "../components/chat/CompactionControl";
 
 export interface ContextDetails {

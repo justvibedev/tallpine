@@ -8,6 +8,7 @@ import { useUiStore } from "../stores/ui-store";
 import { ProjectSkillsSettings } from "./ProjectSkillsSettings";
 import { SkillsOfferCard } from "./SkillsOfferCard";
 import { SkillsOfferDialogHost } from "./SkillsOfferDialog";
+import { readRendererCss } from "../test/renderer-css";
 
 const { getMock, postMock, putMock } = vi.hoisted(() => ({ getMock: vi.fn(), postMock: vi.fn(), putMock: vi.fn() }));
 vi.mock("../lib/api-client", () => ({ apiClient: { GET: getMock, POST: postMock, PUT: putMock }, apiErrorMessage: () => "request failed" }));
@@ -250,7 +251,7 @@ it("a failed 'Don't ask again' error does not follow the user into another sessi
 });
 
 it("is never in a window drag region: the card and dialog opt out of -webkit-app-region and sit outside the top bar", async () => {
-	const css = (await import("node:fs")).readFileSync("src/renderer/styles.css", "utf8");
+	const css = readRendererCss();
 	const rule = css.slice(css.indexOf('[data-testid="skills-offer-card"],'));
 	const block = rule.slice(0, rule.indexOf("}"));
 	expect(block).toContain('[data-testid="skills-offer-card"] *');

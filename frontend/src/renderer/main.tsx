@@ -12,7 +12,6 @@ import { createAppRouter } from "./router";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { tallpineBridge } from "./lib/bridge";
 import { appI18n } from "./i18n";
-import { useLocaleStore } from "./stores/locale-store";
 import { useSoundNotificationsStore } from "./stores/sound-notifications-store";
 
 const router = createAppRouter(queryClient);
@@ -71,10 +70,6 @@ declare module "@tanstack/react-router" {
 }
 
 async function renderApp(): Promise<void> {
-	// The persisted locale is cosmetic; do not leave a newly opened native
-	// window blank while its IPC read completes. The router's pending screen
-	// renders immediately, then i18n updates if the user chose another locale.
-	void useLocaleStore.getState().load();
 	// The sound-notifications toggle only needs to be right by the time
 	// Settings renders, so it loads in the background rather than blocking mount.
 	void useSoundNotificationsStore.getState().load();

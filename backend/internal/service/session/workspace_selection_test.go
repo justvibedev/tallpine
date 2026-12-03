@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // checkedOutSelectionService serves a session checked out at repo whose
@@ -182,12 +182,12 @@ func TestCommitSelectionReportsConflict(t *testing.T) {
 	}
 
 	_, err = svc.GetWorkspaceDiffs(ctx, "tp-1", WorkspaceDiffInput{Scope: WorkspaceDiffCommitted, CommitSHAs: []string{first, last}, Paths: []string{"notes.txt"}, ContextLines: 3})
-	apiError := requireAPIError(t, err, apierr.KindConflict, "WORKSPACE_COMMITS_NOT_COMBINABLE")
+	apiError := requireAPIError(t, err, apperr.KindConflict, "WORKSPACE_COMMITS_NOT_COMBINABLE")
 	if apiError.Details["commitSha"] != last || apiError.Details["reason"] != "conflict" {
 		t.Fatalf("details = %+v", apiError.Details)
 	}
 	_, err = svc.GetWorkspaceSelectionFileRevision(ctx, "tp-1", WorkspaceSelectionRevisionInput{Path: "notes.txt", Side: WorkspaceBlobAfter, CommitSHAs: []string{first, last}})
-	requireAPIError(t, err, apierr.KindConflict, "WORKSPACE_COMMITS_NOT_COMBINABLE")
+	requireAPIError(t, err, apperr.KindConflict, "WORKSPACE_COMMITS_NOT_COMBINABLE")
 }
 
 func TestCommitSelectionReplayIgnoresDiffConfig(t *testing.T) {
@@ -371,19 +371,19 @@ func TestCommitSelectionRejectsOptionLikeShortAndForeignShas(t *testing.T) {
 
 	for _, sha := range []string{"--output=x", commits[0][:7], strings.ToUpper(commits[0])} {
 		_, err := svc.GetWorkspaceCommitSelection(ctx, "tp-1", WorkspaceView{}, []string{sha}, "")
-		requireAPIError(t, err, apierr.KindInvalid, "INVALID_WORKSPACE_COMMIT_SHA")
+		requireAPIError(t, err, apperr.KindInvalid, "INVALID_WORKSPACE_COMMIT_SHA")
 	}
 	_, err := svc.GetWorkspaceCommitSelection(ctx, "tp-1", WorkspaceView{}, []string{commits[0], foreign}, "")
-	requireAPIError(t, err, apierr.KindNotFound, "WORKSPACE_COMMIT_NOT_FOUND")
+	requireAPIError(t, err, apperr.KindNotFound, "WORKSPACE_COMMIT_NOT_FOUND")
 	_, err = svc.GetWorkspaceDiffs(ctx, "tp-1", WorkspaceDiffInput{Scope: WorkspaceDiffCommitted, CommitSHAs: []string{base}, Paths: []string{"a.txt"}})
-	requireAPIError(t, err, apierr.KindNotFound, "WORKSPACE_COMMIT_NOT_FOUND")
+	requireAPIError(t, err, apperr.KindNotFound, "WORKSPACE_COMMIT_NOT_FOUND")
 
 	tooMany := make([]string, maxSelectionCommits+1)
 	for i := range tooMany {
 		tooMany[i] = fmt.Sprintf("%040x", i)
 	}
 	_, err = svc.GetWorkspaceCommitSelection(ctx, "tp-1", WorkspaceView{}, tooMany, "")
-	requireAPIError(t, err, apierr.KindInvalid, "WORKSPACE_COMMIT_SELECTION_TOO_LARGE")
+	requireAPIError(t, err, apperr.KindInvalid, "WORKSPACE_COMMIT_SELECTION_TOO_LARGE")
 }
 
 func TestCommitShaAndCommitShasAreMutuallyExclusive(t *testing.T) {
@@ -394,15 +394,15 @@ func TestCommitShaAndCommitShasAreMutuallyExclusive(t *testing.T) {
 	ctx := context.Background()
 
 	_, err := svc.GetWorkspaceDiffs(ctx, "tp-1", WorkspaceDiffInput{Scope: WorkspaceDiffCommitted, CommitSHA: commits[0], CommitSHAs: []string{commits[1]}, Paths: []string{"a.txt"}})
-	requireAPIError(t, err, apierr.KindInvalid, "WORKSPACE_COMMIT_SELECTION_CONFLICT")
+	requireAPIError(t, err, apperr.KindInvalid, "WORKSPACE_COMMIT_SELECTION_CONFLICT")
 	_, err = svc.GetWorkspaceSelectionFileRevision(ctx, "tp-1", WorkspaceSelectionRevisionInput{Path: "a.txt", Side: WorkspaceBlobAfter, CommitSHA: commits[0], CommitSHAs: []string{commits[1]}})
-	requireAPIError(t, err, apierr.KindInvalid, "WORKSPACE_COMMIT_SELECTION_CONFLICT")
+	requireAPIError(t, err, apperr.KindInvalid, "WORKSPACE_COMMIT_SELECTION_CONFLICT")
 
 	// A selection reads committed revisions only.
 	_, err = svc.GetWorkspaceDiffs(ctx, "tp-1", WorkspaceDiffInput{Scope: WorkspaceDiffStaged, CommitSHAs: []string{commits[1]}, Paths: []string{"a.txt"}})
-	requireAPIError(t, err, apierr.KindInvalid, "WORKSPACE_COMMIT_SCOPE_REQUIRED")
+	requireAPIError(t, err, apperr.KindInvalid, "WORKSPACE_COMMIT_SCOPE_REQUIRED")
 	_, err = svc.GetWorkspaceDiffs(ctx, "tp-1", WorkspaceDiffInput{Scope: WorkspaceDiffUncommitted, View: WorkspaceView{Branch: "main"}, Paths: []string{"a.txt"}})
-	requireAPIError(t, err, apierr.KindInvalid, "WORKSPACE_COMMIT_SCOPE_REQUIRED")
+	requireAPIError(t, err, apperr.KindInvalid, "WORKSPACE_COMMIT_SCOPE_REQUIRED")
 
 	// The legacy single commitSha still reads that one commit.
 	after, err := svc.GetWorkspaceSelectionFileRevision(ctx, "tp-1", WorkspaceSelectionRevisionInput{Path: "b.txt", Side: WorkspaceBlobAfter, Scope: WorkspaceDiffCommitted, CommitSHA: commits[1]})

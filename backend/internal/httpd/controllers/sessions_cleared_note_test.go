@@ -36,7 +36,7 @@ func (s *clearedNoteStub) ClearedContextNote(_ context.Context, id domain.Sessio
 func clearedNoteServer(t *testing.T, svc controllers.ConversationService) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil,
-		httpd.APIDeps{Conversations: svc}, httpd.ControlDeps{}))
+		httpd.APIDeps{ConversationsDeps: httpd.ConversationsDeps{Conversations: svc}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv
 }

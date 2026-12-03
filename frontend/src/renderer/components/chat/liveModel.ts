@@ -1,5 +1,5 @@
 import { agentModelDisplayLabel } from "../../lib/agent-model-choices";
-import type { ChatConfigOption } from "../../types/conversation";
+import type { ChatConfigOption } from "@tallpine/shared/chat/conversation-snapshot";
 
 /**
  * The model a session is actually running, read from the agent's own model

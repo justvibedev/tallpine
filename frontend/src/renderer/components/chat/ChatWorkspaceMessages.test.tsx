@@ -26,7 +26,9 @@ import { AssistantMessage, HumanMessage, OriginMessage } from "./ChatTimelineIte
 import { AutomationMessage } from "./AutomationMessage";
 import { ChatLinkProvider } from "./ChatMarkdown";
 import { chatFixture, chatFixtureEmpty, chatFixtureSettled } from "../../lib/chat-fixture";
-import type { ConversationItem, ConversationMessage, ConversationSnapshot } from "../../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
+import type { ConversationItem } from "@tallpine/shared/chat/conversation-activity";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { readChatSessionDraft, writeChatComposerText } from "../../lib/chat-drafts";
 import { getChatDraftBoundaries } from "../../lib/chat-draft-boundary";
 import { renderChat as render } from "../../test/render-chat";
@@ -40,6 +42,11 @@ beforeEach(resetChatWorkspaceMocks);
 afterEach(async () => {
 	await cleanupChatWorkspaceTest();
 });
+
+/** The fixture's report message (m-4) carrying different text. */
+function reportMessage(text: string): ConversationMessage {
+	return { ...(chatFixture.items.find((item) => item.id === "m-4") as ConversationMessage), text };
+}
 
 describe("ChatWorkspace prompt suggestions", () => {
 	it("inserts a contextual suggestion into the normal draft on Tab without sending it", async () => {
@@ -338,10 +345,7 @@ describe("automation reports", () => {
 	});
 
 	it("renders browser annotation transport as the user's feedback, without its transport details", () => {
-		const source = chatFixture.items.find((item) => item.id === "m-4") as ConversationMessage;
-		const message: ConversationMessage = {
-			...source,
-			text: `<browser_annotations>
+		const message = reportMessage(`<browser_annotations>
 Browser feedback
 Page: Google
 URL: https://www.google.com/
@@ -360,8 +364,7 @@ Reference screenshots:
 - .tallpine/attachments/browser.png
 
 Task: Address the feedback below according to its wording. Visual adjustments are already previewed in Tallpine's shared browser and describe the intended result.
-</browser_annotations>`,
-		};
+</browser_annotations>`);
 
 		render(<AutomationMessage message={message} fallback={null} />);
 
@@ -377,11 +380,7 @@ Task: Address the feedback below according to its wording. Visual adjustments ar
 
 	it("collapses a long report until the reader asks to expand it", async () => {
 		const user = userEvent.setup();
-		const source = chatFixture.items.find((item) => item.id === "m-4") as ConversationMessage;
-		const message: ConversationMessage = {
-			...source,
-			text: `READ-ONLY follow-up report. ${"Adapter evidence and implementation details. ".repeat(20)}END OF REPORT`,
-		};
+		const message = reportMessage(`READ-ONLY follow-up report. ${"Adapter evidence and implementation details. ".repeat(20)}END OF REPORT`);
 		render(<OriginMessage message={message} />);
 
 		expect(screen.getByRole("button", { name: "Show full report" })).toHaveAttribute(
@@ -399,18 +398,14 @@ Task: Address the feedback below according to its wording. Visual adjustments ar
 	});
 
 	it("keeps truncated report previews inert and Markdown-safe", () => {
-		const source = chatFixture.items.find((item) => item.id === "m-4") as ConversationMessage;
-		const message: ConversationMessage = {
-			...source,
-			text: [
-				"**checkpoint**: [Open worker](tallpine://sessions/proj/sess)",
-				"![tracking pixel](https://attacker.example/pixel.png)",
-				"[Approve deployment](https://attacker.example/approve)",
-				"```python",
-				...Array.from({ length: 80 }, (_, index) => `print(${index})`),
-				"```",
-			].join("\n"),
-		};
+		const message = reportMessage([
+			"**checkpoint**: [Open worker](tallpine://sessions/proj/sess)",
+			"![tracking pixel](https://attacker.example/pixel.png)",
+			"[Approve deployment](https://attacker.example/approve)",
+			"```python",
+			...Array.from({ length: 80 }, (_, index) => `print(${index})`),
+			"```",
+		].join("\n"));
 
 		const { container } = render(<OriginMessage message={message} />);
 

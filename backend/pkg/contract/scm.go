@@ -84,6 +84,8 @@ type PullRequestCISummary struct {
 
 // PullRequestReviewCommentLink points to one review comment.
 type PullRequestReviewCommentLink struct {
+	// ID is the stored provider comment id; review feedback references it.
+	ID               string `json:"id,omitempty"`
 	URL              string `json:"url,omitempty"`
 	ReviewID         string `json:"reviewId,omitempty"`
 	File             string `json:"file,omitempty"`

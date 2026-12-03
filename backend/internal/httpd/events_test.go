@@ -111,8 +111,10 @@ func TestEventsStreamForwardsReviewRunCDC(t *testing.T) {
 
 func TestEventsStreamRejectsInvalidAfter(t *testing.T) {
 	router := NewRouterWithControl(config.Config{}, discardLogger(), nil, APIDeps{
-		CDC:    &fakeEventSource{live: &fakeEventSubscriber{}},
-		Events: &fakeEventSubscriber{},
+		MiscDeps: MiscDeps{
+			CDC:    &fakeEventSource{live: &fakeEventSubscriber{}},
+			Events: &fakeEventSubscriber{},
+		},
 	}, ControlDeps{})
 	req := loopbackRequest(http.MethodGet, "/api/v1/events?after=nope", nil)
 	rec := httptest.NewRecorder()
@@ -344,7 +346,7 @@ func TestEventsStreamNumericAfterOverridesLastEventID(t *testing.T) {
 // server and response are closed on test cleanup.
 func openEventStream(t *testing.T, src cdc.Source, live *fakeEventSubscriber, target, lastEventID string, timeout time.Duration) *http.Response {
 	t.Helper()
-	return openEventStreamWith(t, APIDeps{CDC: src, Events: live}, target, lastEventID, timeout)
+	return openEventStreamWith(t, APIDeps{MiscDeps: MiscDeps{CDC: src, Events: live}}, target, lastEventID, timeout)
 }
 
 // openEventStreamWith is openEventStream for tests that wire extra deps.
@@ -447,7 +449,7 @@ func (s *fakeReadinessSubscriber) fire() {
 func TestEventsStreamPushesLiveOnlyStatusReadinessFrame(t *testing.T) {
 	live := &fakeEventSubscriber{}
 	readiness := &fakeReadinessSubscriber{}
-	resp := openEventStreamWith(t, APIDeps{CDC: &emptyEventSource{}, Events: live, StatusReadiness: readiness}, "/api/v1/events?after=0", "", 3*time.Second)
+	resp := openEventStreamWith(t, APIDeps{MiscDeps: MiscDeps{CDC: &emptyEventSource{}, Events: live, StatusReadiness: readiness}}, "/api/v1/events?after=0", "", 3*time.Second)
 	if got := resp.Header.Get("Cache-Control"); got != "no-cache" {
 		t.Fatalf("Cache-Control = %q, want the SSE handler's no-cache", got)
 	}

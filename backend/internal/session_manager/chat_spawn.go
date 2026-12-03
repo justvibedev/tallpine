@@ -12,6 +12,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/agentlaunch"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/session_manager/spawn"
 )
 
 // The chat-mode controller launch.
@@ -126,7 +127,7 @@ func (m *Manager) launchChatController(ctx context.Context, in chatSpawn) (domai
 
 	var diffBaseSHA, diffBaseRef string
 	if in.projectKind == domain.ProjectKindSingleRepo {
-		diffBaseSHA, diffBaseRef = resolveSpawnDiffBase(
+		diffBaseSHA, diffBaseRef = spawn.ResolveDiffBase(
 			ctx, in.workspace.Path, in.workspace.BaseRef)
 	}
 	// Chat Service retains this unprivileged base environment. The bearer is

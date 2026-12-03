@@ -5,7 +5,8 @@ import type { Theme } from "../theme";
 import { useThemedStyles } from "../ThemeProvider";
 import { space, type } from "../tokens";
 import { Button } from "../ui";
-import { getItemPlan } from "./planApi";
+import { getItemPlan } from "@tallpine/shared/client/plans";
+import { apiClient } from "../api/http";
 import type { PlanView } from "./planCardModel";
 import { PlanReader } from "./PlanReader";
 
@@ -20,7 +21,7 @@ export function ApprovedPlan({ cfg, projectId, itemRef }: { cfg: ServerConfig; p
 	const [open, setOpen] = useState(false);
 	useEffect(() => {
 		let cancelled = false;
-		getItemPlan(cfg, projectId, itemRef).then((p) => { if (!cancelled) setPlan(p); }, () => {});
+		getItemPlan(apiClient(cfg), projectId, itemRef).then((p) => { if (!cancelled) setPlan(p); }, () => {});
 		return () => { cancelled = true; };
 	}, [cfg, projectId, itemRef]);
 	if (!plan || plan.status !== "approved") return null;

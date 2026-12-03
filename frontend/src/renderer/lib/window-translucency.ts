@@ -1,9 +1,8 @@
 import { tallpineBridge } from "./bridge";
 import { isMacPlatform } from "./platform";
+import { windowTranslucencyStorageKey } from "./storage-keys";
 
 /** Retired Developer mode switch; only read once by the ui-store migration. */
-export const legacyDeveloperModeStorageKey = "ao.developerMode";
-export const windowTranslucencyStorageKey = "ao.windowTranslucency";
 
 /** The saved Appearance preference, macOS only. */
 export function readStoredWindowTranslucency(): boolean {

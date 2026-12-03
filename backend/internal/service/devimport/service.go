@@ -6,8 +6,8 @@ import (
 	"context"
 	"fmt"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	engine "tallpine.eu/tallpine/backend/internal/devimport"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/service/importer"
 )
 
@@ -72,7 +72,7 @@ func (m *Manager) RunProjects(ctx context.Context, in RunInput) (engine.Report, 
 		return engine.Report{}, err
 	}
 	if same {
-		return engine.Report{}, apierr.Invalid("DEV_IMPORT_SOURCE_TARGET_SAME",
+		return engine.Report{}, apperr.Invalid("DEV_IMPORT_SOURCE_TARGET_SAME",
 			"sourceDataDir must be different from the target Tallpine data dir", map[string]any{"path": sourceDataDir})
 	}
 	if m.openSource == nil {

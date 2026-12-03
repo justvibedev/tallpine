@@ -11,7 +11,8 @@ vi.mock("../ThemeProvider", () => {
 vi.mock("../ui", () => ({ Button: "Button" }));
 vi.mock("./PlanReader", () => ({ PlanReader: "PlanReader" }));
 const getItemPlan = vi.fn();
-vi.mock("./planApi", () => ({ getItemPlan: (...a: unknown[]) => getItemPlan(...a) }));
+vi.mock("../api/http", () => ({ apiClient: (cfg: unknown) => ({ cfg }) }));
+vi.mock("@tallpine/shared/client/plans", () => ({ getItemPlan: (...a: unknown[]) => getItemPlan(...a) }));
 
 import { ApprovedPlan } from "./ApprovedPlan";
 
@@ -26,7 +27,7 @@ describe("ApprovedPlan", () => {
 	it("fetches the plan itself, so a list item without a plan field still gets Read plan", async () => {
 		getItemPlan.mockResolvedValue({ id: "x", status: "approved", questions: [], assumptions: [], prSplit: [] });
 		const r = await render();
-		expect(getItemPlan).toHaveBeenCalledWith(cfg, "p", "B1");
+		expect(getItemPlan).toHaveBeenCalledWith({ cfg }, "p", "B1");
 		const btn = r.root.findAll((n) => (n.type as unknown) === "Button" && n.props.title === "Read plan")[0];
 		expect(btn).toBeTruthy();
 		await act(async () => btn.props.onPress());

@@ -278,4 +278,5 @@ var shippedMigrations = map[int64]string{
 	20261119103029787: "20261119103029787_backlog_plan_comments.sql",
 	20261119190000000: "20261119190000000_provider_event_keys.sql",
 	20261120090000000: "20261120090000000_activity_detail_compaction.sql",
+	20261125220000000: "20261125220000000_agent_account_default_set_at.sql",
 }

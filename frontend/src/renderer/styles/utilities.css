@@ -1,0 +1,182 @@
+/* Pierre powers both the continuous review and focused source views. Keep its
+   Shiki tokenization while making the surface inherit Tallpine's editor typography,
+   workspace canvas, and responsive wrapped-line geometry. */
+.tallpine-pierre-surface {
+	--diffs-font-family: var(--font-family-mono);
+	--diffs-header-font-family: var(--font-family-base);
+	--diffs-font-size: var(--font-size-sm);
+	--diffs-line-height: var(--line-height-row);
+	--diffs-light-bg: var(--color-bg-primary);
+	--diffs-dark-bg: var(--color-bg-primary);
+	--diffs-light: var(--color-text-terminal);
+	--diffs-dark: var(--color-text-terminal);
+	--diffs-bg-context-override: color-mix(in srgb, var(--color-bg-primary) 92%, var(--foreground) 8%);
+	--diffs-bg-context-gutter-override: color-mix(in srgb, var(--color-bg-primary) 84%, var(--foreground) 16%);
+	--diffs-bg-separator-override: var(--surface);
+	background: var(--color-bg-primary);
+}
+
+/* Full-viewport modal/sheet scrim — dim + blur everything behind pop panels. */
+@utility dialog-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: var(--z-overlay);
+	background-color: var(--color-scrim);
+	-webkit-backdrop-filter: blur(var(--blur-overlay));
+	backdrop-filter: blur(var(--blur-overlay));
+}
+
+@utility modal-shake {
+	animation: project-import-shake 280ms ease-in-out;
+}
+
+@utility toast-enter {
+	animation: toast-enter 180ms var(--ease-out);
+}
+
+@utility toast-exit {
+	animation: toast-exit 180ms ease-in forwards;
+}
+
+@utility w-daemon-failure-toast {
+	width: min(var(--size-daemon-failure-toast), calc(100vw - var(--space-6)));
+}
+
+@utility w-dialog-md {
+	width: min(var(--size-dialog-md), calc(100vw - var(--space-8)));
+}
+
+@utility w-dialog-lg {
+	width: min(var(--size-dialog-lg), calc(100vw - var(--space-8)));
+}
+
+@utility w-dialog-xl {
+	width: min(var(--size-dialog-xl), calc(100vw - var(--space-8)));
+}
+
+@utility w-dialog-orchestrator {
+	width: min(var(--size-dialog-orchestrator), calc(100vw - var(--space-8)));
+}
+
+@utility w-command-palette {
+	width: min(var(--size-command-palette), calc(100vw - var(--space-8)));
+}
+
+@utility max-h-command-palette-list {
+	max-height: min(var(--size-command-palette-list-max), var(--size-command-palette-list-vh));
+}
+
+@utility top-command-palette {
+	top: var(--size-command-palette-top);
+}
+
+@utility max-w-command-subtitle {
+	max-width: var(--size-command-subtitle-max);
+}
+
+@utility grid-cols-notification {
+	grid-template-columns: var(--size-notification-icon) minmax(0, 1fr) auto;
+}
+
+@utility max-w-inspector-status-chip {
+	max-width: var(--size-inspector-status-chip-max);
+}
+
+@utility w-font-size-label {
+	width: var(--size-font-size-label);
+}
+
+@utility bg-purple-subtle {
+	background-color: color-mix(in srgb, var(--color-purple) 12%, transparent);
+}
+
+@utility text-purple-accent {
+	color: var(--color-purple);
+}
+
+@utility shadow-timeline-dot {
+	box-shadow: 0 0 0 3px var(--color-bg-primary);
+}
+
+@utility shadow-timeline-dot-now {
+	box-shadow:
+		0 0 0 3px var(--color-bg-primary),
+		0 0 8px var(--color-working);
+}
+
+@utility session-card-terminated {
+	border-color: color-mix(in srgb, var(--color-status-terminated) 32%, var(--color-border));
+	background-color: color-mix(in srgb, var(--color-status-terminated) 7%, var(--color-bg-primary));
+}
+
+@utility bg-surface-faint {
+	background-color: color-mix(in srgb, var(--color-bg-primary) 35%, transparent);
+}
+
+@utility bg-settings-dialog {
+	background-color: var(--color-bg-settings-dialog);
+}
+
+@utility bg-settings-accent {
+	background-color: var(--color-settings-accent);
+}
+
+@utility text-settings-accent {
+	color: var(--color-settings-accent);
+}
+
+@utility bg-settings-switch-on {
+	background-color: var(--color-settings-switch-on);
+}
+
+@utility text-settings-heading {
+	font-size: var(--font-size-settings-title);
+	line-height: 36px;
+	letter-spacing: var(--tracking-settings-title);
+}
+
+@utility tracking-settings-section {
+	letter-spacing: var(--tracking-settings-section);
+}
+
+@utility tracking-settings-mono {
+	letter-spacing: var(--tracking-settings-mono);
+}
+
+@utility border-settings {
+	border-color: var(--color-border-settings);
+}
+
+@utility border-settings-menu {
+	border-color: var(--color-border-settings-menu);
+}
+
+@utility center-panel-shell {
+	display: flex;
+	height: 100%;
+	min-height: 0;
+	width: 100%;
+	background-color: var(--color-bg-sidebar);
+	padding-top: var(--size-center-panel-bottom-inset);
+	padding-right: var(--size-center-panel-inline-inset);
+	padding-bottom: var(--size-center-panel-bottom-inset);
+	padding-left: 0;
+	/* Match the sidebar spring settle time (~280ms). */
+	transition: padding 280ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+@utility center-panel-surface {
+	container-name: center-panel;
+	container-type: inline-size;
+	display: flex;
+	min-height: 0;
+	flex: 1 1 0%;
+	flex-direction: column;
+	overflow: hidden;
+	border-radius: var(--radius-center-panel);
+	border: 1px solid var(--color-border-strong);
+	background-color: var(--color-bg-primary);
+	transition:
+		border-color 280ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+		border-radius 280ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}

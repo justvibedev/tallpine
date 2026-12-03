@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Modal, StyleSheet, Text, TextInput, View } from "react-native";
-import { endLane, handoffOrchestrator } from "./api";
+import { endLane } from "@tallpine/shared/client/sessions";
+import { handoffOrchestrator } from "./api";
+import { apiClient } from "./api/http";
 import { userFacingError } from "./connectionError";
 import { haptics } from "./haptics";
 import { canEndLane, canHandoff, endLaneBody, parseLaneRef } from "./laneActions";
@@ -63,7 +65,7 @@ export function LaneActions({ row, hostId }: { row: OrchestratorProjectRow; host
 			return;
 		}
 		let cancelled = false;
-		endLane(config, targetId, { dryRun: true }).then(
+		endLane(apiClient(config), targetId, { dryRun: true }).then(
 			(result) => !cancelled && setWorkers(result.workers.length),
 			(cause) => !cancelled && setError(userFacingError(cause, "Could not check the lane.")),
 		);
@@ -100,7 +102,7 @@ export function LaneActions({ row, hostId }: { row: OrchestratorProjectRow; host
 		void run(async () => {
 			const config = configForHost(hostId);
 			if (!config || !targetId) throw new Error("This computer is not connected.");
-			await endLane(config, targetId);
+			await endLane(apiClient(config), targetId);
 			await refreshHost(hostId);
 		});
 	// Replaces the live orchestrator with an empty one (no state note): the

@@ -9,8 +9,8 @@ import (
 	"unicode/utf8"
 
 	"tallpine.eu/tallpine/backend/internal/agentpolicy/rules/permissioncap"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // UpdateSettings atomically replaces the project's stored display name and
@@ -21,41 +21,41 @@ func (m *Service) UpdateSettings(ctx context.Context, id domain.ProjectID, in Up
 	}
 	inDisplayName := strings.TrimSpace(in.DisplayName)
 	if inDisplayName == "" {
-		return Project{}, apierr.Invalid("DISPLAY_NAME_REQUIRED", "Display name is required", nil)
+		return Project{}, apperr.Invalid("DISPLAY_NAME_REQUIRED", "Display name is required", nil)
 	}
 	if err := in.Config.Validate(); err != nil {
-		return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+		return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 	}
 	row, ok, err := m.store.GetProject(ctx, string(id))
 	if err != nil {
 		return Project{}, projectStoreError(err, "PROJECT_LOAD_FAILED", "Failed to load project")
 	}
 	if !ok || !row.ArchivedAt.IsZero() {
-		return Project{}, apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
+		return Project{}, apperr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
 	}
 	if utf8.RuneCountInString(inDisplayName) > maxDisplayNameLen && inDisplayName != strings.TrimSpace(projectDisplayName(row)) {
-		return Project{}, apierr.Invalid("DISPLAY_NAME_TOO_LONG", fmt.Sprintf("Display name must be %d characters or fewer", maxDisplayNameLen), nil)
+		return Project{}, apperr.Invalid("DISPLAY_NAME_TOO_LONG", fmt.Sprintf("Display name must be %d characters or fewer", maxDisplayNameLen), nil)
 	}
 	if err := in.Config.ValidateAgentRulesCap(row.Config.AgentRules); err != nil {
-		return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+		return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 	}
 	if err := m.managed.Refuse(m.managed.LockedProjectChanges(row.Config, in.Config)...); err != nil {
 		return Project{}, err
 	}
 	if row.Kind.WithDefault() == domain.ProjectKindScratch {
 		if err := validateScratchProjectConfig(in.Config); err != nil {
-			return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+			return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 		}
 	}
 	if err := in.Config.ValidateCanonicalRepository(row.RepoOriginURL); err != nil {
-		return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+		return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 	}
 	updated, err := m.store.UpdateProjectSettings(ctx, string(id), inDisplayName, in.Config)
 	if err != nil {
 		return Project{}, projectStoreError(err, "PROJECT_SETTINGS_UPDATE_FAILED", "Failed to update project settings")
 	}
 	if !updated {
-		return Project{}, apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
+		return Project{}, apperr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
 	}
 	m.recordConfig(ctx, id, row.Config, in.Config)
 	row.DisplayName = inDisplayName
@@ -70,28 +70,28 @@ func (m *Service) SetConfig(ctx context.Context, id domain.ProjectID, in SetConf
 		return Project{}, err
 	}
 	if err := in.Config.Validate(); err != nil {
-		return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+		return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 	}
 	row, ok, err := m.store.GetProject(ctx, string(id))
 	if err != nil {
 		return Project{}, projectStoreError(err, "PROJECT_LOAD_FAILED", "Failed to load project")
 	}
 	if !ok || !row.ArchivedAt.IsZero() {
-		return Project{}, apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
+		return Project{}, apperr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
 	}
 	if err := in.Config.ValidateAgentRulesCap(row.Config.AgentRules); err != nil {
-		return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+		return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 	}
 	if err := m.managed.Refuse(m.managed.LockedProjectChanges(row.Config, in.Config)...); err != nil {
 		return Project{}, err
 	}
 	if row.Kind.WithDefault() == domain.ProjectKindScratch {
 		if err := validateScratchProjectConfig(in.Config); err != nil {
-			return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+			return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 		}
 	}
 	if err := in.Config.ValidateCanonicalRepository(row.RepoOriginURL); err != nil {
-		return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
+		return Project{}, apperr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 	}
 	before := row.Config
 	row.Config = in.Config
@@ -130,7 +130,7 @@ func (m *Service) Remove(ctx context.Context, id domain.ProjectID) (RemoveResult
 		return RemoveResult{}, projectStoreError(err, "PROJECT_REMOVE_FAILED", "Failed to remove project")
 	}
 	if !ok || !row.ArchivedAt.IsZero() {
-		return RemoveResult{}, apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
+		return RemoveResult{}, apperr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
 	}
 	if m.sessions != nil {
 		if err := m.sessions.TeardownProject(ctx, id); err != nil {
@@ -142,7 +142,7 @@ func (m *Service) Remove(ctx context.Context, id domain.ProjectID) (RemoveResult
 		return RemoveResult{}, projectStoreError(err, "PROJECT_REMOVE_FAILED", "Failed to remove project")
 	}
 	if !ok {
-		return RemoveResult{}, apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
+		return RemoveResult{}, apperr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
 	}
 	return RemoveResult{ProjectID: id, RemovedStorageDir: false}, nil
 }
@@ -175,12 +175,22 @@ func (m *Service) projectFromRow(ctx context.Context, row domain.ProjectRecord) 
 		Path:          row.Path,
 		Repo:          row.RepoOriginURL,
 		DefaultBranch: defaultBranch,
-		Agent:         string(m.defaultHarness),
+		Agent:         string(projectAgent(row.Config, m.defaultHarness)),
 		FolderMissing: folderMissing,
 	}
 	p.Config = projectConfigPtr(row.Config)
 	p.GitHubAccount = m.githubAccount(ctx, row)
 	return p
+}
+
+// projectAgent is the agent a project's worker sessions run: its own worker
+// harness, else the daemon default. Showing the daemon default for a project
+// that pins another harness named an agent the project never runs (B873).
+func projectAgent(cfg domain.ProjectConfig, fallback domain.AgentHarness) domain.AgentHarness {
+	if cfg.Worker.Harness != "" {
+		return cfg.Worker.Harness
+	}
+	return fallback
 }
 
 func projectConfigPtr(projectConfig domain.ProjectConfig) *domain.ProjectConfig {
@@ -204,17 +214,17 @@ func (m *Service) SetPermissions(ctx context.Context, id domain.ProjectID, in Se
 		return Project{}, err
 	}
 	if in.Permissions == "" || !in.Permissions.Valid() {
-		return Project{}, apierr.Invalid("INVALID_PERMISSIONS", "A valid permission mode is required", nil)
+		return Project{}, apperr.Invalid("INVALID_PERMISSIONS", "A valid permission mode is required", nil)
 	}
 	if in.SourceHarness != "" && !in.SourceHarness.IsKnown() {
-		return Project{}, apierr.Invalid("INVALID_HARNESS", "Unknown source harness", nil)
+		return Project{}, apperr.Invalid("INVALID_HARNESS", "Unknown source harness", nil)
 	}
 	// Codex default grants full access; remember its portable equivalent so
 	// another harness does not interpret it as its own manual baseline.
 	permissions := in.Permissions
 	if permissioncap.Of(m.decide(ctx, id)).ForbidsBypass() {
 		if permissions == domain.PermissionModeBypassPermissions {
-			return Project{}, apierr.Invalid("POLICY_FORBIDS_BYPASS", "Bypass permissions are disabled by the agent policy", nil)
+			return Project{}, apperr.Invalid("POLICY_FORBIDS_BYPASS", "Bypass permissions are disabled by the agent policy", nil)
 		}
 	} else if in.SourceHarness == domain.HarnessCodex && permissions == domain.PermissionModeDefault {
 		permissions = domain.PermissionModeBypassPermissions
@@ -238,7 +248,7 @@ func (m *Service) storePermissions(ctx context.Context, id domain.ProjectID, per
 		return Project{}, projectStoreError(err, "PROJECT_PERMISSIONS_UPDATE_FAILED", "Failed to update project permissions")
 	}
 	if !ok {
-		return Project{}, apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
+		return Project{}, apperr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
 	}
 	m.recordConfig(ctx, id, previous.Config, row.Config)
 	return m.projectFromRow(ctx, row), nil

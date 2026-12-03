@@ -4,11 +4,11 @@ import { vi } from "vitest";
 
 export type Listener = (state: BrowserNavState) => void;
 
-export type TabsListener = (state: import("../../main/browser-view-host").BrowserTabsState) => void;
+export type TabsListener = (state: import("../../shared/ipc-types/browser-view").BrowserTabsState) => void;
 
-export type DevToolsListener = (state: import("../../main/browser-view-host").BrowserDevToolsState) => void;
+export type DevToolsListener = (state: import("../../shared/ipc-types/browser-view").BrowserDevToolsState) => void;
 
-export type ActivityListener = (state: import("../../main/browser-view-host").BrowserAgentActivityState) => void;
+export type ActivityListener = (state: import("../../shared/ipc-types/browser-view").BrowserAgentActivityState) => void;
 
 export type ProfileListener = (state: import("../../shared/browser-profiles").BrowserProfileViewState) => void;
 

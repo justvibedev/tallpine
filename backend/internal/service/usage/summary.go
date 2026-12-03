@@ -6,8 +6,8 @@ import (
 	"math"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 type usageSummaryStore interface {
@@ -55,7 +55,7 @@ func (r *SummaryReader) Get(ctx context.Context, sessionID domain.SessionID) (do
 	if _, ok, err := r.store.GetSession(ctx, sessionID); err != nil {
 		return domain.SessionUsageSummary{}, err
 	} else if !ok {
-		return domain.SessionUsageSummary{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.SessionUsageSummary{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 
 	models, err := r.store.ListUsageModelAggregates(ctx, sessionID)

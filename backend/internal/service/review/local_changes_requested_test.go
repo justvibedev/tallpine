@@ -85,20 +85,26 @@ func TestLocalChangesRequestedNudgesWorkerWithBody(t *testing.T) {
 	}
 }
 
-func TestLocalChangesRequestedMovedHeadClaimsWithoutNudge(t *testing.T) {
+// B899: a branch review has no inline comments, so a verdict that lands after
+// the worker committed again must still carry its findings to the worker.
+func TestLocalChangesRequestedMovedHeadStillNudgesWithFindings(t *testing.T) {
 	ctx := context.Background()
 	st := sqlitetest.MustOpen(t)
 	t0 := time.Unix(1000, 0).UTC()
 	dir := seedLocalChangesRequested(t, st, t0, "main.go:1 - x")
 	commitIn(t, dir, "g.txt") // the worker moved on before the sweep
 	nudger := &fakeWorkerNudger{}
+	reports := &fakeFailureReports{}
 	svc := New(nil, st, WithClock(func() time.Time { return t0.Add(time.Minute) }))
-	svc.SetFailureNotice(st, &fakeFailureReports{}, nudger)
+	svc.SetFailureNotice(st, reports, nudger)
 	if err := svc.NotifyEndedRuns(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if len(nudger.messages) != 0 {
-		t.Fatalf("nudges = %q, want none for an old head", nudger.messages)
+	if len(nudger.messages) != 1 || !strings.Contains(nudger.messages[0], "main.go:1 - x") || !strings.Contains(nudger.messages[0], "older head") {
+		t.Fatalf("nudges = %q, want the findings marked as for an older head", nudger.messages)
+	}
+	if len(reports.inputs) != 1 || reports.inputs[0].Quiet || !strings.Contains(reports.inputs[0].Message, "review_changes_requested") {
+		t.Fatalf("reports = %+v, want a waking review_changes_requested report", reports.inputs)
 	}
 	if left, err := st.ListUnnotifiedEndedReviewRuns(ctx, 10); err != nil || len(left) != 0 {
 		t.Fatalf("unnotified = %+v err=%v, want the run claimed", left, err)

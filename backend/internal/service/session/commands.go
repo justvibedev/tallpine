@@ -8,8 +8,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -45,20 +45,20 @@ func (s *Service) SendWithReceipt(ctx context.Context, id domain.SessionID, mess
 func (s *Service) Rename(ctx context.Context, id domain.SessionID, displayName string) error {
 	displayName = strings.TrimSpace(displayName)
 	if displayName == "" {
-		return apierr.Invalid("DISPLAY_NAME_REQUIRED", "Display name is required", nil)
+		return apperr.Invalid("DISPLAY_NAME_REQUIRED", "Display name is required", nil)
 	}
 	if utf8.RuneCountInString(displayName) > maxDisplayNameLen {
-		return apierr.Invalid("DISPLAY_NAME_TOO_LONG", fmt.Sprintf("Display name must be %d characters or fewer", maxDisplayNameLen), nil)
+		return apperr.Invalid("DISPLAY_NAME_TOO_LONG", fmt.Sprintf("Display name must be %d characters or fewer", maxDisplayNameLen), nil)
 	}
 	rec, ok, err := s.store.GetSession(ctx, id)
 	if err != nil {
 		return fmt.Errorf("rename %s: %w", id, err)
 	}
 	if !ok {
-		return apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	if rec.Kind == domain.KindOrchestrator {
-		return apierr.Invalid("ORCHESTRATOR_RENAME_UNSUPPORTED", "The project orchestrator cannot be renamed", nil)
+		return apperr.Invalid("ORCHESTRATOR_RENAME_UNSUPPORTED", "The project orchestrator cannot be renamed", nil)
 	}
 	renamed, err := s.store.RenameSession(ctx, id, displayName, time.Now().UTC())
 	if err != nil {
@@ -67,7 +67,7 @@ func (s *Service) Rename(ctx context.Context, id domain.SessionID, displayName s
 		return wrapped
 	}
 	if !renamed {
-		missing := apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		missing := apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 		s.recordRenamed(ctx, id, rec.DisplayName, displayName, domain.ActivityStatusFailed, missing)
 		return missing
 	}
@@ -87,7 +87,7 @@ func (s *Service) SetPreview(ctx context.Context, id domain.SessionID, previewUR
 		return domain.Session{}, fmt.Errorf("set preview url %s: %w", id, err)
 	}
 	if !updated {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return s.Get(ctx, id)
 }
@@ -100,7 +100,7 @@ func (s *Service) SetTerminateOnPRMerge(ctx context.Context, id domain.SessionID
 		return domain.Session{}, fmt.Errorf("set terminate-on-pr-merge %s: %w", id, err)
 	}
 	if !updated {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return s.Get(ctx, id)
 }
@@ -112,7 +112,7 @@ func (s *Service) SetAutoInjectReview(ctx context.Context, id domain.SessionID, 
 		return domain.Session{}, fmt.Errorf("set auto-inject review %s: %w", id, err)
 	}
 	if !updated {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return s.Get(ctx, id)
 }
@@ -125,7 +125,7 @@ func (s *Service) SetAutoInjectCI(ctx context.Context, id domain.SessionID, auto
 		return domain.Session{}, fmt.Errorf("set auto-inject CI %s: %w", id, err)
 	}
 	if !updated {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return s.Get(ctx, id)
 }
@@ -138,7 +138,7 @@ func (s *Service) Pin(ctx context.Context, id domain.SessionID) (domain.Session,
 		return domain.Session{}, fmt.Errorf("pin %s: %w", id, err)
 	}
 	if !updated {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return s.Get(ctx, id)
 }
@@ -151,7 +151,7 @@ func (s *Service) Unpin(ctx context.Context, id domain.SessionID) (domain.Sessio
 		return domain.Session{}, fmt.Errorf("unpin %s: %w", id, err)
 	}
 	if !updated {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return s.Get(ctx, id)
 }
@@ -160,17 +160,17 @@ func (s *Service) Unpin(ctx context.Context, id domain.SessionID) (domain.Sessio
 // clears the preference and restores the project-level fallback.
 func (s *Service) SetReviewerHarness(ctx context.Context, id domain.SessionID, harness domain.ReviewerHarness, config domain.AgentConfig) (domain.Session, error) {
 	if harness != "" && !harness.IsKnown() {
-		return domain.Session{}, apierr.Invalid("UNKNOWN_REVIEWER_HARNESS", "Unknown reviewer harness", nil)
+		return domain.Session{}, apperr.Invalid("UNKNOWN_REVIEWER_HARNESS", "Unknown reviewer harness", nil)
 	}
 	if err := config.Validate(); err != nil {
-		return domain.Session{}, apierr.Invalid("INVALID_REVIEWER_CONFIG", "Invalid reviewer config", map[string]any{"detail": err.Error()})
+		return domain.Session{}, apperr.Invalid("INVALID_REVIEWER_CONFIG", "Invalid reviewer config", map[string]any{"detail": err.Error()})
 	}
 	updated, err := s.store.SetSessionReviewerConfig(ctx, id, harness, config, time.Now().UTC())
 	if err != nil {
 		return domain.Session{}, fmt.Errorf("set reviewer config %s: %w", id, err)
 	}
 	if !updated {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return s.Get(ctx, id)
 }
@@ -182,7 +182,7 @@ func (s *Service) SetAutoReview(ctx context.Context, id domain.SessionID, enable
 		return domain.Session{}, fmt.Errorf("set auto review %s: %w", id, err)
 	}
 	if !updated {
-		return domain.Session{}, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session")
+		return domain.Session{}, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session")
 	}
 	return s.Get(ctx, id)
 }

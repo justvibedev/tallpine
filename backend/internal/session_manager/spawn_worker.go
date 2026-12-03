@@ -7,6 +7,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/agentlaunch"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/session_manager/spawn"
 )
 
 // spawnPrepareWorker builds the worker's environment and launch command and
@@ -184,7 +185,7 @@ func (m *Manager) spawnMarkSpawned(ctx context.Context, st *spawnState) *spawnEx
 		metadata.LatestUserPromptAt = m.clock()
 	}
 	if st.projectKind == domain.ProjectKindSingleRepo {
-		metadata.DiffBaseSHA, metadata.DiffBaseRef = resolveSpawnDiffBase(ctx, ws.Path, ws.BaseRef)
+		metadata.DiffBaseSHA, metadata.DiffBaseRef = spawn.ResolveDiffBase(ctx, ws.Path, ws.BaseRef)
 	}
 	if cfg.AutomationRunID != nil {
 		rec.Metadata = metadata

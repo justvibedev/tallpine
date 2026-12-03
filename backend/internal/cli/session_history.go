@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"tallpine.eu/tallpine/backend/internal/brand"
+	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd/apitypes"
 )
 
@@ -63,10 +65,24 @@ func (c *commandContext) printSessionHistory(ctx context.Context, cmd *cobra.Com
 		if turn.Harness != "" {
 			header += "  " + string(turn.Harness)
 		}
-		if strings.TrimSpace(turn.AgentResponse) == "" {
-			turn.AgentResponse = "(no final response recorded)"
+		unfinished := turn.State != "" && !turn.State.Answered()
+		if unfinished {
+			header += "  [" + string(turn.State)
+			if strings.TrimSpace(turn.Error) != "" {
+				header += ": " + strings.TrimSpace(turn.Error)
+			}
+			header += "]"
 		}
-		if _, err := fmt.Fprintf(out, "%s\nUser:\n%s\n\nAssistant:\n%s\n\n", header, turn.UserRequest, turn.AgentResponse); err != nil {
+		assistant := "Assistant:"
+		switch {
+		case strings.TrimSpace(turn.AgentResponse) == "" && unfinished:
+			turn.AgentResponse = "(no output: the turn was " + string(turn.State) + ")"
+		case strings.TrimSpace(turn.AgentResponse) == "":
+			turn.AgentResponse = "(no final response recorded)"
+		case unfinished:
+			assistant = "Assistant (partial, the turn was " + string(turn.State) + "):"
+		}
+		if _, err := fmt.Fprintf(out, "%s\nUser:\n%s\n\n%s%s\n%s\n\n", header, turn.UserRequest, formatHistoryToolCalls(turn), assistant, turn.AgentResponse); err != nil {
 			return err
 		}
 	}
@@ -76,4 +92,32 @@ func (c *commandContext) printSessionHistory(ctx context.Context, cmd *cobra.Com
 		return err
 	}
 	return nil
+}
+
+// formatHistoryToolCalls lists a turn's tool calls, one line each with its
+// output indented beneath, or nothing for a turn that ran none.
+func formatHistoryToolCalls(turn domain.HandoffTurn) string {
+	if len(turn.ToolCalls) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "Tool calls (%d):\n", len(turn.ToolCalls)+turn.ToolCallsOmitted)
+	if turn.ToolCallsOmitted > 0 {
+		fmt.Fprintf(&b, "  (%d earlier tool calls not shown)\n", turn.ToolCallsOmitted)
+	}
+	for _, call := range turn.ToolCalls {
+		line := "- " + cmp.Or(call.Summary, string(call.Kind))
+		if call.Status != "" {
+			line += " [" + string(call.Status) + "]"
+		}
+		if call.Input != "" {
+			line += ": " + call.Input
+		}
+		b.WriteString(line + "\n")
+		if call.Output != "" {
+			b.WriteString("    " + strings.ReplaceAll(call.Output, "\n", "\n    ") + "\n")
+		}
+	}
+	b.WriteString("\n")
+	return b.String()
 }

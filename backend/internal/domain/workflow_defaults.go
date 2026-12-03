@@ -49,6 +49,25 @@ type WorkflowDefaults struct {
 func (d WorkflowDefaults) ApplyNewProjectRoles(c *ProjectConfig) {
 	fillRoleDefault(&c.Worker, d.WorkerAgent, d.WorkerModel, d.WorkerEffort)
 	fillRoleDefault(&c.Orchestrator, d.OrchestratorAgent, d.OrchestratorModel, d.OrchestratorEffort)
+	d.pinNewProjectReviewer(c)
+}
+
+// pinNewProjectReviewer makes a new project's reviewer explicit when it would
+// otherwise run a harness nobody picked (B873): a project with no reviewer and
+// no app-wide reviewer default inherits only Claude Code and Codex from its
+// worker, so a Kiro-only project would silently review with Claude Code. Such
+// a project gets its worker's harness pinned as reviewer instead. A project
+// that names a reviewer, follows the app-wide default, or inherits its
+// worker's own harness is left as it is.
+func (d WorkflowDefaults) pinNewProjectReviewer(c *ProjectConfig) {
+	if len(c.Reviewers) > 0 || d.ReviewerHarness != "" || c.Worker.Harness == "" {
+		return
+	}
+	worker := ReviewerHarness(c.Worker.Harness)
+	if !worker.IsKnown() || c.ResolveReviewerHarness(c.Worker.Harness) == worker {
+		return
+	}
+	c.Reviewers = []ReviewerConfig{{Harness: worker}}
 }
 
 func fillRoleDefault(ro *RoleOverride, agent AgentHarness, model, effort string) {

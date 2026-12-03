@@ -5,7 +5,7 @@ import { Spinner } from "../ui/spinner";
 import {
 	type Side,
 } from "../../lib/side-chats-model";
-import type { ChatModel, ChatSkill } from "../../types/conversation";
+import type { ChatModel, ChatSkill } from "@tallpine/shared/chat/conversation-snapshot";
 import { Button } from "../ui/button";
 import { ChatAnnotationSummary, type ChatAnnotationSummaryItem } from "./ChatAnnotationSummary";
 import { ComposerEditor, type ComposerEditorHandle, type ComposerTrigger } from "./ComposerEditor";

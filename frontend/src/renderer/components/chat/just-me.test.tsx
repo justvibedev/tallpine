@@ -1,13 +1,15 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useChatJustMeStore, justMeStorageKey } from "../../stores/chat-just-me-store";
+import { useChatJustMeStore } from "../../stores/chat-just-me-store";
 import { JustMeToggle } from "./JustMeToggle";
 import { JustMeRunRow } from "./JustMeRows";
 import { useUnreadReplies } from "./useUnreadReplies";
-import type { ConversationActivity, ConversationMessage } from "../../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { justMeGroups } from "./just-me";
 import { chatLastSeen, ownerReplies } from "./chat-last-seen";
 import type { TimelineGroup } from "./timeline-groups";
+import { justMeStorageKey } from "../../lib/storage-keys";
 
 const createdAt = "2026-11-04T10:00:00Z";
 const msg = (o: Partial<ConversationMessage>): ConversationMessage =>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { annotationBody, annotationTextMatches } from "../../lib/chat-annotation-navigation";
-import { type ConversationSnapshot } from "../../types/conversation";
+import { type ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { RefObject } from "react";
 
 /**

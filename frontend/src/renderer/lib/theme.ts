@@ -1,17 +1,13 @@
 import { DEFAULT_THEME_STYLE, isThemeStyle, type ThemeStyle } from "./theme-palettes";
 import { installThemeStylesheet } from "./theme-tokens";
+import { themeStorageKey, themeStyleStorageKey } from "./storage-keys";
+import { getLocalStorage } from "./local-storage";
 
 export type Theme = "light" | "dark";
 export type ThemePreference = Theme | "system";
 export type { ThemeStyle };
 
-export const themeStorageKey = "ao.theme";
-export const themeStyleStorageKey = "ao.theme-style";
 
-function getLocalStorage() {
-	if (typeof window === "undefined" || !window.localStorage) return null;
-	return window.localStorage;
-}
 
 export function systemTheme(): Theme {
 	if (typeof window === "undefined") return "dark";

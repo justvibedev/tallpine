@@ -14,6 +14,7 @@ import {
 function session(overrides: Partial<WorkspaceSession> = {}): WorkspaceSession {
 	return {
 		workspaceId: "proj-1",
+		kanbanColumn: "building",
 		workspaceName: "app",
 		title: "review work",
 		provider: "codex",

@@ -24,7 +24,7 @@ export type TerminalPaneTestProps = {
 	onToggleFullscreen?: () => Promise<void> | void;
 };
 
-vi.mock("../../lib/rename-session", () => ({ renameSession: renameSessionMock }));
+vi.mock("@tallpine/shared/client/sessions", async (importActual) => ({ ...(await importActual<typeof import("@tallpine/shared/client/sessions")>()), renameSession: renameSessionMock }));
 
 vi.mock("../../lib/bridge", () => ({
 	tallpineBridge: {

@@ -9,9 +9,9 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/gitdefault"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -112,7 +112,7 @@ func (s *Service) resolveWorkspaceView(ctx context.Context, id domain.SessionID,
 		return view, fenceWorkspaceView(view, v)
 	}
 	if !singleRepo {
-		return resolvedWorkspaceView{}, apierr.Invalid("WORKSPACE_VIEW_UNSUPPORTED", "Only single-repository sessions can review another branch", nil)
+		return resolvedWorkspaceView{}, apperr.Invalid("WORKSPACE_VIEW_UNSUPPORTED", "Only single-repository sessions can review another branch", nil)
 	}
 	view, err := resolveBranchView(ctx, rec.Metadata.WorkspacePath, v.Branch, project, projectOK)
 	if err != nil {
@@ -124,20 +124,20 @@ func (s *Service) resolveWorkspaceView(ctx context.Context, id domain.SessionID,
 func validateWorkspaceView(v WorkspaceView) error {
 	switch {
 	case v.Branch != "" && v.PRNumber != 0:
-		return apierr.Invalid("WORKSPACE_VIEW_AMBIGUOUS", "Choose a branch or a pull request, not both", nil)
+		return apperr.Invalid("WORKSPACE_VIEW_AMBIGUOUS", "Choose a branch or a pull request, not both", nil)
 	case v.PRNumber < 0:
-		return apierr.Invalid("INVALID_WORKSPACE_VIEW", "prNumber must be a positive integer", nil)
+		return apperr.Invalid("INVALID_WORKSPACE_VIEW", "prNumber must be a positive integer", nil)
 	case v.SourceURL != "" && v.PRNumber == 0:
-		return apierr.Invalid("INVALID_WORKSPACE_VIEW", "sourceUrl requires prNumber", nil)
+		return apperr.Invalid("INVALID_WORKSPACE_VIEW", "sourceUrl requires prNumber", nil)
 	case v.Branch != "" && !validWorkspaceBranchName(v.Branch):
-		return apierr.Invalid("INVALID_WORKSPACE_BRANCH", "Branch name is not valid", nil)
+		return apperr.Invalid("INVALID_WORKSPACE_BRANCH", "Branch name is not valid", nil)
 	}
 	return nil
 }
 
 func fenceWorkspaceView(view resolvedWorkspaceView, v WorkspaceView) error {
 	if (v.ExpectedTipSHA != "" && v.ExpectedTipSHA != view.TipSHA) || (v.ExpectedBaseSHA != "" && v.ExpectedBaseSHA != view.BaseSHA) {
-		return apierr.Conflict("WORKSPACE_REF_MOVED", "The reviewed branch moved; reload its commits", map[string]any{"tipSha": view.TipSHA, "baseSha": view.BaseSHA})
+		return apperr.Conflict("WORKSPACE_REF_MOVED", "The reviewed branch moved; reload its commits", map[string]any{"tipSha": view.TipSHA, "baseSha": view.BaseSHA})
 	}
 	return nil
 }
@@ -218,7 +218,7 @@ func resolveBranchView(ctx context.Context, root, name string, project domain.Pr
 	}
 	tip := strings.TrimSpace(out)
 	if err != nil || tip == "" {
-		return resolvedWorkspaceView{}, apierr.NotFound("WORKSPACE_BRANCH_NOT_FOUND", "Branch not found")
+		return resolvedWorkspaceView{}, apperr.NotFound("WORKSPACE_BRANCH_NOT_FOUND", "Branch not found")
 	}
 	view := resolvedWorkspaceView{WorkspaceViewInfo: WorkspaceViewInfo{Kind: WorkspaceViewBranch, Name: name, TipSHA: tip}, root: root}
 	defaultName, defaultRef, defaultSHA := viewDefaultBranch(ctx, root, project, projectOK)

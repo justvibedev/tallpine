@@ -1,4 +1,4 @@
-import type { ChatConfigOption } from "../../types/conversation";
+import type { ChatConfigOption } from "@tallpine/shared/chat/conversation-snapshot";
 
 /** Provider config options shared by the TurnSettingsBar tests. */
 export const OPTIONS: ChatConfigOption[] = [

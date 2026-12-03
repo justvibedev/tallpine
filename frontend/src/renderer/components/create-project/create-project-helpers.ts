@@ -2,16 +2,13 @@
 import { PRODUCT_NAME } from "../../../shared/brand";
 import { clientForSessionHost } from "../../lib/host-clients";
 import { apiClient, apiErrorMessage } from "../../lib/api-client";
-import { ImportValidationResult, GIT_ACTION_LABELS, GIT_PREPARATION_ACTIONS, ProjectGitHubRepository, GitPreparationEvent, LAST_IMPORT_REMOTE_URL_KEY } from "./create-project-types";
+import { ImportValidationResult, GIT_ACTION_LABELS, GIT_PREPARATION_ACTIONS, ProjectGitHubRepository, GitPreparationEvent } from "./create-project-types";
 import { displayImportPath } from "./ImportRepoList";
+import { appI18n } from "../../i18n";
+import { LAST_IMPORT_REMOTE_URL_KEY } from "../../lib/storage-keys";
 
 export function isRepositorySetupRecoveryCode(code: string | undefined): code is "NOT_A_GIT_REPO" | "PROJECT_UNBORN" {
 	return code === "NOT_A_GIT_REPO" || code === "PROJECT_UNBORN";
-}
-
-export function sameProjectPath(left: string, right: string): boolean {
-	const normalize = (path: string) => path.trim().replace(/[\\/]+$/, "").replaceAll("\\", "/");
-	return normalize(left) === normalize(right);
 }
 
 export function safeProjectCreationError(message: string, fallback: string, code?: string): string {
@@ -145,4 +142,48 @@ export function shouldScanCreateFailure(message: string): boolean {
 		return false;
 	if (/\b(?:PATH|ID)_ALREADY_REGISTERED\b/i.test(message) || /already registered/i.test(message)) return false;
 	return /workspace|repo|repository|git|path|folder|worktree|bare|branch|commit|remote/i.test(message);
+}
+
+export type SheetError = {
+	title: string;
+	message: string;
+	tone: "warning" | "error";
+};
+
+export function projectSheetError(error: string, action: "create" | "clone"): SheetError {
+	const setupMessage = error.replace(/^Setup failed:\s*/i, "").trim();
+	const codeMatch = setupMessage.match(/\(([A-Z0-9_]+)\)\s*$/);
+	const code = codeMatch?.[1];
+	const message = codeMatch ? setupMessage.slice(0, codeMatch.index).trim() : setupMessage;
+
+	switch (code) {
+		case "PROJECT_PATH_NOT_REPO_ROOT":
+			return {
+				title: appI18n.t("createProject.error.notRepoRootTitle"),
+				message: appI18n.t("createProject.error.notRepoRootBody"),
+				tone: "warning",
+			};
+		case "PROJECT_BARE_REPOSITORY":
+			return {
+				title: appI18n.t("createProject.error.bareTitle"),
+				message: appI18n.t("createProject.error.bareBody"),
+				tone: "warning",
+			};
+		case "UNSUPPORTED_GIT_REPO":
+			return {
+				title: appI18n.t("createProject.error.unsupportedTitle"),
+				message: appI18n.t("createProject.error.unsupportedBody"),
+				tone: "warning",
+			};
+		default:
+			return {
+				title: error.toLowerCase().startsWith("setup failed:")
+					? appI18n.t("createProject.error.setupFailedTitle")
+					: action === "clone"
+						? appI18n.t("createProject.cloneFailedTitle")
+						: appI18n.t("createProject.error.createFailedTitle"),
+				message: message || appI18n.t("createProject.error.tryAgain"),
+				tone: "error",
+			};
+	}
 }

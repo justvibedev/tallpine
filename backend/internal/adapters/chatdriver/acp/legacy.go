@@ -21,6 +21,8 @@ import (
 // downgrading or forking the SDK. Requests and responses still use the SDK;
 // update notifications use synchronous delivery so replay backpressure reaches
 // the provider socket instead of overflowing the SDK's notification queue.
+//
+// Sunset: when no supported agent uses session/set_model.
 type legacyACPTransport struct {
 	writer *lockedWriteCloser
 	reader *io.PipeReader

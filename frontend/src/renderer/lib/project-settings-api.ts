@@ -1,6 +1,6 @@
 /* Project settings HTTP calls, split out of the project settings components (B298, P57). */
 
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient, apiErrorMessage } from "./api-client";
 import { clientForHost } from "./host-clients";
 

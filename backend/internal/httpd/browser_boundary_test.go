@@ -73,7 +73,7 @@ func TestBrowserBoundaryRejectsShellCreationAndMux(t *testing.T) {
 			source := &boundarySource{}
 			mgr := terminal.NewManager(source, nil, discardLogger())
 			defer mgr.Close()
-			router := NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer", "http://localhost:5173"}}, discardLogger(), mgr, APIDeps{ShellTerminals: shells}, ControlDeps{})
+			router := NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer", "http://localhost:5173"}}, discardLogger(), mgr, APIDeps{ShellDeps: ShellDeps{ShellTerminals: shells}}, ControlDeps{})
 			srv := httptest.NewServer(router)
 			defer srv.Close()
 			for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodOptions} {
@@ -123,7 +123,7 @@ func TestBrowserBoundaryAuthorizedClients(t *testing.T) {
 			source := &boundarySource{}
 			mgr := terminal.NewManager(source, nil, discardLogger())
 			defer mgr.Close()
-			var handler http.Handler = NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer", "http://localhost:5173"}}, discardLogger(), mgr, APIDeps{ShellTerminals: shells}, ControlDeps{})
+			var handler http.Handler = NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer", "http://localhost:5173"}}, discardLogger(), mgr, APIDeps{ShellDeps: ShellDeps{ShellTerminals: shells}}, ControlDeps{})
 			var base string
 			if tc.mobile {
 				mobile := NewMobileLAN(handler, "boundary-host", 0, discardLogger())
@@ -212,7 +212,7 @@ func TestBrowserBoundaryCannotForgeNativeOrMobileTrust(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			shells := &boundaryShells{}
-			router := NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, discardLogger(), nil, APIDeps{ShellTerminals: shells}, ControlDeps{})
+			router := NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, discardLogger(), nil, APIDeps{ShellDeps: ShellDeps{ShellTerminals: shells}}, ControlDeps{})
 			req := loopbackRequest(http.MethodPost, "http://127.0.0.1:3101/api/v1/shell-terminals", nil)
 			req.Header = tc.headers
 			req.Host = "rebound.attacker.example:3101"
@@ -229,7 +229,7 @@ func TestBrowserBoundaryMobileCredentialsAndPreviewCookie(t *testing.T) {
 	state := &authState{}
 	armTestBearer(state, mobilebridge.HashPassword("test-password"))
 	shells := &boundaryShells{}
-	router := NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, discardLogger(), nil, APIDeps{ShellTerminals: shells}, ControlDeps{})
+	router := NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, discardLogger(), nil, APIDeps{ShellDeps: ShellDeps{ShellTerminals: shells}}, ControlDeps{})
 	handler := authMiddleware(state, newLockout(time.Now))(router)
 	for _, tc := range []struct {
 		name, token, cookie, origin string
@@ -302,7 +302,7 @@ func TestBrowserBoundaryElectron(t *testing.T) {
 	if err := attachmentstore.New(dataDir).PutRender(context.Background(), "boundary", "r1", []byte(page)); err != nil {
 		t.Fatal(err)
 	}
-	router := NewRouterWithControl(config.Config{DataDir: dataDir, AllowedOrigins: []string{"app://renderer"}}, discardLogger(), mgr, APIDeps{ShellTerminals: shells}, ControlDeps{})
+	router := NewRouterWithControl(config.Config{DataDir: dataDir, AllowedOrigins: []string{"app://renderer"}}, discardLogger(), mgr, APIDeps{ShellDeps: ShellDeps{ShellTerminals: shells}}, ControlDeps{})
 	// Protected media fixture runs through the router's actual browser guard.
 	// Element transports are the same as workspace blobs and streamed previews.
 	router.Get("/boundary-media/{file}", func(w http.ResponseWriter, r *http.Request) {

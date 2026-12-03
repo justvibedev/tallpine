@@ -260,6 +260,7 @@ func (c *Controller) drainLockedWithLimit(ctx context.Context, allowDispatch boo
 	cutoff := c.cancelQueuedAt
 	c.cancelQueuedAt = time.Time{}
 	busy := c.pendingTurnID != ""
+	redeliver := c.takeRedeliverLocked(busy)
 	handoff := c.handoff
 	c.mu.Unlock()
 
@@ -296,7 +297,7 @@ func (c *Controller) drainLockedWithLimit(ctx context.Context, allowDispatch boo
 	c.mu.Lock()
 	c.stopPauseWakeLocked()
 	c.mu.Unlock()
-	if !allowDispatch {
+	if !allowDispatch && !redeliver {
 		return nil
 	}
 

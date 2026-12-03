@@ -2,7 +2,8 @@
 import { ReactNode, Ref } from "react";
 import { ComposerPromptSuggestion } from "../ComposerEditor";
 import { FileAttachmentPayload } from "../../../hooks/useFileAttachments";
-import { ChatSkill, ChatSteerOutcome } from "../../../types/conversation";
+import { ChatSteerOutcome } from "@tallpine/shared/chat/conversation";
+import { ChatSkill } from "@tallpine/shared/chat/conversation-snapshot";
 import { ChatDraftScope, ChatDraftAttachment, ChatDraftExcerptReference, ChatDraftRetainedAttachment } from "../../../lib/chat-drafts";
 import { ChatComposerHandle, StoredComposerAttachment } from "./composer-model";
 

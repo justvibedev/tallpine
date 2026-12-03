@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { previewDocumentThemeStyle, type ThemePreference, type ThemeStyle } from "../../lib/theme";
 import { THEMES, getThemeDefinition } from "../../lib/theme-palettes";
-import type { AppLocale } from "../../i18n";
-import { useLocaleStore } from "../../stores/locale-store";
 import { useSoundNotificationsStore } from "../../stores/sound-notifications-store";
 import { useUiStore } from "../../stores/ui-store";
 import { CliLinkSettings } from "./CliLinkSettingsRow";
@@ -24,7 +22,7 @@ import {
 	useUpdateVersionRefresh,
 } from "../../hooks/useSettings";
 import type { SessionMode } from "../../types/workspace";
-import type { TerminalShellKind } from "../../../shared/ui-locale";
+import type { TerminalShellKind } from "../../../shared/ui-settings";
 import { isMacPlatform, isWindowsPlatform } from "../../lib/platform";
 
 /**
@@ -227,10 +225,6 @@ export function GeneralSettingsSection({
 	const themeStyle = useUiStore((state) => state.themeStyle);
 	const setThemeStyle = useUiStore((state) => state.setThemeStyle);
 	const resolvedTheme = useUiStore((state) => state.resolvedTheme);
-	const locale = useLocaleStore((state) => state.locale);
-	const setLocale = useLocaleStore((state) => state.setLocale);
-	const localeSaving = useLocaleStore((state) => state.saving);
-	const localeSaveError = useLocaleStore((state) => state.saveError);
 	const soundNotificationsEnabled = useSoundNotificationsStore((state) => state.enabled);
 	const setSoundNotificationsEnabled = useSoundNotificationsStore((state) => state.setEnabled);
 	const soundNotificationsSaving = useSoundNotificationsStore((state) => state.saving);
@@ -252,17 +246,6 @@ export function GeneralSettingsSection({
 		{ value: "dark", label: t("settings.theme.dark") },
 		{ value: "system", label: t("settings.theme.system") },
 	] satisfies SettingsOption<ThemePreference>[];
-
-	const languageOptions = [
-		{ value: "en", label: t("settings.language.en") },
-		{ value: "zh-CN", label: t("settings.language.zhCN") },
-		{ value: "ja", label: t("settings.language.ja") },
-		{ value: "ko", label: t("settings.language.ko") },
-		{ value: "es", label: t("settings.language.es") },
-		{ value: "fr", label: t("settings.language.fr") },
-		{ value: "de", label: t("settings.language.de") },
-		{ value: "pt-BR", label: t("settings.language.ptBR") },
-	] satisfies SettingsOption<AppLocale>[];
 
 	return (
 		<>
@@ -289,20 +272,6 @@ export function GeneralSettingsSection({
 					</div>
 				</SettingsRow>
 				{isMacPlatform() && <WindowTranslucencyRow />}
-				<SettingsRow
-					label={t("settings.language")}
-					description={localeSaveError ? <span role="alert" className="text-error">{t("settings.language.saveFailed")}</span> : undefined}
-				>
-					<SettingsOptionMenu
-						aria-label={t("settings.language")}
-						disabled={localeSaving}
-						value={locale}
-						options={languageOptions}
-						onChange={(next) => {
-							void setLocale(next);
-						}}
-					/>
-				</SettingsRow>
 			</SettingsSection>
 
 			{/* Sessions */}

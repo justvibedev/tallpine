@@ -1,6 +1,6 @@
 import { useQueries, type QueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { apiErrorMessage } from "../lib/api-client";
+import { clearNotifications, deleteNotification, listNotifications, markNotificationsRead } from "@tallpine/shared/client/notifications";
 import { baseUrlForHost, clientForHost, connectedHosts, labelForHost, subscribeConnectedHosts } from "../lib/host-clients";
 import { probeRemoteSse } from "../lib/remote-sse-probe";
 import { useConnectedHosts } from "./useHostConnection";
@@ -63,31 +63,22 @@ export function connectRemoteNotificationStreams(queryClient: QueryClient): () =
 }
 
 export async function fetchRemoteNotificationsPage(hostId: string, status: NotificationListStatus, cursor = ""): Promise<NotificationsPage> {
-	const { data, error } = await clientForHost(hostId).GET("/api/v1/notifications", {
-		params: { query: { status, limit: NOTIFICATION_PAGE_SIZE, cursor: cursor || undefined } },
-	});
-	if (error || !data) throw new Error(apiErrorMessage(error, "Could not load notifications"));
-	return data;
+	return listNotifications(clientForHost(hostId), { status, limit: NOTIFICATION_PAGE_SIZE, cursor });
 }
 
 export async function markRemoteNotificationsRead(hostId: string, ids: string[], queryClient: QueryClient): Promise<void> {
-	const { error } = await clientForHost(hostId).POST("/api/v1/notifications/read-all", { body: { ids } });
-	if (error) throw new Error(apiErrorMessage(error, "Could not mark notifications read"));
+	await markNotificationsRead(clientForHost(hostId), ids);
 	await queryClient.invalidateQueries({ queryKey: remoteNotificationsQueryKey(hostId, "unread") });
 	await queryClient.invalidateQueries({ queryKey: remoteNotificationsQueryKey(hostId, "all") });
 }
 
 export async function clearRemoteNotifications(hostId: string, queryClient: QueryClient): Promise<void> {
-	const { error } = await clientForHost(hostId).DELETE("/api/v1/notifications");
-	if (error) throw new Error(apiErrorMessage(error));
+	await clearNotifications(clientForHost(hostId));
 	await queryClient.invalidateQueries({ queryKey: ["remote-notifications", hostId] });
 }
 
 export async function clearRemoteNotification(hostId: string, id: string, queryClient: QueryClient): Promise<void> {
-	const { error, response } = await clientForHost(hostId).DELETE("/api/v1/notifications/{id}", {
-		params: { path: { id } },
-	});
-	if (error && response.status !== 404) throw new Error(apiErrorMessage(error));
+	await deleteNotification(clientForHost(hostId), id);
 	await queryClient.invalidateQueries({ queryKey: ["remote-notifications", hostId] });
 }
 

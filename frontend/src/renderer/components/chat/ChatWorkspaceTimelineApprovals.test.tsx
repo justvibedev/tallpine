@@ -23,8 +23,7 @@ import {
 } from "vitest";
 import { ChatWorkspace } from "./ChatWorkspace";
 import { chatFixture, chatFixtureEmpty, chatFixtureSettled } from "../../lib/chat-fixture";
-import { appI18n } from "../../i18n";
-import type { ConversationMessage } from "../../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
 import { STANDALONE_WORKSPACE_ID } from "../../types/workspace";
 import { writeChatComposerText } from "../../lib/chat-drafts";
 import { renderChat as render } from "../../test/render-chat";
@@ -741,8 +740,7 @@ describe("ChatWorkspace timeline", () => {
 		expect(screen.getByTestId("chat-conversation-panel")).not.toHaveAttribute("inert");
 	});
 
-	it("localizes the startup composer queue hint", async () => {
-		await appI18n.changeLanguage("zh-CN");
+	it("shows the startup composer queue hint", () => {
 		render(
 			<ChatWorkspace
 				snapshot={startingSnapshot("queued")}
@@ -750,7 +748,7 @@ describe("ChatWorkspace timeline", () => {
 				onResumeAgent={vi.fn()}
 			/>,
 		);
-		expect(screen.getByText("Codex 正在启动. 消息将按顺序发送")).toBeInTheDocument();
+		expect(screen.getByText("Codex is starting. Messages send in order")).toBeInTheDocument();
 	});
 
 	// The checklist keeps the working slot until the agent is up and its first

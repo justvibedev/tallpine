@@ -1,4 +1,4 @@
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import type { ConversationLocalEcho } from "../../hooks/conversation";
 import { useMemo } from "react";
 import { echoMatchesItem } from "./timeline-echoes";

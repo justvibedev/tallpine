@@ -1,6 +1,6 @@
 /** Builders that merge live sessions into workspace summaries. */
 import { type QueryClient } from "@tanstack/react-query";
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient, hasTrustedApiBaseUrl } from "../../lib/api-client";
 import { mockWorkspaces } from "../../lib/mock-data";
 import { usesPreviewWorkspaceData } from "../../lib/preview-mode";

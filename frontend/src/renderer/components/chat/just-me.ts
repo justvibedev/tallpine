@@ -1,4 +1,4 @@
-import { isSteer, type ConversationItem } from "../../types/conversation";
+import { isSteer, type ConversationItem } from "@tallpine/shared/chat/conversation-activity";
 import { foldWorkerRuns, isOwnerGroup, needsOwner } from "./fold-worker-runs";
 import type { TimelineGroup } from "./timeline-groups";
 

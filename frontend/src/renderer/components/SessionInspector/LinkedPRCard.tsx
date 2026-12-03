@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ArrowUpRight, GitPullRequest, Info } from "lucide-react";
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { ProductExternalLink } from "../ProductExternalLink";
 import { CopyButton } from "../chat/CopyButton";
 import { type SessionPRReference } from "../../hooks/useSessionScmSummary";

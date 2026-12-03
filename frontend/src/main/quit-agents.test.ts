@@ -77,7 +77,7 @@ describe("B753: what a quit does with the agents still running", () => {
 	});
 
 	it("asks with the count and maps each button to its choice", async () => {
-		const text = trayText("en");
+		const text = trayText();
 		const answers: Array<[number, string]> = [[0, "pause"], [1, "stop"], [2, "keep"], [3, "cancel"]];
 		for (const [response, choice] of answers) {
 			const show = vi.fn(async (_options: object) => ({ response }));
@@ -91,7 +91,7 @@ describe("B753: what a quit does with the agents still running", () => {
 	});
 
 	it("says Pause quits a daemon that outlives the app, and defaults to Keep Running there", async () => {
-		const text = trayText("en");
+		const text = trayText();
 		const owned = vi.fn(async (_options: object) => ({ response: 0 }));
 		await askQuitAgentsChoice(2, text, owned);
 		expect(owned.mock.calls[0][0]).toMatchObject({ defaultId: 0 });
@@ -109,13 +109,13 @@ describe("B753: what a quit does with the agents still running", () => {
 	it("tray Stop All Agents says when the background service cannot be reached", async () => {
 		const show = vi.fn(async (_options: object) => ({ response: 0 }));
 		const stopAll = vi.fn(async () => null);
-		await confirmAndStopAllAgents({ countRunning: async () => null, stopAll, text: trayText("en"), showMessageBox: show });
+		await confirmAndStopAllAgents({ countRunning: async () => null, stopAll, text: trayText(), showMessageBox: show });
 		expect(show.mock.calls[0][0]).toMatchObject({ message: "Tallpine could not reach its background service" });
 		expect(stopAll).not.toHaveBeenCalled();
 	});
 
 	it("tray Stop All Agents asks first and stops only when confirmed", async () => {
-		const text = trayText("en");
+		const text = trayText();
 		const stopAll = vi.fn(async () => ({ stopped: 2, failures: [] }));
 		const cancelled = vi.fn(async (_options: object) => ({ response: 1 }));
 		await confirmAndStopAllAgents({ countRunning: async () => 2, stopAll, text, showMessageBox: cancelled });
@@ -129,7 +129,7 @@ describe("B753: what a quit does with the agents still running", () => {
 	});
 
 	it("tray Stop All Agents says when nothing runs and when some would not stop", async () => {
-		const text = trayText("en");
+		const text = trayText();
 		const show = vi.fn(async (_options: object) => ({ response: 0 }));
 		const stopAll = vi.fn(async () => ({ stopped: 1, failures: ["a-2: busy"] }));
 		await confirmAndStopAllAgents({ countRunning: async () => 0, stopAll, text, showMessageBox: show });

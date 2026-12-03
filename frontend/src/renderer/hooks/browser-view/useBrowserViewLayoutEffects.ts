@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
-import type { BrowserNavState, BrowserTabState } from "../../../main/browser-view-host";
+import type { BrowserNavState, BrowserTabState } from "../../../shared/ipc-types/browser-view";
 import type { BrowserAnnotationActionInput } from "../../../shared/browser-annotations";
 import { subscribeBrowserOverlaySync } from "../../lib/browser-overlay-sync";
 import { useBrowserViewState } from "./useBrowserViewState";

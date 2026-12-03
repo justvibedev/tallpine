@@ -15,15 +15,8 @@ import { AutomationMessage } from "./AutomationMessage";
 import { FromAgent, hasNeedsYouMarker, relayedVia } from "./WorkerUpdates";
 import { TurnPlan } from "./TurnPlan";
 import { ElicitationHistory } from "./ElicitationDock";
-import {
-	activityPlan,
-	isCompaction,
-	isSteer,
-	type ConversationActivity,
-	type ConversationBranchPoint,
-	type ConversationItem,
-	type ConversationMessage,
-} from "../../types/conversation";
+import { type ConversationBranchPoint, type ConversationMessage } from "@tallpine/shared/chat/conversation";
+import { activityPlan, isCompaction, isSteer, type ConversationActivity, type ConversationItem } from "@tallpine/shared/chat/conversation-activity";
 import { ChatWorkspaceProps, MessageEditDraft } from "./ChatWorkspaceProps";
 import { itemKey } from "./timeline-echoes";
 

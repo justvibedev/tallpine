@@ -13,6 +13,7 @@ const { request, storage, stored } = vi.hoisted(() => {
  } };
 });
 vi.mock("../api", () => ({ apiRequest: request, ApiError: class extends Error {}, ATTACHMENT_REQUEST_TIMEOUT_MS: 1 }));
+vi.mock("../api/http", async () => ({ apiClient: (await import("../../test/requestBackedClient")).requestBackedClient(request) }));
 vi.mock("../config", () => ({ machineIdentity: () => "qa-host", authHeaders: () => ({}), httpBase: () => "http://qa-host" }));
 vi.mock("@react-native-async-storage/async-storage", () => ({ default: storage }));
 vi.mock("./conversationEvents", () => ({ subscribeConversationEvents: () => () => {} }));

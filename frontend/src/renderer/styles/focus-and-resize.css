@@ -1,0 +1,228 @@
+/* ── Global resize state (sidebar / inspector drag) ─────────────────────── */
+/* No grip is painted on resize handles — DO NOT restore
+   `body.is-resizing-x [data-slot="resize-handle"]::after` (rejected chrome). */
+body.is-resizing-x {
+	cursor: col-resize;
+	user-select: none;
+}
+
+body.is-resizing-x [data-slot="sidebar-gap"],
+body.is-resizing-x [data-slot="sidebar-container"],
+body.is-resizing-x [data-slot="inspector-gap"],
+body.is-resizing-x [data-slot="inspector-container"] {
+	transition: none;
+}
+
+/* Inspector rail geometry is plain CSS so a session switch paints the
+ * destination's open state and width in its first frame. Only an open/close
+ * inside the current session (data-motion="animated") slides. */
+[data-slot="inspector-container"][data-state="collapsed"] {
+	transform: translateX(100%);
+}
+
+[data-slot="inspector-gap"][data-motion="animated"],
+[data-slot="inspector-container"][data-motion="animated"] {
+	transition:
+		width var(--session-inspector-motion-duration, 300ms)
+			var(--session-inspector-motion-easing, ease-out),
+		transform var(--session-inspector-motion-duration, 300ms)
+			var(--session-inspector-motion-easing, ease-out);
+}
+
+/* Opening a settled (display: none) rail has no before-change style. */
+@starting-style {
+	[data-slot="inspector-container"][data-motion="animated"][data-state="expanded"] {
+		transform: translateX(100%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-slot="inspector-gap"][data-motion="animated"],
+	[data-slot="inspector-container"][data-motion="animated"] {
+		transition: none;
+	}
+}
+
+/* Browser is an automatic co-work canvas, while Summary/Reviews/Files retain
+ * the utility rail width. Interpolate the shared gap + panel boxes together;
+ * direct pointer resizing remains immediate. */
+.session-split[data-workspace-resizing="true"] [data-slot="inspector-gap"],
+.session-split[data-workspace-resizing="true"] [data-slot="inspector-container"] {
+	transition:
+		width var(--session-inspector-motion-duration, 300ms)
+			var(--session-inspector-motion-easing, ease-out),
+		max-width var(--session-inspector-motion-duration, 300ms)
+			var(--session-inspector-motion-easing, ease-out),
+		transform var(--session-inspector-motion-duration, 300ms)
+			var(--session-inspector-motion-easing, ease-out);
+}
+
+body.is-resizing-x .session-split[data-workspace-resizing="true"] [data-slot="inspector-gap"],
+body.is-resizing-x .session-split[data-workspace-resizing="true"] [data-slot="inspector-container"] {
+	transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.session-split[data-workspace-resizing="true"] [data-slot="inspector-gap"],
+	.session-split[data-workspace-resizing="true"] [data-slot="inspector-container"] {
+		transition: none;
+	}
+}
+
+/* Keep keyboard focus visible without adding a ring to the sidebar chrome.
+   Opt out elements that own their own fill (icon actions, brand, folder toggle,
+   NavRowHighlight hosts) so each new control does not need another !important. */
+.sidebar-focusless :focus-visible:not(.sidebar-icon-action):not([data-rail-brand]):not([data-project-folder]) {
+	background-color: var(--color-interactive-hover) !important;
+	outline: none !important;
+	box-shadow: none !important;
+}
+
+/* Icon-only trailing controls (project kebab/orchestrator, session pin/kill,
+   section "+") share the instant icon-button fill on hover and focus-visible. */
+.sidebar-focusless .sidebar-icon-action:focus-visible {
+	background-color: var(--color-interactive-hover) !important;
+}
+
+/* Growing NavRowHighlight owns the fill — don't paint a second focus slab on
+   the host or its inner focusable (session open button). */
+.sidebar-focusless .group\/nav-row:focus-visible,
+.sidebar-focusless .group\/nav-row :focus-visible {
+	background-color: transparent !important;
+}
+
+/* Folder disclosure hit-target sits over the icon, outside the nav-row host —
+   never paint the sidebar focus fill on it. */
+.sidebar-focusless [data-project-folder]:focus-visible {
+	background-color: transparent !important;
+}
+
+/* Brand → home is opted out of the wash above; still needs a keyboard cue.
+   Beats the global `:focus-visible { outline: none !important }` via specificity. */
+.sidebar-focusless [data-rail-brand]:focus-visible {
+	outline: 2px solid color-mix(in oklab, var(--color-ring) 55%, transparent) !important;
+	outline-offset: 2px !important;
+	background-color: transparent !important;
+	box-shadow: none !important;
+}
+
+/* Keyboard focus for the growing pill: focus-visible only (not focus-within),
+   so a mouse click on Pinned / footer rows does not leave the pill stuck on.
+   Project folder toggle + trailing actions live outside the nav-row host but
+   inside data-project-drag-row — light that project's pill from there too. */
+.group\/nav-row:focus-visible [data-nav-row-highlight-idle],
+.group\/nav-row:has(:focus-visible) [data-nav-row-highlight-idle],
+[data-project-drag-row]:has(:focus-visible) [data-nav-row-highlight-idle] {
+	width: 100%;
+	height: 100%;
+	opacity: 1;
+}
+
+/* Project label/icon go foreground whenever the project's pill is lit, including
+   when the pointer or keyboard focus is on a trailing action outside the nav button. */
+[data-project-drag-row]:has(:focus-visible) :is([data-project-label], [data-project-folder-visual]) {
+	color: var(--color-foreground);
+}
+
+/* Fine-pointer hover only: row highlight grow, folder↔chevron swap, session
+   action reveal. Touch must not sticky-hover; keyboard uses focus-visible above.
+   Folder/chevron/actions use `scale`/`rotate` (not `transform`) so Tailwind v4
+   utilities are actually overridden on hover. */
+@media (hover: hover) and (pointer: fine) {
+	/* Per-row host. Project trailing actions / folder toggle sit outside the
+	   nav button but inside data-project-drag-row — require that row's :hover
+	   so expanded sessions under the same menu-item are not all lit at once. */
+	.group\/nav-row:hover [data-nav-row-highlight-idle],
+	.group\/menu-item:not([data-dragging="true"]) [data-project-drag-row]:hover [data-nav-row-highlight-idle] {
+		width: 100%;
+		height: 100%;
+		opacity: 1;
+	}
+
+	/* 1.2 + 3.2 — contextual folder/chevron; scale animates, opacity snaps; skip while drag ghost */
+	.group\/menu-item:hover:not([data-dragging="true"]) [data-project-folder-icon] {
+		scale: 0.8;
+		opacity: 0;
+	}
+
+	.group\/menu-item:hover:not([data-dragging="true"]) [data-project-chevron-icon] {
+		scale: 1;
+		opacity: 1;
+	}
+
+	.group\/menu-item:hover:not([data-dragging="true"]) [data-project-folder-visual][data-expanded] [data-project-chevron-icon] {
+		rotate: 90deg;
+	}
+
+	.group\/menu-item:not([data-dragging="true"]) [data-project-drag-row]:hover :is([data-project-label], [data-project-folder-visual]) {
+		color: var(--color-foreground);
+	}
+
+	.group\/session-row:hover [data-session-action-buttons],
+	.group\/scratchpad:hover [data-scratchpad-archive-action] {
+		scale: 1;
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	.group\/session-row:hover [data-session-message-age] {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-nav-row-highlight] {
+		width: 100% !important;
+		height: 100% !important;
+	}
+}
+
+/* A reorder can leave its source row, so lock the renderer cursor until the
+   drag ends or is cancelled. */
+html.sidebar-reordering,
+html.sidebar-reordering * {
+	cursor: grabbing !important;
+}
+
+/* No blue focus rings anywhere — hover/active carry interaction feedback.
+   !important beats Tailwind focus / focus-visible ring and outline utilities. */
+:focus,
+:focus-visible {
+	outline: none !important;
+	outline-offset: 0 !important;
+	--tw-ring-shadow: 0 0 #0000 !important;
+	--tw-ring-offset-shadow: 0 0 #0000 !important;
+	--tw-ring-color: transparent !important;
+}
+:focus-visible {
+	box-shadow: none !important;
+}
+
+/* Expanded-only sidebar chrome waits for the rail width transition to finish
+ * before painting, so tap-to-expand does not flash labels inside the narrow
+ * collapsed rail. */
+.sidebar-expanded-chrome {}
+[data-slot="sidebar-container"][data-expanded-chrome="hidden"] .sidebar-expanded-chrome {
+	opacity: 0;
+	pointer-events: none;
+}
+[data-slot="sidebar-container"][data-expanded-chrome="visible"] .sidebar-expanded-chrome {
+	opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tallpine-startup-logo,
+	.tallpine-startup-checklist__row {
+		animation: none;
+	}
+
+	.tallpine-install-progress__bar {
+		animation: none;
+		width: 60%;
+	}
+
+	[data-slot="command-dialog-overlay"],
+	[data-slot="command-dialog-content"] {
+		animation: none;
+	}
+}

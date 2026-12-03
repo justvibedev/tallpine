@@ -7,7 +7,8 @@ import { screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatWorkspace } from "./ChatWorkspace";
 import { chatFixtureEmpty } from "../../lib/chat-fixture";
-import type { ConversationMessage, ConversationSnapshot } from "../../types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { renderChat as render } from "../../test/render-chat";
 
 const message = (id: string, role: "user" | "assistant", sequence: number, text: string): ConversationMessage => ({

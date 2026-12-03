@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { vi } from "vitest";
 import { useFilesTopbarHost } from "./files-topbar-host";
-import type { BrowserAgentActivityState } from "../../main/browser-view-host";
+import type { BrowserAgentActivityState } from "../../shared/ipc-types/browser-view";
 
 
 const artifactFeedbackConsumes = vi.hoisted(() => [] as number[]);

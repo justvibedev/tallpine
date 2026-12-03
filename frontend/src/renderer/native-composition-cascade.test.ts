@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readRendererCss } from "./test/renderer-css";
 
 /**
  * The live browser page renders as a native WebContentsView *behind* the
@@ -17,7 +16,7 @@ import { describe, expect, it } from "vitest";
  * cascade.
  */
 
-const css = readFileSync(resolve(process.cwd(), "src/renderer/styles.css"), "utf8");
+const css = readRendererCss();
 
 const NATIVE_COMPOSITION = 'html[data-native-browser-composition="true"]';
 const LIVE_PAGE = '.browser-panel[data-browser-native-page="live"]';

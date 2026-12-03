@@ -1,3 +1,4 @@
+import type { JsonBody } from "@tallpine/shared/client/api-client";
 import type { ServerConfig } from "../config";
 import { API, ATTACHMENT_REQUEST_TIMEOUT_MS, RESUME_REQUEST_TIMEOUT_MS, req } from "./http";
 import { mapSession } from "./normalize";
@@ -7,14 +8,6 @@ import type { DashboardPR, DashboardSession, OrchestratorLink, SessionMode } fro
 
 export async function killSession(cfg: ServerConfig, id: string): Promise<void> {
 	await req(cfg, `${API}/sessions/${encodeURIComponent(id)}/kill`, { method: "POST" });
-}
-
-/** Rename the worker shown on the board without changing its conversation history. */
-export async function renameSession(cfg: ServerConfig, id: string, displayName: string): Promise<void> {
-	await req(cfg, `${API}/sessions/${encodeURIComponent(id)}`, {
-		method: "PATCH",
-		body: JSON.stringify({ displayName }),
-	});
 }
 
 export async function pinSession(cfg: ServerConfig, id: string): Promise<void> {
@@ -101,10 +94,8 @@ export async function spawnSession(
 	return mapSession(data?.session ?? data);
 }
 
-export type SpawnAttachmentInput = {
-	mimeType: string;
-	data: string;
-};
+/** One file attached to a spawn, as the spawn request schema types it. */
+export type SpawnAttachmentInput = NonNullable<JsonBody<"/api/v1/sessions", "post">["attachments"]>[number];
 
 export async function getSession(cfg: ServerConfig, id: string): Promise<DashboardSession> {
 	const res = await req(cfg, `${API}/sessions/${encodeURIComponent(id)}`);
@@ -160,27 +151,6 @@ export async function launchOrchestrator(
 		isTerminal: false,
 		mode: o.mode === "tui" ? "tui" : o.mode === "chat" ? "chat" : mode,
 	};
-}
-
-export type EndLaneResult = {
-	/** Orchestrator the lane's live workers moved to; empty for a dry run. */
-	orchestrator: string;
-	/** Live workers that moved (dry run: that would move). */
-	workers: string[];
-};
-
-/**
- * Remove a lane orchestrator and hand its live workers to the default one. With
- * `dryRun` nothing changes: the daemon lists the workers that would move, or
- * refuses when the lane's worktree holds unsaved work.
- */
-export async function endLane(cfg: ServerConfig, sessionId: string, options: { dryRun?: boolean } = {}): Promise<EndLaneResult> {
-	const res = await req(cfg, `${API}/orchestrators/end`, {
-		method: "POST",
-		body: JSON.stringify({ sessionId, dryRun: options.dryRun || undefined }),
-	});
-	const data = await res.json();
-	return { orchestrator: data?.orchestrator ?? "", workers: Array.isArray(data?.workers) ? data.workers : [] };
 }
 
 /** Replace an orchestrator with a fresh one that continues from its newest state note. Returns the successor's id. */

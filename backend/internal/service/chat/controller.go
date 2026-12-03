@@ -86,7 +86,7 @@ type Store interface {
 	SettleOrphanedTurns(ctx context.Context, session domain.SessionID, now time.Time) error
 	SettleOrphanedRunningTurns(ctx context.Context, session domain.SessionID, now time.Time) error
 	SettleUnboundRunningTurn(ctx context.Context, conversationID string, session domain.SessionID, turnID string, now time.Time) error
-	CleanupOwnedControllerWork(ctx context.Context, session domain.SessionID, conversationID, generation string, now time.Time) (bool, error)
+	CleanupOwnedControllerWork(ctx context.Context, session domain.SessionID, conversationID, generation string, now time.Time) (bool, []domain.UndeliveredMessage, error)
 	CleanupOwnedReviewControllerWork(ctx context.Context, reviewID, conversationID, generation string, now time.Time) (bool, error)
 	ListVisibleRunningTurnProviderIDs(ctx context.Context, conversationID string) ([]string, error)
 	ListVisibleRunningTurns(ctx context.Context, conversationID string) ([]domain.ConversationTurn, error)
@@ -243,6 +243,10 @@ type Controller struct {
 	// onTurnEnded runs after a primary turn ends; thrash is the agent's
 	// compaction-thrash stop text, if that ended it (B736).
 	onTurnEnded func(ctx context.Context, c *Controller, providerTurnID, thrash string)
+	// onUndelivered gets the queued messages this controller failed when it
+	// ended; undeliveredHeld keeps them until their transaction commits.
+	onUndelivered   func(target domain.SessionID, messages []domain.UndeliveredMessage)
+	undeliveredHeld []domain.UndeliveredMessage
 
 	// sendMu serializes command dispatch so only one operation mutates the
 	// provider conversation at a time.
@@ -319,6 +323,10 @@ type Controller struct {
 	// after a daemon restart or controller replacement a still-open form is not
 	// known here, and sends fall back to queueing.
 	openInputs map[string]string
+	// openTools are the running primary turn's tool calls already reported to
+	// lifecycle as started, so a provider's repeated started snapshots of one
+	// call report it once. See reportToolActivity.
+	openTools map[string]string
 	// Provider calls keep automatic hibernation out without blocking explicit Kill.
 	operations int
 	// ackedTurnID is the turn the PROVIDER has confirmed it started, which lags
@@ -339,6 +347,9 @@ type Controller struct {
 	// cancelQueuedAt is set when the user interrupts, and is the cutoff for the
 	// queue that interrupt cancels. Zero means nothing is being cancelled.
 	cancelQueuedAt time.Time
+	// redeliverQueued is set by interrupt-to-deliver: the interrupted turn
+	// releases the queue instead of holding it like other non-completed turns.
+	redeliverQueued bool
 	// handoff closes source-controller intake while ownership is being changed.
 	// Interface drain keeps dispatching accepted rows; interface interrupt and an
 	// idle branch mutation stop dispatch entirely. The target controller is not

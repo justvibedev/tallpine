@@ -14,10 +14,10 @@ import { useSessionInterfaceTransitionStatus } from "../../hooks/useSessionInter
 import { refreshConversation } from "../../hooks/conversation";
 import { discardCapturedPendingFileAttachments } from "../../hooks/useFileAttachments";
 import { useRemoteSessionProjectKind, useWorkspaceQuery, useWorkspaceSession, workspaceQueryKeyForHost } from "../../hooks/useWorkspaceQuery";
-import { apiErrorMessage } from "../../lib/api-client";
 import { clientForSessionHost } from "../../lib/host-clients";
 import { useHostConnection } from "../../hooks/useHostConnection";
 import { sessionReviewsQueryKey } from "../../lib/session-reviews";
+import { getSessionReviews } from "@tallpine/shared/client/reviews";
 import { sessionUiKey } from "../../lib/hosts";
 import { filesProjectKind } from "../../lib/files-review-selection";
 import { tallpineBridge } from "../../lib/bridge";
@@ -31,6 +31,7 @@ import { inspectorIsOpen, useResolvedTheme, useUiStore } from "../../stores/ui-s
 import { useSideChatsAvailable } from "../../lib/side-chats";
 import { SessionViewProps, BrowserPopOutState, CenterFileOpenRequest, ReviewsResponse } from "./session-view-types";
 import { EMPTY_AUXILIARY_TAB_ORDER, reviewerTerminalFromReviews } from "./session-view-helpers";
+import { readStoredFilesDiffSplit } from "../../lib/files-diff-style";
 
 /** Session lookup, host connection, interface mode and session-scoped UI state for SessionView. */
 export function useSessionViewData(props: SessionViewProps) {
@@ -185,7 +186,7 @@ export function useSessionViewData(props: SessionViewProps) {
 		phase: "docked",
 	});
 	const [filesPoppedOut, setFilesPoppedOut] = useState(false);
-	const [filesSplit, setFilesSplit] = useState(() => window.localStorage.getItem("ao.files.diffStyle") === "split");
+	const [filesSplit, setFilesSplit] = useState(readStoredFilesDiffSplit);
 	const [artifactRequestsBySession, setArtifactRequestsBySession] = useState<Record<string, ArtifactOpenRequest>>({});
 	const [fileTabsBySession, setFileTabsBySession] = useState<Record<string, SessionFileTabState>>({});
 	const fileTabs = fileTabsBySession[uiSessionId] ?? EMPTY_SESSION_FILE_TABS;
@@ -297,11 +298,7 @@ export function useSessionViewData(props: SessionViewProps) {
 			return data?.reviews?.some((review) => review.status === "running") ? 2500 : false;
 		},
 		queryFn: async () => {
-			const { data, error } = await clientForSessionHost(hostId).GET("/api/v1/sessions/{sessionId}/reviews", {
-				params: { path: { sessionId } },
-			});
-			if (error) throw new Error(apiErrorMessage(error, "Unable to load reviews"));
-			return data ?? ({ reviewerHandleId: "", reviews: [], runs: [], activeReviewers: [], queuedReviews: [] } satisfies ReviewsResponse);
+			return getSessionReviews(clientForSessionHost(hostId), sessionId);
 		},
 	});
 	const reviewerSwitchPending = useIsMutating({

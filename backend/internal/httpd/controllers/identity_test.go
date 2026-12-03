@@ -16,7 +16,7 @@ func identityServer(t *testing.T, hostID string) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		HostID: hostID,
+		MobileDeps: httpd.MobileDeps{HostID: hostID},
 	}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv

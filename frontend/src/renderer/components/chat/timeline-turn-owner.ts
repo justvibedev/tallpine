@@ -1,4 +1,6 @@
-import type { ConversationItem, ConversationSnapshot, ConversationTurn } from "../../types/conversation";
+import type { ConversationTurn } from "@tallpine/shared/chat/conversation";
+import type { ConversationItem } from "@tallpine/shared/chat/conversation-activity";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 
 /**
  * Which turn's transcript block an item belongs in, when that is not simply

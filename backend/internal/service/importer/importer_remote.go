@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	tallpineprocess "tallpine.eu/tallpine/backend/internal/process"
 )
 
@@ -35,7 +35,7 @@ func validateImportRemoteURL(raw string) error {
 	}
 	hasDisallowedUserinfo := parsed.User != nil && scheme != "ssh"
 	if hasDisallowedUserinfo || ((scheme == "http" || scheme == "https") && parsed.RawQuery != "") || hasPassword || hasSensitiveImportRemoteQuery(parsed) {
-		return apierr.Invalid("GIT_URL_CONTAINS_CREDENTIALS", "Use your configured Git credentials or an SSH URL instead of putting credentials in the repository URL.", nil)
+		return apperr.Invalid("GIT_URL_CONTAINS_CREDENTIALS", "Use your configured Git credentials or an SSH URL instead of putting credentials in the repository URL.", nil)
 	}
 	switch scheme {
 	case "file":
@@ -66,7 +66,7 @@ func hasSensitiveImportRemoteQuery(parsed *url.URL) bool {
 }
 
 func invalidImportRemoteURL() error {
-	return apierr.Invalid("INVALID_GIT_URL", "Enter a valid HTTPS, SSH, Git, or file repository URL.", nil)
+	return apperr.Invalid("INVALID_GIT_URL", "Enter a valid HTTPS, SSH, Git, or file repository URL.", nil)
 }
 
 var importGhOutputFunc = importGhOutput

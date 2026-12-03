@@ -3,7 +3,7 @@
 import { type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { sessionUiKey } from "../../lib/hosts";
 import type { ChatDraftExcerptReference } from "../../lib/chat-drafts";
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { ConversationSwitchDisplay } from "./conversation-types";
 
 export const conversationQueryRoot = ["conversation"] as const;

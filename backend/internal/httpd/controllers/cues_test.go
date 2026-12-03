@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 	cuesvc "tallpine.eu/tallpine/backend/internal/service/cue"
 	shelltermsvc "tallpine.eu/tallpine/backend/internal/service/shellterm"
 )
@@ -72,7 +72,7 @@ func (f *fakeCueService) Invoke(_ context.Context, cueID domain.CueID, input cue
 	f.gotCueID = cueID
 	f.gotInvoke = input
 	if f.enforceLoopback && !input.AllowDirectCommand {
-		return cuesvc.InvokeResult{}, apierr.Forbidden("CUE_COMMAND_LOOPBACK_REQUIRED", "Command Cues can only run through the local daemon")
+		return cuesvc.InvokeResult{}, apperr.Forbidden("CUE_COMMAND_LOOPBACK_REQUIRED", "Command Cues can only run through the local daemon")
 	}
 	return f.invoked, f.err
 }
@@ -80,7 +80,7 @@ func (f *fakeCueService) Invoke(_ context.Context, cueID domain.CueID, input cue
 func newCueTestServer(t *testing.T, svc controllers.CueService) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Cues: svc}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{BacklogDeps: httpd.BacklogDeps{Cues: svc}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -178,9 +178,9 @@ func TestCuesAPI_CreateSurfacesServiceErrors(t *testing.T) {
 		err  error
 		want int
 	}{
-		{"invalid input", apierr.Invalid("INVALID_CUE_NAME", "bad name", nil), http.StatusBadRequest},
-		{"unknown project", apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project"), http.StatusNotFound},
-		{"duplicate name", apierr.Conflict("CUE_NAME_EXISTS", "duplicate", nil), http.StatusConflict},
+		{"invalid input", apperr.Invalid("INVALID_CUE_NAME", "bad name", nil), http.StatusBadRequest},
+		{"unknown project", apperr.NotFound("PROJECT_NOT_FOUND", "Unknown project"), http.StatusNotFound},
+		{"duplicate name", apperr.Conflict("CUE_NAME_EXISTS", "duplicate", nil), http.StatusConflict},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -229,8 +229,8 @@ func TestCuesAPI_UpdateSurfacesServiceErrors(t *testing.T) {
 		err  error
 		want int
 	}{
-		{"unknown cue", apierr.NotFound("CUE_NOT_FOUND", "Unknown cue"), http.StatusNotFound},
-		{"duplicate name", apierr.Conflict("CUE_NAME_EXISTS", "duplicate", nil), http.StatusConflict},
+		{"unknown cue", apperr.NotFound("CUE_NOT_FOUND", "Unknown cue"), http.StatusNotFound},
+		{"duplicate name", apperr.Conflict("CUE_NAME_EXISTS", "duplicate", nil), http.StatusConflict},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -260,7 +260,7 @@ func TestCuesAPI_DeleteReturnsNoContent(t *testing.T) {
 }
 
 func TestCuesAPI_DeleteUnknownCueReturnsNotFound(t *testing.T) {
-	svc := &fakeCueService{err: apierr.NotFound("CUE_NOT_FOUND", "Unknown cue")}
+	svc := &fakeCueService{err: apperr.NotFound("CUE_NOT_FOUND", "Unknown cue")}
 	srv := newCueTestServer(t, svc)
 
 	body, status, _ := doRequest(t, srv, "DELETE", "/api/v1/cues/cue-ghost", "")
@@ -294,7 +294,7 @@ func TestCuesAPI_InvokeMessagesSession(t *testing.T) {
 func newCueLANTestServer(t *testing.T, svc controllers.CueService) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	router := httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{Cues: svc}, httpd.ControlDeps{})
+	router := httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{BacklogDeps: httpd.BacklogDeps{Cues: svc}}, httpd.ControlDeps{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		router.ServeHTTP(w, r.WithContext(requestscope.WithLAN(r.Context())))
 	}))
@@ -361,7 +361,7 @@ func TestCuesAPI_LANUpdateMissingCueReturnsNotFound(t *testing.T) {
 		`{"name":"Tests","type":"agent","prompt":"Run tests"}`,
 		`{"name":"Tests","type":"command","command":"pnpm test"}`,
 	} {
-		svc := &fakeCueService{err: apierr.NotFound("CUE_NOT_FOUND", "Unknown cue")}
+		svc := &fakeCueService{err: apperr.NotFound("CUE_NOT_FOUND", "Unknown cue")}
 		srv := newCueLANTestServer(t, svc)
 		response, status, _ := doRequest(t, srv, "PATCH", "/api/v1/cues/cue-missing", body)
 		if status != http.StatusNotFound || !strings.Contains(string(response), "CUE_NOT_FOUND") {
@@ -436,8 +436,8 @@ func TestCuesAPI_InvokeSurfacesServiceErrors(t *testing.T) {
 		err  error
 		want int
 	}{
-		{"unknown cue", apierr.NotFound("CUE_NOT_FOUND", "Unknown cue"), http.StatusNotFound},
-		{"spawn failure", apierr.Conflict("AGENT_BINARY_NOT_FOUND", "missing", nil), http.StatusConflict},
+		{"unknown cue", apperr.NotFound("CUE_NOT_FOUND", "Unknown cue"), http.StatusNotFound},
+		{"spawn failure", apperr.Conflict("AGENT_BINARY_NOT_FOUND", "missing", nil), http.StatusConflict},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

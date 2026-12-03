@@ -7,7 +7,7 @@ import { cn } from "../../../lib/utils";
 import { splitClaudeModels } from "../../../lib/agent-model-choices";
 import { Switch } from "../../ui/switch";
 import { ModelMenuChoices } from "../ModelMenuChoices";
-import type { ChatConfigOption, ChatConfigOptionValue } from "../../../types/conversation";
+import type { ChatConfigOption, ChatConfigOptionValue } from "@tallpine/shared/chat/conversation-snapshot";
 import { isPlanMode, isPlanChoice, optionIsEnabled, choiceIsEnabled, executionModeLabel, isPlanBinary, optionCurrentLabel, isModelOption, focusModelSearch } from "./config-options";
 import { TRIGGER_CLASS, CHAT_MENU_CLASS } from "./approval-copy";
 import { Picker } from "./composer-menu";

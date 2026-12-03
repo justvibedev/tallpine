@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ProjectSettingsSection } from "@tallpine/product-ui";
-import type { components } from "../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import type { ClaudeAutoMemory, ClaudePlugins, ProjectLocalFieldsDraft } from "../../lib/project-local-fields";
 import { useSkillsFilter } from "./SkillsFilter";
 import { effectNote, roleValues, SKILL_ROLES, SkillRoleHeader, SkillRoleRow, type SkillRole, type SkillRoleValue } from "./SkillRoleRow";

@@ -36,7 +36,7 @@ func newBacklogSpawnServer(t *testing.T, spawner func(*backlogsvc.Service) contr
 	backlog := backlogsvc.New(backlogsvc.Deps{Store: s})
 	svc := newFakeSessionService()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	deps := httpd.APIDeps{Sessions: svc, BacklogSpawner: spawner(backlog)}
+	deps := httpd.APIDeps{BacklogDeps: httpd.BacklogDeps{BacklogSpawner: spawner(backlog)}, SessionsDeps: httpd.SessionsDeps{Sessions: svc}}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, log, nil, deps, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv, svc, backlog
@@ -260,7 +260,7 @@ func TestSpawnWithBacklogPlanInPlaceAttachesAuthor(t *testing.T) {
 	})
 	svc := newFakeSessionService()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, log, nil, httpd.APIDeps{Sessions: svc, BacklogSpawner: backlog}, httpd.ControlDeps{}))
+	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{AllowedOrigins: []string{"app://renderer"}}, log, nil, httpd.APIDeps{BacklogDeps: httpd.BacklogDeps{BacklogSpawner: backlog}, SessionsDeps: httpd.SessionsDeps{Sessions: svc}}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	item, err := backlog.Create(ctx, "tp", human(), backlogsvc.CreateInput{Title: "Share seats", Scope: "pr"})
 	if err != nil {

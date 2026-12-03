@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // RunService owns backlog run mode: the durable run, its plan and per-item
@@ -67,7 +67,7 @@ func (s *RunService) Start(ctx context.Context, projectID domain.ProjectID, acto
 		return RunView{}, err
 	}
 	if actor.Kind != domain.BacklogOriginHuman && actor.Kind != domain.BacklogOriginOrchestrator {
-		return RunView{}, apierr.Forbidden("BACKLOG_RUN_FORBIDDEN", "Only the owner or the orchestrator can start a run")
+		return RunView{}, apperr.Forbidden("BACKLOG_RUN_FORBIDDEN", "Only the owner or the orchestrator can start a run")
 	}
 	selection, err := s.validateSelection(ctx, projectID, in)
 	if err != nil {
@@ -88,7 +88,7 @@ func (s *RunService) Start(ctx context.Context, projectID domain.ProjectID, acto
 		if err := s.notifyOrchestrator(ctx, projectID, runRequestedText(run)); err != nil {
 			s.cancelUndelivered(ctx, run)
 			if errors.Is(err, ErrNoOrchestrator) {
-				return RunView{}, apierr.Conflict("BACKLOG_RUN_NO_ORCHESTRATOR", "The project has no running orchestrator to plan the run", nil)
+				return RunView{}, apperr.Conflict("BACKLOG_RUN_NO_ORCHESTRATOR", "The project has no running orchestrator to plan the run", nil)
 			}
 			return RunView{}, err
 		}
@@ -164,7 +164,7 @@ func (s *RunService) List(ctx context.Context, projectID domain.ProjectID, openO
 func (s *RunService) getRun(ctx context.Context, projectID domain.ProjectID, ref string) (domain.BacklogRun, error) {
 	seq, err := strconv.ParseInt(strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(ref), "R"), "r"), 10, 64)
 	if err != nil || seq < 1 {
-		return domain.BacklogRun{}, apierr.Invalid("INVALID_BACKLOG_RUN_REF", "Run ref must look like R3", nil)
+		return domain.BacklogRun{}, apperr.Invalid("INVALID_BACKLOG_RUN_REF", "Run ref must look like R3", nil)
 	}
 	run, ok, err := s.store.GetBacklogRun(ctx, projectID, seq)
 	if err != nil {
@@ -181,15 +181,15 @@ func mapRunError(err error) error {
 	case err == nil:
 		return nil
 	case errors.Is(err, domain.ErrBacklogRunNotFound):
-		return apierr.NotFound("BACKLOG_RUN_NOT_FOUND", "Unknown backlog run")
+		return apperr.NotFound("BACKLOG_RUN_NOT_FOUND", "Unknown backlog run")
 	case errors.Is(err, domain.ErrBacklogRunOpen):
-		return apierr.Conflict("BACKLOG_RUN_OPEN", "The project already has an open run; stop it or wait for it to finish", nil)
+		return apperr.Conflict("BACKLOG_RUN_OPEN", "The project already has an open run; stop it or wait for it to finish", nil)
 	case errors.Is(err, domain.ErrBacklogRunWorkerCap):
-		return apierr.Conflict("BACKLOG_RUN_WORKER_CAP", cleanMsg(err), nil)
+		return apperr.Conflict("BACKLOG_RUN_WORKER_CAP", cleanMsg(err), nil)
 	case errors.Is(err, domain.ErrBacklogRunTransition):
-		return apierr.Conflict("BACKLOG_RUN_TRANSITION", cleanMsg(err), nil)
+		return apperr.Conflict("BACKLOG_RUN_TRANSITION", cleanMsg(err), nil)
 	case errors.Is(err, domain.ErrBacklogRunInvalid):
-		return apierr.Invalid("INVALID_BACKLOG_RUN", cleanMsg(err), nil)
+		return apperr.Invalid("INVALID_BACKLOG_RUN", cleanMsg(err), nil)
 	}
 	return mapError(err)
 }

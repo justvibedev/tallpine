@@ -1,12 +1,12 @@
 import type { SessionProvisionStep, WorkspaceSession } from "../../types/workspace";
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 import { useMemo, useRef } from "react";
 import { sessionBranchPresentation } from "../../lib/session-branch";
 import { chatDraftScopeKey, type ChatDraftScope } from "../../lib/chat-drafts";
 import { createTerminalMux, muxUrlFromApiBase } from "../../lib/terminal-mux";
 import { agentLabel } from "../../lib/agent-options";
 import { continuableTurnId } from "./ChatWorkspaceProps";
-import { activeTurn } from "../../types/conversation";
+import { activeTurn } from "@tallpine/shared/chat/selectors";
 
 /**
  * Startup, provisioning and continue-turn state derived from the controller and session.

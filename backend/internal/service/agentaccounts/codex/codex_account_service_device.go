@@ -5,8 +5,8 @@ import (
 	"errors"
 	"strings"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 )
 
@@ -69,7 +69,7 @@ func (s *Service) WarmCodexAccounts() {
 // never starts Codex or inspects the device-global credential.
 func (s *Service) WaitCodexAccountStoreReady(ctx context.Context) error {
 	if s.codexAccounts == nil {
-		return apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
+		return apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
 	}
 	err := s.codexAccounts.waitAccountStore(ctx)
 	if err == nil {
@@ -79,7 +79,7 @@ func (s *Service) WaitCodexAccountStoreReady(ctx context.Context) error {
 	if !errors.As(err, &failure) {
 		return err
 	}
-	return apierr.New(apierr.KindUnavailable, "CODEX_ACCOUNT_SETUP_INCOMPLETE", "Codex account setup did not complete", map[string]any{
+	return apperr.New(apperr.KindUnavailable, "CODEX_ACCOUNT_SETUP_INCOMPLETE", "Codex account setup did not complete", map[string]any{
 		"reasonCode": failure.reason, "retryable": failure.retryable,
 	})
 }
@@ -126,7 +126,7 @@ func (s *Service) EnsureCodexDeviceAccountReconciled(ctx context.Context) error 
 	if strings.TrimSpace(reason) == "" {
 		reason = "account_reconciliation_unavailable"
 	}
-	return apierr.New(apierr.KindUnavailable, "CODEX_DEVICE_ACCOUNT_UNVERIFIED", "The device Codex account could not be verified", map[string]any{
+	return apperr.New(apperr.KindUnavailable, "CODEX_DEVICE_ACCOUNT_UNVERIFIED", "The device Codex account could not be verified", map[string]any{
 		"reasonCode": reason, "retryable": retryable,
 	})
 }
@@ -135,7 +135,7 @@ func (s *Service) EnsureCodexDeviceAccountReconciled(ctx context.Context) error 
 // of the credential mutation path for the complete transaction.
 func (s *Service) BeginCodexAccountMutation(ctx context.Context) error {
 	if s.codexAccounts == nil {
-		return apierr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
+		return apperr.Unavailable("CODEX_ACCOUNT_MANAGEMENT_UNAVAILABLE", "Codex account management is unavailable")
 	}
 	_, err := s.codexAccounts.acquireAccountMutation(ctx)
 	return err

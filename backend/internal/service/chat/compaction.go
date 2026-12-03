@@ -271,7 +271,7 @@ func (s *Service) ContextBreakdown(ctx context.Context, id domain.SessionID) (do
 	return s.runningContextBreakdown(ctx, id)
 }
 
-// ModelUsage returns the session's cumulative token spend by model.
+// modelUsageTotals returns the session's cumulative token spend by model.
 //
 // Harnesses that report per-turn spend by model (Claude) fill the per-model
 // ledger directly. Harnesses that only report cumulative conversation totals
@@ -279,7 +279,7 @@ func (s *Service) ContextBreakdown(ctx context.Context, id domain.SessionID) (do
 // has tokens the totals are attributed to the session's resolved model instead
 // of reading as no usage. A ledger row that carries only credits (Kiro) gets
 // the totals merged into it, so one row shows credits and tokens together.
-func (s *Service) ModelUsage(ctx context.Context, id domain.SessionID) ([]domain.ModelUsage, error) {
+func (s *Service) modelUsageTotals(ctx context.Context, id domain.SessionID) ([]domain.ModelUsage, error) {
 	if _, err := s.requireChatSession(ctx, id); err != nil {
 		return nil, err
 	}

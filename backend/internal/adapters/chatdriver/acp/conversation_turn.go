@@ -198,6 +198,9 @@ func (c *conversation) StartDeferredTurn(providerTurnID string) error {
 }
 
 func (c *conversation) runTurn(ctx context.Context, sessionID string, turn preparedTurn) {
+	c.mu.Lock()
+	c.turnChargedByInfo = false
+	c.mu.Unlock()
 	c.emit(ports.ChatEvent{Kind: ports.ChatEventTurnStarted, ProviderTurnID: turn.id})
 	c.emit(ports.ChatEvent{Kind: ports.ChatEventControllerState, ControllerState: ports.ChatControllerBusy})
 	// ACP message ids are opaque idempotency/correlation keys. Preserve Tallpine's
@@ -289,7 +292,10 @@ func (c *conversation) finishPrompt(
 			}
 		}
 		models := quotaModelUsage(resp.Meta)
-		if c.turnUsage != nil {
+		c.mu.Lock()
+		chargedByInfo := c.turnChargedByInfo
+		c.mu.Unlock()
+		if c.turnUsage != nil && !chargedByInfo {
 			models = append(models, c.turnUsage(resp.Meta, c.configOptionCurrent("model"))...)
 		}
 		if len(models) > 0 {

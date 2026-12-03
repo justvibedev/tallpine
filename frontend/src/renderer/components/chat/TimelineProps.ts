@@ -3,7 +3,7 @@ import type { ChatDraftExcerptReference, ChatDraftScope } from "../../lib/chat-d
 import type { ChatRetryControl, ChatWorkspaceProps } from "./ChatWorkspaceProps";
 import type { ConversationLocalEcho } from "../../hooks/conversation";
 import type { SessionStartup } from "./SessionStartup";
-import type { ConversationSnapshot } from "../../types/conversation";
+import type { ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
 
 /** Props of the conversation Timeline. */
 

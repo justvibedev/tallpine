@@ -19,7 +19,7 @@ import { highlight } from "../../src/renderer/lib/code-highlight";
 import { createEventTransport } from "../../src/renderer/lib/event-transport";
 import { useUiStore } from "../../src/renderer/stores/ui-store";
 import { setApiBaseUrl } from "../../src/renderer/lib/api-client";
-import type { ConversationMessage } from "../../src/renderer/types/conversation";
+import type { ConversationMessage } from "@tallpine/shared/chat/conversation";
 import "../../src/renderer/styles.css";
 
 const root = createRoot(document.getElementById("performance-root")!);

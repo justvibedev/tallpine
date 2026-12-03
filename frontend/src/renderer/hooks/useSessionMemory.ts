@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatResourceBytes, pressureStateFromRaw, type PressureState } from "@tallpine/product-ui";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient } from "../lib/api-client";
 import { useUiStore } from "../stores/ui-store";
 
@@ -88,10 +88,6 @@ function selectSessionReadings(data: SessionMemoryResponse) {
 	return new Map(data.sessions.map((item) => [item.sessionId, item] as const));
 }
 
-function selectSystemReading(data: SessionMemoryResponse) {
-	return data.system;
-}
-
 function selectAppReading(data: SessionMemoryResponse) {
 	return {
 		app: data.app,
@@ -110,17 +106,6 @@ export function useSessionMemory(projectId?: string, local = true) {
 		enabled,
 		...sessionMemoryQueryOptions(projectId),
 		select: selectSessionReadings,
-	});
-}
-
-/** Host RAM and pressure. Shares the session-memory query, so mounting both
- * hooks costs one fetch, not two. Absent where unsupported. */
-export function useSystemMemory(projectId?: string) {
-	const enabled = useDiagnosticsEnabled();
-	return useQuery({
-		enabled,
-		...sessionMemoryQueryOptions(projectId),
-		select: selectSystemReading,
 	});
 }
 

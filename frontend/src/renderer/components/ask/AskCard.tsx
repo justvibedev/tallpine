@@ -1,9 +1,10 @@
+import { apiClient } from "../../lib/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { CornerDownRight } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBacklogInvalidate } from "../../hooks/useBacklogInvalidate";
-import { answerAsk, type AskAnswerInput, type OwnerAsk } from "../../lib/ask-api";
+import { answerAsk, type AskAnswerInput, type OwnerAsk } from "@tallpine/shared/client/asks";
 import { cn } from "../../lib/utils";
 import { useUiStore } from "../../stores/ui-store";
 import { QUIET_ACTION_PILL } from "../chat/action-pill";
@@ -25,7 +26,7 @@ export function AskCard({ projectId, ask, earlier, onJump }: {
 	const invalidate = useBacklogInvalidate(projectId);
 	const [other, setOther] = useState("");
 	const answer = useMutation({
-		mutationFn: (input: AskAnswerInput) => answerAsk(projectId, ask.ref, input),
+		mutationFn: (input: AskAnswerInput) => answerAsk(apiClient, projectId, ask.ref, input),
 		onSuccess: (r) => { if (r.deliveryFailed) useUiStore.getState().showGlobalToast(t("ask.deliveryFailed"), undefined, "error"); },
 		onSettled: () => invalidate(),
 	});

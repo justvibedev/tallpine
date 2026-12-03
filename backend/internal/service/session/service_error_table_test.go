@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	sessionmanager "tallpine.eu/tallpine/backend/internal/session_manager"
 )
@@ -20,22 +20,22 @@ type sessionErrorRow struct {
 	message  string
 }
 
-func (r sessionErrorRow) want(err error) *apierr.Error {
+func (r sessionErrorRow) want(err error) *apperr.Error {
 	message := r.message
 	if message == "" {
 		message = err.Error()
 	}
 	switch r.kind {
 	case "NotFound":
-		return apierr.NotFound(r.code, message)
+		return apperr.NotFound(r.code, message)
 	case "Forbidden":
-		return apierr.Forbidden(r.code, message)
+		return apperr.Forbidden(r.code, message)
 	case "Unavailable":
-		return apierr.Unavailable(r.code, message)
+		return apperr.Unavailable(r.code, message)
 	case "Invalid":
-		return apierr.Invalid(r.code, message, nil)
+		return apperr.Invalid(r.code, message, nil)
 	default:
-		return apierr.Conflict(r.code, message, nil)
+		return apperr.Conflict(r.code, message, nil)
 	}
 }
 
@@ -111,11 +111,11 @@ func sessionErrorRows() []sessionErrorRow {
 	}
 }
 
-func equalAPIError(t *testing.T, got error, want *apierr.Error) {
+func equalAPIError(t *testing.T, got error, want *apperr.Error) {
 	t.Helper()
-	var gotAPI *apierr.Error
+	var gotAPI *apperr.Error
 	if !errors.As(got, &gotAPI) {
-		t.Fatalf("error %T %v is not an *apierr.Error", got, got)
+		t.Fatalf("error %T %v is not an *apperr.Error", got, got)
 	}
 	if gotAPI.Kind != want.Kind || gotAPI.Code != want.Code || gotAPI.Message != want.Message || len(gotAPI.Details) != len(want.Details) {
 		t.Fatalf("got {%v %s %q %v}, want {%v %s %q %v}", gotAPI.Kind, gotAPI.Code, gotAPI.Message, gotAPI.Details, want.Kind, want.Code, want.Message, want.Details)
@@ -142,7 +142,7 @@ func TestMapSessionErrorFirstMatchWins(t *testing.T) {
 	for i := range rows {
 		for j := i + 1; j < len(rows); j++ {
 			joined := errors.Join(rows[j].sentinel, rows[i].sentinel)
-			var got *apierr.Error
+			var got *apperr.Error
 			if !errors.As(mapSessionError(joined), &got) || got.Code != rows[i].code {
 				t.Fatalf("join(%s,%s) mapped to %v, want %s", rows[j].code, rows[i].code, got, rows[i].code)
 			}
@@ -161,22 +161,22 @@ func TestMapSessionErrorSpecialCases(t *testing.T) {
 	}
 	refused := fmt.Errorf("delete mer-1: %w", &sessionmanager.CleanupRefusedError{Reason: "workspace has uncommitted changes"})
 	equalAPIError(t, mapSessionError(refused),
-		apierr.Conflict("WORKSPACE_CLEANUP_REFUSED", "The worktree was kept, so the session was not deleted: workspace has uncommitted changes", nil))
+		apperr.Conflict("WORKSPACE_CLEANUP_REFUSED", "The worktree was kept, so the session was not deleted: workspace has uncommitted changes", nil))
 	split := &ports.SplitHistoryError{}
 	equalAPIError(t, mapSessionError(fmt.Errorf("x: %w", errors.Join(ports.ErrAgentAccountSplitHistory, split))),
-		apierr.Conflict("AGENT_ACCOUNT_SPLIT_HISTORY", split.Error(), nil))
+		apperr.Conflict("AGENT_ACCOUNT_SPLIT_HISTORY", split.Error(), nil))
 	equalAPIError(t, mapSessionError(ports.ErrAgentAccountSplitHistory),
-		apierr.Conflict("AGENT_ACCOUNT_SPLIT_HISTORY", ports.ErrAgentAccountSplitHistory.Error(), nil))
+		apperr.Conflict("AGENT_ACCOUNT_SPLIT_HISTORY", ports.ErrAgentAccountSplitHistory.Error(), nil))
 	equalAPIError(t, mapSessionError(ports.ErrChatUnsupported),
-		apierr.Conflict("SESSION_MODE_UNSUPPORTED", ports.ErrChatUnsupported.Error(), nil))
+		apperr.Conflict("SESSION_MODE_UNSUPPORTED", ports.ErrChatUnsupported.Error(), nil))
 	recovery := fmt.Errorf("probe: %w", ports.ErrChatRecoveryInconclusive)
-	equalAPIError(t, mapSessionError(recovery), apierr.Conflict("CHAT_RECOVERY_INCONCLUSIVE",
+	equalAPIError(t, mapSessionError(recovery), apperr.Conflict("CHAT_RECOVERY_INCONCLUSIVE",
 		"Tallpine could not safely reconnect to the session's still-running chat process: "+recovery.Error(), nil))
 
 	// The three computed rows keep their place in the order: each beats every
 	// row listed after it.
 	recoveryAndDriver := errors.Join(ports.ErrChatDriverUnavailable, ports.ErrChatRecoveryInconclusive)
-	var got *apierr.Error
+	var got *apperr.Error
 	if !errors.As(mapSessionError(recoveryAndDriver), &got) || got.Code != "CHAT_RECOVERY_INCONCLUSIVE" {
 		t.Fatalf("recovery + driver mapped to %v, want CHAT_RECOVERY_INCONCLUSIVE", got)
 	}
@@ -197,7 +197,7 @@ func TestMapSessionErrorChatCapabilityDetails(t *testing.T) {
 		Missing:                []ports.ChatCapability{"c1", "c2"},
 		AllowedPermissionModes: []ports.PermissionMode{"m1"},
 	}
-	var got *apierr.Error
+	var got *apperr.Error
 	if !errors.As(mapSessionError(errors.Join(ports.ErrChatUnsupported, capErr)), &got) {
 		t.Fatal("not an api error")
 	}

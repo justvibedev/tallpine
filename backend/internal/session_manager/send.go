@@ -9,6 +9,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/session_manager/spawn"
 	"tallpine.eu/tallpine/backend/internal/sessionguard"
 )
 
@@ -50,7 +51,7 @@ func (m *Manager) SendWithReceipt(ctx context.Context, id domain.SessionID, mess
 		if err != nil {
 			return ports.MessageReceipt{}, fmt.Errorf("send %s: attachment: %w", id, err)
 		}
-		message = appendAttachmentReferences(message, refs)
+		message = spawn.AppendAttachmentReferences(message, refs)
 	}
 	options.InteractionAt = m.clock()
 	var receipt ports.MessageReceipt
@@ -180,7 +181,7 @@ func (m *Manager) deliver(ctx context.Context, id domain.SessionID, message, cli
 	// Queue internal/lifecycle sends durably instead of racing either controller
 	// or dropping coordination work; the transition worker drains this outbox
 	// only after the target controller is active.
-	if queuedID, err := m.queueDuringInterfaceTransition(ctx, id, message, clientMessageID, options); err != nil {
+	if queuedID, err := m.transition().QueueMessage(ctx, id, message, clientMessageID, options); err != nil {
 		return fmt.Errorf("send %s: interface transition: %w", id, err)
 	} else if queuedID != "" {
 		if receipt != nil {

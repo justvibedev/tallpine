@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/config"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
 	"tallpine.eu/tallpine/backend/internal/ports"
 	sessionsvc "tallpine.eu/tallpine/backend/internal/service/session"
@@ -335,7 +335,7 @@ func TestSessionsAPI_ClaimPRErrors(t *testing.T) {
 		{"bad json", `{`, nil, http.StatusBadRequest, "INVALID_JSON"},
 		{"missing pr", `{}`, nil, http.StatusBadRequest, "PR_REQUIRED"},
 		{"invalid ref", `{"pr":"x"}`, sessionsvc.ErrInvalidPRRef, http.StatusBadRequest, "INVALID_PR_REF"},
-		{"session missing", `{"pr":"142"}`, apierr.NotFound("SESSION_NOT_FOUND", "Unknown session"), http.StatusNotFound, "SESSION_NOT_FOUND"},
+		{"session missing", `{"pr":"142"}`, apperr.NotFound("SESSION_NOT_FOUND", "Unknown session"), http.StatusNotFound, "SESSION_NOT_FOUND"},
 		{"pr missing", `{"pr":"142"}`, sessionsvc.ErrPRNotFound, http.StatusNotFound, "PR_NOT_FOUND"},
 		{"not open", `{"pr":"142"}`, sessionsvc.ErrPRNotOpen, http.StatusConflict, "PR_NOT_OPEN"},
 		{"claimed", `{"pr":"142","allowTakeover":false}`, ports.PRClaimedByActiveSessionError{Owner: "tp-2"}, http.StatusConflict, "PR_CLAIMED_BY_ACTIVE_SESSION"},
@@ -381,9 +381,9 @@ func TestSessionsAPI_SendReportsDeliveredSessionMessage(t *testing.T) {
 	// an empty sender: they start a turn that is no echo of a review approval.
 	svc := newFakeSessionService()
 	var got [][2]domain.SessionID
-	deps := httpd.APIDeps{Sessions: svc, MessageSent: func(_ context.Context, sender, target domain.SessionID) {
+	deps := httpd.APIDeps{SessionsDeps: httpd.SessionsDeps{Sessions: svc, MessageSent: func(_ context.Context, sender, target domain.SessionID) {
 		got = append(got, [2]domain.SessionID{sender, target})
-	}}
+	}}}
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, deps, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	if body, status, _ := doRequest(t, srv, "POST", "/api/v1/sessions/tp-1/send", `{"message":"head abc123","senderSessionId":"tp-7"}`); status != http.StatusOK {

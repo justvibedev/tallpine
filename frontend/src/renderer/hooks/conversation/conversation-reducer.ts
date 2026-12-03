@@ -1,8 +1,10 @@
 /** Maps the daemon conversation wire shape onto the view model. */
 
 import { type InfiniteData } from "@tanstack/react-query";
-import type { AutoCompactChoice } from "../../lib/auto-compact";
-import type { ActivityKind, ApprovalMode, ActivityStatus, ConversationActivity, ConversationItem, ConversationMessage, ConversationSnapshot, ControllerState, DecisionOption, DiffStatus, McpServer, MessageOrigin, MessageRole, PlanStep, PlanStepStatus, SessionMode, ThreadStatus, TurnState } from "../../types/conversation";
+import type { AutoCompactChoice } from "@tallpine/shared/chat/conversation-snapshot";
+import type { ActivityKind, ActivityStatus, ConversationMessage, DiffStatus, MessageOrigin, MessageRole, PlanStep, PlanStepStatus, SessionMode, TurnState } from "@tallpine/shared/chat/conversation";
+import type { ConversationActivity, ConversationItem, DecisionOption } from "@tallpine/shared/chat/conversation-activity";
+import type { ApprovalMode, ConversationSnapshot, ControllerState, McpServer, ThreadStatus } from "@tallpine/shared/chat/conversation-snapshot";
 
 /**
  * Merge messages and activities into one ordered timeline.

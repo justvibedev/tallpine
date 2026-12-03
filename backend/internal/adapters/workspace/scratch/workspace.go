@@ -174,10 +174,9 @@ func (w *Workspace) restorePath(cfg ports.WorkspaceConfig) (string, error) {
 }
 
 func validatePathComponent(name, value string) error {
-	if strings.TrimSpace(value) == "" {
+	if err := pathx.ValidateComponent(value); errors.Is(err, pathx.ErrEmptyComponent) {
 		return fmt.Errorf("scratch workspace: %s is required", name)
-	}
-	if strings.ContainsAny(value, `/\`) || value == "." || value == ".." {
+	} else if err != nil {
 		return fmt.Errorf("scratch workspace: %s %q must not contain path separators or traversal components", name, value)
 	}
 	return nil

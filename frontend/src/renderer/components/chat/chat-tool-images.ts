@@ -8,7 +8,7 @@
  */
 
 import { findLocalImagePaths, isLocalImagePath, MAX_LOCAL_IMAGE_PATHS } from "../../../shared/local-image-paths";
-import { fileChangeFiles, reviewedPaths, type ConversationActivity } from "../../types/conversation";
+import { fileChangeFiles, reviewedPaths, type ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 
 function textOf(value: unknown): string {
 	if (value === undefined || value === null) return "";

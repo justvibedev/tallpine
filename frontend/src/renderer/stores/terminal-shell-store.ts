@@ -3,7 +3,7 @@ import {
 	DEFAULT_TERMINAL_SHELL,
 	coerceTerminalShell,
 	type TerminalShellPreference,
-} from "../../shared/ui-locale";
+} from "../../shared/ui-settings";
 import { tallpineBridge } from "../lib/bridge";
 
 type TerminalShellState = {

@@ -41,6 +41,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
 const session = (id: string, title: string): WorkspaceSession => ({
 	id,
 	workspaceId: "proj-1",
+	kanbanColumn: "building",
 	workspaceName: "Project One",
 	title,
 	provider: "claude-code",

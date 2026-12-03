@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { modelFavoritesStorageKey } from "./storage-keys";
 
 /** A model row starred in the agent picker, with its settings. For Cursor, `model` is the exact variant. */
 export interface ModelFavorite {
@@ -14,11 +15,10 @@ export interface ModelFavorite {
 	thinking?: boolean;
 }
 
-const STORAGE_KEY = "ao.chat.modelFavorites";
 
 function readStored(): ModelFavorite[] {
 	try {
-		const saved: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "[]");
+		const saved: unknown = JSON.parse(window.localStorage.getItem(modelFavoritesStorageKey) ?? "[]");
 		if (Array.isArray(saved)) {
 			return saved.filter((entry) => [entry?.harness, entry?.row, entry?.model, entry?.label].every((field) => typeof field === "string"));
 		}
@@ -35,7 +35,7 @@ export function toggleModelFavorite(favorite: ModelFavorite) {
 	const favorites = kept.length === current.length ? [...current, favorite] : kept;
 	useStore.setState({ favorites });
 	try {
-		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites));
+		window.localStorage.setItem(modelFavoritesStorageKey, JSON.stringify(favorites));
 	} catch {
 		// A full or blocked store only loses the favourite across restarts.
 	}

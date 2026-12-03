@@ -14,9 +14,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/artifactversions"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 	"tallpine.eu/tallpine/backend/internal/httpd/apispec"
 	"tallpine.eu/tallpine/backend/internal/httpd/envelope"
 	previewutil "tallpine.eu/tallpine/backend/internal/preview"
@@ -157,7 +157,7 @@ func (c *SessionsController) readArtifactVersionText(w http.ResponseWriter, r *h
 		envelope.WriteError(w, r, err)
 		return nil, false
 	case !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0:
-		envelope.WriteError(w, r, apierr.Invalid("ARTIFACT_FILE_BINARY", "Only UTF-8 text versions can be shown", nil))
+		envelope.WriteError(w, r, apperr.Invalid("ARTIFACT_FILE_BINARY", "Only UTF-8 text versions can be shown", nil))
 		return nil, false
 	}
 	return data, true
@@ -277,9 +277,9 @@ func (c *SessionsController) restoreArtifactContent(ctx context.Context, sess do
 	case errors.Is(err, fs.ErrNotExist):
 		return err
 	case errors.Is(err, artifactversions.ErrUnsettled):
-		return apierr.Conflict("ARTIFACT_FILE_STALE", "The file is being written; try again in a moment", nil)
+		return apperr.Conflict("ARTIFACT_FILE_STALE", "The file is being written; try again in a moment", nil)
 	case errors.Is(err, artifactversions.ErrTooLarge):
-		return apierr.Invalid("ARTIFACT_FILE_TOO_LARGE", "The current file is too large to keep a copy of, so it cannot be replaced", map[string]any{"limitBytes": artifactversions.MaxFileBytes})
+		return apperr.Invalid("ARTIFACT_FILE_TOO_LARGE", "The current file is too large to keep a copy of, so it cannot be replaced", map[string]any{"limitBytes": artifactversions.MaxFileBytes})
 	case err != nil:
 		return fmt.Errorf("keep the current content before restoring: %w", err)
 	}

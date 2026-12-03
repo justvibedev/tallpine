@@ -1,6 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import type { components } from "../../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import type { AgentAuthPlan } from "../../../hooks/useAgentAuth";
 import type { AgentReadinessSnapshot } from "../../../hooks/useAgentReadinessQuery";
 import {

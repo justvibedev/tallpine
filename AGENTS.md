@@ -120,6 +120,7 @@ For code entry points:
 - Port contracts: `backend/internal/ports/`.
 - SQLite queries/migrations/store: `backend/internal/storage/sqlite/`.
 - Generated sqlc code: `backend/internal/storage/sqlite/gen/`.
+- Generated files (`openapi.yaml`, `packages/shared/api/schema.ts`, `storage/sqlite/gen/`, `*.gen.*`) are large and never hand-edited: grep them for a name, then read the DTO, query or Go source that produces them.
 
 ## Distribution
 
@@ -137,6 +138,30 @@ For code entry points:
 - Use `context.Context` as the first argument for functions that do I/O or blocking work.
 - Do not add abstractions for one-off use cases. Add helpers only when they remove duplication across real call sites.
 - Tests should cover the user-visible behavior and boundary being changed: happy path, validation/missing args, daemon error envelopes, and any destructive confirmation path.
+
+## Code health rules
+
+One line per rule; the linked doc has the detail. A PR that breaks a rule says why in its body; reviewers flag an unexplained break as a finding.
+
+- **File size.** New files aim for 500 lines or less; no hand-written file (Go, TS/TSX, JS/MJS, CSS, SQL, i18n JSON, tests included) may exceed 1000. Split by a real seam and name the file after it; never use numbered names (`_2`, `-2`, `_more`, `part1`) and never join lines to fit. Test files are split by scenario into seam-named files (`launcher_preflight_cancel_test.go`), with shared fakes and helpers in a helpers file. `scripts/size-ratchet` enforces it with no exemptions.
+- **One module per file.** One module, component or type group per file. See [frontend](docs/frontend-code-structure.md) and [backend](docs/backend-code-structure.md) structure docs.
+- **Shared desktop and mobile logic.** Logic both apps use (types, selectors, formatters, API calls, titles) lives once in `packages/shared` (pure TS) or `packages/product-ui` (React), derived from `schema.ts`; never write a second copy in a client. Conversation types and selectors live in `@tallpine/shared/chat` (`conversation`, `conversation-activity`, `conversation-snapshot`, `selectors`); mobile's `lib/chat/types.ts` only re-exports them. See [frontend-code-structure.md](docs/frontend-code-structure.md#shared-desktop-and-mobile-logic).
+- **Typed API calls.** Wire types come from `packages/shared/api/schema.ts`, imported as `@tallpine/shared/api/schema` only; never hand-type a response shape. API calls go through `@tallpine/shared/client`: `createApiClient(transport)` plus one domain module per area (`plans`, `asks`, `notifications`, `reviews`, `conversation`, `sessions`, `agents`, `shell`, `connect`), each taking the client to call; add a domain function there instead of an inline client call or a `lib/*-api.ts` wrapper. Mobile binds a client to its pairing with `apiClient(cfg)` (`packages/mobile/lib/api/http.ts`); a source test forbids hand-typed shapes in its `lib/api/**` and `lib/chat/types.ts`. See [frontend-code-structure.md](docs/frontend-code-structure.md#api-calls-and-wire-types).
+- **Agent-facing text.** Text sent to an agent is composed only in the backend (`internal/reviewfeedback`, `turnnotify`, `lifecycle`); clients send references, never text (review feedback: `POST /sessions/{id}/review-feedback`). Prompt text is never trimmed, reworded or moved without owner approval. See [backend-code-structure.md](docs/backend-code-structure.md#code-health-rules).
+- **Capabilities.** The daemon decides what a session can do (for example, it withholds compaction and rollback while hibernated); clients only read `capabilities` through `can()` from `@tallpine/shared/chat/selectors` and never re-derive them. See [backend-code-structure.md](docs/backend-code-structure.md#code-health-rules).
+- **Go helpers.** Use `pathx.ValidateComponent` for path components, `textutil.TruncateUTF8` for UTF-8-safe truncation and `shellquote.Single` for POSIX shell quoting; search before writing a helper, and never add a local copy. See [backend-code-structure.md](docs/backend-code-structure.md#code-health-rules).
+- **Import direction.** Services never import `httpd`; errors go through `internal/apperr`, request facts through `internal/requestscope` (`internal/archtest` enforces it). The renderer never imports `src/main`; IPC types live in `frontend/src/shared/ipc-types` (`renderer/import-direction.test.ts` enforces it). See both structure docs.
+- **New routes.** A new route lands with its controller, `APIDeps` field, wiring, specgen operation, agent-scope row and CLI DTO in one PR. See [backend-code-structure.md](docs/backend-code-structure.md#new-route-checklist).
+- **i18n.** The app is English only; there is no other locale and no language setting. Add strings to the English catalog only, in `frontend/src/renderer/i18n/en/<namespace>.json` (the namespace is the key's first segment; `settings.<sub>` has its own file once large; small prefixes go in `common.json`). Delete keys with the UI that used them, and declare any key built at runtime in `DYNAMIC_KEYS` of `frontend/scripts/check-i18n-keys.mjs`, which `make lint` runs. See [frontend-code-structure.md](docs/frontend-code-structure.md#i18n).
+- **CSS.** New styles go in `frontend/src/renderer/styles/<feature>.css`; `styles.css` stays import-only. No new CSS framework or dependency without owner approval. See [frontend-code-structure.md](docs/frontend-code-structure.md#css).
+- **Dead code.** Delete an export, flag or key in the PR that removes its last user. `make lint-changed` runs knip on the changed frontend files (`frontend/scripts/check-unused-exports.mjs`, config `frontend/knip.json`) and fails on an export nothing imports; shadcn kit re-exports under `components/ui/` are exempt.
+- **Storage keys.** Local storage keys live only in the renderer storage-keys module; no new keys or other literals with a legacy brand prefix (`backend/internal/brand/legacy_ao_literals_test.go` freezes the existing ones). See [frontend-code-structure.md](docs/frontend-code-structure.md#storage-keys).
+- **Shims and fallbacks.** Every compatibility shim carries a `// Sunset:` line with a date or condition and is listed in `internal/archtest/sunset_test.go`. Do not add old-daemon fallbacks: the daemon is same-or-newer than the phone. See [backend-code-structure.md](docs/backend-code-structure.md#code-health-rules).
+- **Generated files.** Never read or hand-edit `openapi.yaml`, `packages/shared/api/schema.ts` or `storage/sqlite/gen`; grep them, and read the DTOs and queries instead. They are marked `linguist-generated` in `.gitattributes`.
+- **Session packages.** New cohesive behaviour in `session_manager` goes in a sub-package, not the root. See [backend-code-structure.md](docs/backend-code-structure.md#code-health-rules).
+- **SQL queries.** One `.sql` file per query family under `storage/sqlite/queries/`; start a new family file instead of growing a big one. See [backend-code-structure.md](docs/backend-code-structure.md#code-health-rules).
+- **Startup path.** Heavy modules stay off the desktop startup path (lazy import); a performance change cites `frontend/scripts/perf-baseline.mjs` numbers from before and after. See [frontend-code-structure.md](docs/frontend-code-structure.md#startup-path).
+- **Test files.** Split big tests by scenario into seam-named files; never deduplicate test clones while splitting.
 
 ## Hard rules and boundaries
 

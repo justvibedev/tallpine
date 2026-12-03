@@ -2,7 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowUp, ChevronLeft, Loader2 } from "lucide-react";
 import { cn } from "../../../lib/utils";
-import type { ConversationActivity } from "../../../types/conversation";
+import type { ConversationActivity } from "@tallpine/shared/chat/conversation-activity";
 import { ACCENT_ACTION_PILL } from "../action-pill";
 import { Spinner } from "../../ui/spinner";
 import { InputAction, claudeQuestionGroups, otherAnswerFields, InputValue, initialValues, questionPrompt, isEmpty, isBlank } from "./elicitation-model";

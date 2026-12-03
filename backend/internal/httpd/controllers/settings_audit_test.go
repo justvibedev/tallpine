@@ -101,11 +101,13 @@ func newAuditServer(t *testing.T) (*httptest.Server, *sqlite.Store) {
 	projects := projectsvc.New(store)
 	projects.SetSettingsAudit(audit)
 	srv := httptest.NewServer(httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Projects:      projects,
-		Settings:      settingssvc.New(newMemSettings(), nil, settingssvc.Offering{}, nil),
-		AgentPolicy:   engine,
-		Cleanup:       &auditCleanup{policy: cleanupsvc.DefaultPolicy()},
-		SettingsAudit: audit,
+		SettingsDeps: httpd.SettingsDeps{
+			Settings:      settingssvc.New(newMemSettings(), nil, settingssvc.Offering{}, nil),
+			AgentPolicy:   engine,
+			Cleanup:       &auditCleanup{policy: cleanupsvc.DefaultPolicy()},
+			SettingsAudit: audit,
+		},
+		MiscDeps: httpd.MiscDeps{Projects: projects},
 	}, httpd.ControlDeps{}))
 	t.Cleanup(srv.Close)
 	return srv, store

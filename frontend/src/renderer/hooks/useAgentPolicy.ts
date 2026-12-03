@@ -6,7 +6,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { components } from "../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { apiClient, apiErrorMessage } from "../lib/api-client";
 
 export type AgentPolicy = components["schemas"]["AgentPolicyResponse"];
@@ -63,11 +63,6 @@ export function useUpdateAgentPolicy(projectId?: string) {
 		saving: mutation.isPending,
 		error: mutation.error ? apiErrorMessage(mutation.error) : undefined,
 	};
-}
-
-/** True when managed config or the environment sets the setting, so the user cannot change it. */
-export function isPolicyFieldLocked(field: Pick<AgentPolicyField, "locked">): boolean {
-	return field.locked;
 }
 
 /** A row is shown unless it names another setting of the rule that does not have the required value. */

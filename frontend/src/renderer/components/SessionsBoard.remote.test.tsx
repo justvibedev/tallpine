@@ -81,6 +81,7 @@ function worker(hostId: string, title = "Fix login", status = "working") {
 	return {
 		hostId, id: "worker-1", workspaceId: "shared", workspaceName: "Todo App",
 		title, provider: "opencode", kind: "worker", status,
+		kanbanColumn: status === "terminated" ? "archive" : "building",
 		updatedAt: "2026-09-28T00:00:00Z", prs: [],
 	};
 }

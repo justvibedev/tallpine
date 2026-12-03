@@ -197,9 +197,11 @@ func startDriftTestDaemon(t *testing.T, sessions controllers.SessionService, pro
 
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	router := httpd.NewRouterWithControl(config.Config{}, log, nil, httpd.APIDeps{
-		Agents:   &fakeAgentCatalog{},
-		Sessions: sessions,
-		Projects: projects,
+		SessionsDeps: httpd.SessionsDeps{Sessions: sessions},
+		MiscDeps: httpd.MiscDeps{
+			Agents:   &fakeAgentCatalog{},
+			Projects: projects,
+		},
 	}, httpd.ControlDeps{})
 	srv := httptest.NewServer(router)
 	t.Cleanup(srv.Close)

@@ -52,13 +52,42 @@ func newSessionUsageCommand(ctx *commandContext) *cobra.Command {
 				return err
 			}
 			table := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
-			_, _ = fmt.Fprintln(table, "MODEL\tINPUT\tCACHE-WRITE\tCACHE-READ\tOUTPUT\tCREDITS\tTURNS")
+			_, _ = fmt.Fprintln(table, "MODEL\tINPUT\tCACHE-WRITE\tCACHE-READ\tOUTPUT\tCREDITS\tCONTEXT\tTURNS")
 			for _, m := range response.Models {
-				_, _ = fmt.Fprintf(table, "%s\t%d\t%d\t%d\t%d\t%.2f\t%d\n", m.Model, m.InputTokens, m.CacheCreationTokens, m.CacheReadTokens, m.OutputTokens, m.Credits, m.Turns)
+				_, _ = fmt.Fprintf(table, "%s\t%d\t%d\t%d\t%d\t%.2f\t%s\t%d\n", m.Model, m.InputTokens, m.CacheCreationTokens, m.CacheReadTokens, m.OutputTokens, m.Credits, contextCell(m.ContextPercent), m.Turns)
 			}
-			return table.Flush()
+			if err := table.Flush(); err != nil {
+				return err
+			}
+			if creditsOnly(response.Models) {
+				_, err := fmt.Fprintln(out, "Kiro reports credits, not tokens: the token columns stay 0 and CONTEXT is the share of the context window in use now.")
+				return err
+			}
+			return nil
 		},
 	}
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Print machine-readable JSON")
 	return cmd
+}
+
+// contextCell prints how full the context window is, or "-" when the agent did
+// not report it.
+func contextCell(percent *float64) string {
+	if percent == nil {
+		return "-"
+	}
+	return fmt.Sprintf("%.0f%%", *percent)
+}
+
+// creditsOnly reports usage that was billed in credits with no token counts,
+// which only Kiro records.
+func creditsOnly(models []apitypes.ModelUsagePayload) bool {
+	credits := false
+	for _, m := range models {
+		if m.InputTokens+m.CacheCreationTokens+m.CacheReadTokens+m.OutputTokens > 0 {
+			return false
+		}
+		credits = credits || m.Credits > 0
+	}
+	return credits
 }

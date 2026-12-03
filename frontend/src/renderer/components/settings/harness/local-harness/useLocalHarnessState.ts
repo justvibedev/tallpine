@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { components } from "../../../../../api/schema";
+import type { components } from "@tallpine/shared/api/schema";
 import { agentAuthPlansQueryKeyForHost, useAgentAuthPlans, useStartAgentAuth } from "../../../../hooks/useAgentAuth";
 import { agentModelsQueryOptions, invalidateAgentModelCatalogs, refreshAgentModels } from "../../../../hooks/useAgentModelsQuery";
 import {

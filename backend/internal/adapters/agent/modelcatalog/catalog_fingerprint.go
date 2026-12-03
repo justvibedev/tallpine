@@ -50,9 +50,9 @@ func CatalogFingerprint(ctx context.Context, agentID, binary, workingDir string,
 	// Refresh pre-provider catalogs after upgrading and when observed credential
 	// presence changes. The fingerprint includes names only, never key material.
 	if agentID == "kiro" {
-		// Kept byte-identical to the fingerprint earlier daemons wrote for Kiro so
-		// upgrading does not invalidate its cached catalog.
-		config += ";providers-v2="
+		// efforts-v1 rediscovers catalogs cached before Kiro models carried
+		// effort levels (parseKiroModels), so the role pickers offer them.
+		config += ";providers-v2=;efforts-v1"
 	}
 	if config == "" {
 		// Keep the executable-only fingerprint byte-identical to what earlier

@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { PlanView } from "../../lib/plan-api";
+import type { PlanView } from "@tallpine/shared/client/plans";
 import { cn } from "../../lib/utils";
 import { correct, type PlanDraft } from "./planDockModel";
 

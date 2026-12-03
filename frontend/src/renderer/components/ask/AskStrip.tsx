@@ -1,10 +1,10 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { OwnerAsk } from "../../lib/ask-api";
+import type { OwnerAsk } from "@tallpine/shared/client/asks";
 import { cn } from "../../lib/utils";
 import { AskCard } from "./AskCard";
-import { earlierAsk } from "./askModel";
+import { earlierAsk } from "@tallpine/shared/ask/model";
 import { useChatAsks } from "./useChatAsks";
 
 /** Scrolls to the inline card an ask left on the turn that asked. */

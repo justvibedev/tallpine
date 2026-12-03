@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { activityHierarchy, activityNodesRunning, activityStartsExpanded, canRollbackTurn, conversationMarkers, countActivityNodes, editableHumanTurns, groupConversationByTurn, sameEditableTurns, latestFirstConversationGroups, partitionTurnItems, readableConversationItems, summarizeActivities } from "./timelineModel";
 import * as timelineModel from "./timelineModel";
-import type { ConversationActivity, ConversationItem, ConversationSnapshot, ConversationTurn } from "./types";
+import { can, type ConversationActivity, type ConversationItem, type ConversationSnapshot, type ConversationTurn } from "./types";
 
 function snapshot(): ConversationSnapshot {
 	return {
@@ -21,10 +21,15 @@ function snapshot(): ConversationSnapshot {
 }
 
 describe("mobile Chat timeline model", () => {
-	it("does not offer rollback on a hibernated provider", () => {
+	// The daemon withholds rollback while hibernated (q1); the phone only reads
+	// the snapshot's capabilities and never second-guesses them by state.
+	it("gates rollback only on the snapshot's capabilities, whatever the controller state", () => {
 		const value = snapshot();
 		value.controller.state = "hibernated";
-		expect(canRollbackTurn(value, value.turns[0])).toBe(false);
+		expect(canRollbackTurn({ ...value, capabilities: ["rollback"] }, value.turns[0])).toBe(true);
+		expect(canRollbackTurn({ ...value, capabilities: [] }, value.turns[0])).toBe(false);
+		expect(can({ ...value, capabilities: ["compaction"] }, "compaction")).toBe(true);
+		expect(can({ ...value, capabilities: [] }, "compaction")).toBe(false);
 	});
 	it("keeps the empty state outside the inverted conversation surface", () => {
 		const value = snapshot();

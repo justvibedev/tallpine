@@ -137,6 +137,15 @@ type QueuedTurn struct {
 	DeliveryContentJSON string
 }
 
+// UndeliveredMessage is a queued Chat message whose controller ended before
+// delivering it. SenderSessionID is empty when a person typed it in the app.
+type UndeliveredMessage struct {
+	TurnID          string
+	Text            string
+	SenderSessionID SessionID
+	RequestedAt     time.Time
+}
+
 // RetryPrompt is the durable human-authored content of a failed turn that may
 // be dispatched again. Unlike QueuedTurn, its source was already sent and
 // settled; ActiveLineage says whether it still belongs to the visible branch.

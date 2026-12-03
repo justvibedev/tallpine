@@ -1,5 +1,8 @@
 import type { DashboardPR, DashboardSession, PRReviewState, ReviewRun, SessionPRSummary, SessionReviews } from "./api";
 
+/** The reviewer fields of a session's reviews that pick where its reviewer opens. */
+type ReviewerState = Pick<SessionReviews, "reviewerHandleId" | "reviewerSurface" | "reviewerActivityState" | "runs">;
+
 export function reviewRouteForSession(session: DashboardSession, hostId?: string) {
 	const pr = session.prs?.[0] ?? session.pr;
 	return pr ? reviewRouteForPR(session.id, pr, hostId) : undefined;
@@ -128,7 +131,7 @@ export function latestAutoReviewFailure(reviews: PRReviewState[], autoReviewEnab
 		.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
 }
 
-export function reviewerDestination(data: SessionReviews, review: PRReviewState, sessionId: string, hostId?: string) {
+export function reviewerDestination(data: ReviewerState, review: PRReviewState, sessionId: string, hostId?: string) {
 	const surface = data.reviewerSurface;
 	if (!surface) return undefined;
 	const hostParam = hostId ? { hostId } : {};
@@ -155,7 +158,7 @@ export type ReviewerControls = {
  * handle, and an Open button then did nothing. Anything else with review
  * history gets Restore instead, and Stop only applies to a live reviewer.
  */
-export function reviewerControls(data: SessionReviews, review: PRReviewState, sessionId: string): ReviewerControls {
+export function reviewerControls(data: ReviewerState, review: PRReviewState, sessionId: string): ReviewerControls {
 	const exited = data.reviewerActivityState === "exited" || Boolean(data.reviewerSurface?.controllerError);
 	const destination = exited ? undefined : reviewerDestination(data, review, sessionId);
 	if (destination) {

@@ -2,16 +2,7 @@
 import { ChatDraftScopeLease, CHAT_DRAFT_SCOPE_SCHEMA_VERSION, DraftStorage, ChatDraftScope, ChatDraftScopeActivationResult, ChatDraftScopeInput } from "./types";
 import { purgeDraftRuntimes, normalizeScope } from "./store";
 import { rendererStorage } from "./persist";
-
-export function storageKey(sessionId: string): string {
-	// The key remains stable across schema versions so a future decoder can find
-	// and migrate the prior record rather than orphaning it under a v1-only key.
-	return `ao.chat.draft:${encodeURIComponent(sessionId)}`;
-}
-
-export function scopeLeaseStorageKey(sessionId: string): string {
-	return `ao.chat.draft.active:${encodeURIComponent(sessionId)}`;
-}
+import { chatDraftScopeLeaseStorageKey, chatDraftStorageKey } from "../storage-keys";
 
 export function isScopeLease(value: unknown, sessionId: string): value is ChatDraftScopeLease {
 	if (!value || typeof value !== "object") return false;
@@ -38,7 +29,7 @@ export function readScopeLease(
 	if (!sessionId || !storage) return { ok: false };
 	let raw: string | null;
 	try {
-		raw = storage.getItem(scopeLeaseStorageKey(sessionId));
+		raw = storage.getItem(chatDraftScopeLeaseStorageKey(sessionId));
 	} catch {
 		return { ok: false };
 	}
@@ -90,8 +81,8 @@ export function writeScopeLeaseProven(
 ): boolean {
 	const serialized = JSON.stringify(lease);
 	try {
-		storage.setItem(scopeLeaseStorageKey(lease.sessionId), serialized);
-		return storage.getItem(scopeLeaseStorageKey(lease.sessionId)) === serialized;
+		storage.setItem(chatDraftScopeLeaseStorageKey(lease.sessionId), serialized);
+		return storage.getItem(chatDraftScopeLeaseStorageKey(lease.sessionId)) === serialized;
 	} catch {
 		return false;
 	}
@@ -102,7 +93,7 @@ export function finishScopeActivation(
 	lease: ChatDraftScopeLease,
 	storage: DraftStorage,
 ): ChatDraftScopeActivationResult {
-	const key = storageKey(scope.sessionId);
+	const key = chatDraftStorageKey(scope.sessionId);
 	try {
 		storage.removeItem(key);
 		if (storage.getItem(key) !== null) return { ok: false, reason: "storage" };
@@ -152,7 +143,7 @@ export function activateChatDraftScope(
 	if (!previousIncarnation) {
 		let raw: string | null;
 		try {
-			raw = storage.getItem(storageKey(scope.sessionId));
+			raw = storage.getItem(chatDraftStorageKey(scope.sessionId));
 		} catch {
 			return { ok: false, reason: "storage" };
 		}

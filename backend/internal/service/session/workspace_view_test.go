@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // branchViewService serves a single-repository session checked out at repo
@@ -35,9 +35,9 @@ func commitWorkspaceFile(t *testing.T, repo, rel, content, message string) strin
 	return gitHead(t, repo)
 }
 
-func requireAPIError(t *testing.T, err error, kind apierr.Kind, code string) *apierr.Error {
+func requireAPIError(t *testing.T, err error, kind apperr.Kind, code string) *apperr.Error {
 	t.Helper()
-	var apiError *apierr.Error
+	var apiError *apperr.Error
 	if !errors.As(err, &apiError) || apiError.Kind != kind || apiError.Code != code {
 		t.Fatalf("error = %#v, want %s", err, code)
 	}
@@ -188,7 +188,7 @@ func TestBranchViewRejectsInvalidNames(t *testing.T) {
 	svc := branchViewService(newWorkspaceRepo(t))
 	for _, name := range []string{"-x", "a..b", "x*", "@{-1}", "x.lock", " "} {
 		_, err := svc.GetWorkspaceHistory(context.Background(), "tp-1", WorkspaceView{Branch: name})
-		requireAPIError(t, err, apierr.KindInvalid, "INVALID_WORKSPACE_BRANCH")
+		requireAPIError(t, err, apperr.KindInvalid, "INVALID_WORKSPACE_BRANCH")
 	}
 }
 
@@ -206,7 +206,7 @@ func TestWorkspaceViewRejectsAmbiguousSelectors(t *testing.T) {
 	}
 	for _, tc := range tests {
 		_, err := svc.GetWorkspaceHistory(context.Background(), "tp-1", tc.view)
-		requireAPIError(t, err, apierr.KindInvalid, tc.code)
+		requireAPIError(t, err, apperr.KindInvalid, tc.code)
 	}
 }
 
@@ -215,7 +215,7 @@ func TestBranchViewUnknownBranchIsNotFound(t *testing.T) {
 
 	svc := branchViewService(newWorkspaceRepo(t))
 	_, err := svc.GetWorkspaceHistory(context.Background(), "tp-1", WorkspaceView{Branch: "missing"})
-	requireAPIError(t, err, apierr.KindNotFound, "WORKSPACE_BRANCH_NOT_FOUND")
+	requireAPIError(t, err, apperr.KindNotFound, "WORKSPACE_BRANCH_NOT_FOUND")
 }
 
 func TestBranchViewIsUnsupportedOutsideSingleRepositories(t *testing.T) {
@@ -227,7 +227,7 @@ func TestBranchViewIsUnsupportedOutsideSingleRepositories(t *testing.T) {
 		st.projects["proj"] = domain.ProjectRecord{ID: "proj", Path: repo, Kind: kind}
 		st.sessions["tp-1"] = domain.SessionRecord{ID: "tp-1", ProjectID: "proj", Metadata: domain.SessionMetadata{WorkspacePath: repo}}
 		_, err := (&Service{store: st}).GetWorkspaceHistory(context.Background(), "tp-1", WorkspaceView{Branch: "main"})
-		requireAPIError(t, err, apierr.KindInvalid, "WORKSPACE_VIEW_UNSUPPORTED")
+		requireAPIError(t, err, apperr.KindInvalid, "WORKSPACE_VIEW_UNSUPPORTED")
 	}
 }
 
@@ -244,12 +244,12 @@ func TestBranchViewRejectsMovedTip(t *testing.T) {
 	svc := branchViewService(repo)
 
 	_, err := svc.GetWorkspaceHistory(context.Background(), "tp-1", WorkspaceView{Branch: "feature", ExpectedTipSHA: listed, ExpectedBaseSHA: base})
-	apiError := requireAPIError(t, err, apierr.KindConflict, "WORKSPACE_REF_MOVED")
+	apiError := requireAPIError(t, err, apperr.KindConflict, "WORKSPACE_REF_MOVED")
 	if apiError.Details["tipSha"] != moved || apiError.Details["baseSha"] != base {
 		t.Fatalf("details = %#v, want the current tip and base", apiError.Details)
 	}
 	_, err = svc.GetWorkspaceHistory(context.Background(), "tp-1", WorkspaceView{Branch: "feature", ExpectedTipSHA: moved, ExpectedBaseSHA: listed})
-	requireAPIError(t, err, apierr.KindConflict, "WORKSPACE_REF_MOVED")
+	requireAPIError(t, err, apperr.KindConflict, "WORKSPACE_REF_MOVED")
 	if _, err := svc.GetWorkspaceHistory(context.Background(), "tp-1", WorkspaceView{Branch: "feature", ExpectedTipSHA: moved, ExpectedBaseSHA: base}); err != nil {
 		t.Fatalf("a current fence = %v, want it accepted", err)
 	}

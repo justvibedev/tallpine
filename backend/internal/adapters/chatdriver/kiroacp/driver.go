@@ -83,8 +83,21 @@ func buildConfig(plugin Plugin, log *slog.Logger) acpdriver.Config {
 		PermissionPolicy:     permissionPolicy,
 		ValidateTurnSettings: validateTurnSettings,
 		TurnUsage:            turnUsage,
+		InfoTurnUsage:        infoTurnUsage,
 		InfoContextUsage:     infoContextUsage,
+		TranscriptUsage:      transcriptUsage(plugin),
 	}
+}
+
+// transcriptUsage reads a chat session's credits and context fill from Kiro's
+// messages.jsonl (usage_summary per turn) through the agent plugin's transcript
+// reader, the source of truth when the ACP stream misses a turn_completion.
+func transcriptUsage(plugin Plugin) func(context.Context, string) ([]domain.ModelUsage, bool, error) {
+	reader, ok := plugin.(ports.TerminalUsageReader)
+	if !ok {
+		return nil
+	}
+	return reader.TerminalModelUsage
 }
 
 // launchFor describes the Kiro ACP process. --auth-method cli reuses the user's
@@ -114,18 +127,26 @@ func launchSessionOptions(cfg acpdriver.LaunchConfig) []acpdriver.SessionOption 
 	return []acpdriver.SessionOption{{ID: "mode", Value: kiro.AgentProfileName}}
 }
 
-// sessionOptions maps the per-turn model onto Kiro's `model` option. Kiro v3
-// advertises no reasoning-effort option (probed against kiro-cli 3.0.0: no
-// effort/thought-level select at session/new or after a model change, and
-// session/set_config_option for "effort"/"thought_level" is silently ignored),
-// so effort is not sent. `acp --help` lists --effort, but the v3 engine exits 2
-// with "not supported with --agent-engine=v3: --effort". Revisit if a later
-// kiro-cli advertises an effort option.
+// effortOptionID is the ACP config option kiro-cli 3.6 advertises for the
+// reasoning level (category thought_level; low, medium, high, xhigh, max).
+const effortOptionID = "effortLevel"
+
+// sessionOptions maps the per-turn model onto Kiro's `model` option and the
+// effort onto `effortLevel`. The v3 engine refuses `acp --effort` ("not
+// supported with --agent-engine=v3"), so effort only travels over ACP. Effort
+// is optional: kiro-cli releases before 3.6 advertise no effort option (3.0
+// silently ignored one), and a model without effort levels may not offer the
+// value, so the turn runs at Kiro's own level then, as `chat --effort` does
+// when it only warns.
 func sessionOptions(settings ports.ChatTurnSettings) []acpdriver.SessionOption {
+	options := make([]acpdriver.SessionOption, 0, 2)
 	if model := strings.TrimSpace(settings.Model); model != "" {
-		return []acpdriver.SessionOption{{ID: "model", Value: model}}
+		options = append(options, acpdriver.SessionOption{ID: "model", Value: model})
 	}
-	return nil
+	if effort := strings.TrimSpace(settings.Effort); effort != "" {
+		options = append(options, acpdriver.SessionOption{ID: effortOptionID, Value: effort, Optional: true})
+	}
+	return options
 }
 
 // permissionPolicy is Tallpine's side of accept-edits, auto and bypass. Kiro asks
@@ -190,6 +211,24 @@ func validateTurnSettings(initial ports.PermissionMode, settings ports.ChatTurnS
 // session's current model; an unnamed one is recorded as "kiro".
 func turnUsage(meta map[string]any, model string) []domain.ModelUsage {
 	kiroMeta, _ := meta["kiro"].(map[string]any)
+	return summaryUsage(kiroMeta, model)
+}
+
+// infoTurnUsage reads a turn's credits from the session_info_update kiro-cli
+// 3.6 sends when a turn ends, success or aborted:
+// _meta.kiro{kind: "turn_completion", promptTurnSummaries}. The session_usage
+// update carries the session's running total instead, so it is not a turn's
+// charge and is ignored.
+func infoTurnUsage(meta map[string]any, model string) []domain.ModelUsage {
+	kiroMeta, _ := meta["kiro"].(map[string]any)
+	if kind, _ := kiroMeta["kind"].(string); kind != "turn_completion" {
+		return nil
+	}
+	return summaryUsage(kiroMeta, model)
+}
+
+// summaryUsage turns _meta.kiro.promptTurnSummaries into one credits row.
+func summaryUsage(kiroMeta map[string]any, model string) []domain.ModelUsage {
 	rows, _ := kiroMeta["promptTurnSummaries"].([]any)
 	summaries := make([]kiro.PromptTurnSummary, 0, len(rows))
 	for _, raw := range rows {

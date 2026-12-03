@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 
-import { ApiError, getSessionPR, killSessionReviewer, mergeSessionPR, requestSessionRereview, resolveSessionReviewComment, switchSessionReviewer, triggerSessionReview } from "./api";
+import { killSessionReviewer, requestSessionRereview, resolveSessionReviewComment, sendReviewFeedback, switchSessionReviewer, triggerSessionReview } from "@tallpine/shared/client/reviews";
+import type { ReviewRun } from "./api";
+import { inlineCommentFeedbackRef, reviewRunFeedbackRef } from "./reviewFeedback";
+import { ApiError, getSessionPR, mergeSessionPR } from "./api";
+import { apiClient } from "./api/http";
 import type { ServerConfig } from "./config";
 
 const cfg: ServerConfig = { host: "tallpine.test", httpPort: "3011", muxPort: "3011", secure: true, password: "secret12" };
@@ -18,7 +22,7 @@ describe("mobile review action API", () => {
 			runs: [],
 		}));
 
-		const result = await switchSessionReviewer(cfg, "worker/1", "codex", { model: "gpt-5", effort: "high" });
+		const result = await switchSessionReviewer(apiClient(cfg), "worker/1", { harness: "codex", agentConfig: { model: "gpt-5", effort: "high" } });
 
 		expect(result).toMatchObject({ reviewerHandleId: "review-2", reviewerHarness: "codex" });
 		expect(requests()).toEqual([[
@@ -49,7 +53,7 @@ describe("mobile review action API", () => {
 	it("can clear the reviewer override without sending an empty harness", async () => {
 		vi.mocked(fetch).mockResolvedValue(response({ reviewerHandleId: "", reviews: [], runs: [] }));
 
-		await switchSessionReviewer(cfg, "worker-1");
+		await switchSessionReviewer(apiClient(cfg), "worker-1", {});
 
 		expect(requests()[0]?.[2]).toBe("{}");
 	});
@@ -57,15 +61,15 @@ describe("mobile review action API", () => {
 	it("reports when the daemon reused an already-reviewed commit", async () => {
 		vi.mocked(fetch).mockResolvedValue(response({ created: false, reviewerHandleId: "review-2", reviews: [], runs: [] }));
 
-		const result = await triggerSessionReview(cfg, "worker/1");
+		const result = await triggerSessionReview(apiClient(cfg), "worker/1");
 
-		expect(result).toMatchObject({ created: false, reviewerHandleId: "review-2" });
+		expect(result.data).toMatchObject({ created: false });
 	});
 
 	it("kills the persistent reviewer and returns the authoritative state", async () => {
 		vi.mocked(fetch).mockResolvedValue(response({ reviewerHandleId: "", reviewerHarness: "codex", reviews: [], runs: [] }));
 
-		const result = await killSessionReviewer(cfg, "worker/1");
+		const result = await killSessionReviewer(apiClient(cfg), "worker/1");
 
 		expect(result).toMatchObject({ reviewerHandleId: "", reviewerHarness: "codex" });
 		expect(requests()).toEqual([[
@@ -78,7 +82,7 @@ describe("mobile review action API", () => {
 	it("requests another external review for the selected pull request", async () => {
 		vi.mocked(fetch).mockResolvedValue(response({ ok: true }));
 
-		await requestSessionRereview(cfg, "worker/1", "https://github.com/tallpine/repo/pull/42", "octocat");
+		await requestSessionRereview(apiClient(cfg), "worker/1", { pullRequestUrl: "https://github.com/tallpine/repo/pull/42", reviewerId: "octocat" });
 
 		expect(requests()).toEqual([[
 			"https://tallpine.test:3011/api/v1/sessions/worker%2F1/reviews/rerequest",
@@ -90,7 +94,7 @@ describe("mobile review action API", () => {
 	it("resolves one review comment by its provider URL", async () => {
 		vi.mocked(fetch).mockResolvedValue(response({ ok: true }));
 
-		await resolveSessionReviewComment(cfg, "worker/1", "https://github.com/tallpine/repo/pull/42", "https://github.com/tallpine/repo/pull/42#discussion_r1");
+		await resolveSessionReviewComment(apiClient(cfg), "worker/1", { pullRequestUrl: "https://github.com/tallpine/repo/pull/42", commentUrl: "https://github.com/tallpine/repo/pull/42#discussion_r1" });
 
 		expect(requests()).toEqual([[
 			"https://tallpine.test:3011/api/v1/sessions/worker%2F1/reviews/comments/resolve",
@@ -102,7 +106,7 @@ describe("mobile review action API", () => {
 	it("preserves daemon error details for review actions", async () => {
 		vi.mocked(fetch).mockResolvedValue(response({ code: "REVIEWER_NOT_FOUND", message: "Reviewer is no longer eligible", requestId: "req-7" }, 422));
 
-		const error = await requestSessionRereview(cfg, "worker-1", "https://github.com/tallpine/repo/pull/42", "octocat").catch((value: unknown) => value);
+		const error = await requestSessionRereview(apiClient(cfg), "worker-1", { pullRequestUrl: "https://github.com/tallpine/repo/pull/42", reviewerId: "octocat" }).catch((value: unknown) => value);
 
 		expect(error).toBeInstanceOf(ApiError);
 		expect(error).toMatchObject({
@@ -127,6 +131,25 @@ describe("mobile review action API", () => {
 		expect(pr.review.unresolvedBy[0]?.links[0]).toMatchObject({ file: "app.ts", line: 12 });
 		expect(pr.review.resolvedBy?.[0]?.reviewerId).toBe("hubot");
 		expect(pr.review.reviews?.[0]?.verdict).toBe("changes_requested");
+	});
+});
+
+// "Send to worker" names the review; the daemon composes the agent-facing text.
+describe("mobile review feedback send", () => {
+	beforeEach(() => vi.stubGlobal("fetch", vi.fn()));
+	afterEach(() => vi.unstubAllGlobals());
+
+	it("posts a reference to the review-feedback endpoint, never the text", async () => {
+		vi.mocked(fetch).mockImplementation(async () => response({ ok: true, outcome: "delivered" }));
+		const run = { id: "run-7" } as ReviewRun;
+
+		await sendReviewFeedback(apiClient(cfg), "worker/1", reviewRunFeedbackRef(run));
+		await sendReviewFeedback(apiClient(cfg), "worker/1", inlineCommentFeedbackRef({ id: "c-9", autoInjectReview: false }, "https://github.com/tallpine/repo/pull/42"));
+
+		expect(requests()).toEqual([
+			["https://tallpine.test:3011/api/v1/sessions/worker%2F1/review-feedback", "POST", JSON.stringify({ kind: "review_run", reviewRunId: "run-7" })],
+			["https://tallpine.test:3011/api/v1/sessions/worker%2F1/review-feedback", "POST", JSON.stringify({ kind: "inline_comment", prUrl: "https://github.com/tallpine/repo/pull/42", commentId: "c-9" })],
+		]);
 	});
 });
 

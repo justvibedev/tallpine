@@ -16,8 +16,9 @@ describe("mobile notification clear", () => {
 		await clearNotification(hostB, "same/id");
 		expect(fetch).toHaveBeenCalledExactlyOnceWith(
 			"https://b.test:3011/api/v1/notifications/same%2Fid",
-			expect.objectContaining({ method: "DELETE", headers: expect.objectContaining({ Authorization: "Bearer token-b" }) }),
+			expect.objectContaining({ method: "DELETE" }),
 		);
+		expect(new Headers(vi.mocked(fetch).mock.calls[0][1]?.headers).get("Authorization")).toBe("Bearer token-b");
 		expect(vi.mocked(fetch).mock.calls[0][0]).not.toContain(hostA.host);
 	});
 

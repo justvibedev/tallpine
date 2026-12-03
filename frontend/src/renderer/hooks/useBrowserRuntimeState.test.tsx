@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BrowserRuntimeState } from "../../main/browser-view-host";
+import type { BrowserRuntimeState } from "../../shared/ipc-types/browser-view";
 import { useBrowserRuntimeState } from "./useBrowserRuntimeState";
 
 const original = window.tallpine;

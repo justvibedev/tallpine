@@ -1,5 +1,5 @@
 import type { ChatDraftInlineEdit } from "../../lib/chat-drafts";
-import type { ChatEditOutcome, ChatSteerOutcome } from "../../types/conversation";
+import type { ChatEditOutcome, ChatSteerOutcome } from "@tallpine/shared/chat/conversation";
 import { useLatestCallback } from "../../hooks/useStable";
 /**
  * The Chat surface for a session whose persisted mode is `chat`.
@@ -26,7 +26,7 @@ import {
 	type ChatDraftScope,
 	type ChatInlineEditDelivery,
 } from "../../lib/chat-drafts";
-import { type ConversationMessage } from "../../types/conversation";
+import { type ConversationMessage } from "@tallpine/shared/chat/conversation";
 import type { Dispatch, SetStateAction, RefObject } from "react";
 
 /**

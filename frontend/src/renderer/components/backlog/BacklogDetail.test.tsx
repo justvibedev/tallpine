@@ -45,6 +45,7 @@ beforeEach(() => {
 				{
 					id: "worker-7",
 					workspaceId: "proj-1",
+					kanbanColumn: "building",
 					workspaceName: "Project One",
 					title: "fix leak worker",
 					provider: "claude-code",

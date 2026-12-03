@@ -1,6 +1,7 @@
 import { useCallback, useRef, type RefObject } from "react";
 import { useResizable } from "../../hooks/useResizable";
 import { SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from "./sizing";
+import { sidebarWidthStorageKey } from "../../lib/storage-keys";
 
 export function useSidebarResize({ resizeAuxiliaryTargetRef, setOpen }: { resizeAuxiliaryTargetRef?: RefObject<HTMLElement | null>; setOpen: (open: boolean) => void }) {
 	// tallpine's sidebar resize: drag the right edge (200-420px,
@@ -26,7 +27,7 @@ export function useSidebarResize({ resizeAuxiliaryTargetRef, setOpen }: { resize
 		cssVar: "--tallpine-sidebar-w",
 		getCssTargets: getResizeTargets,
 		// Persisted user data: keep the original key so saved widths survive the rename.
-		storageKey: "ao-sidebar-w",
+		storageKey: sidebarWidthStorageKey,
 		defaultWidth: SIDEBAR_DEFAULT_WIDTH,
 		min: SIDEBAR_MIN_WIDTH,
 		max: SIDEBAR_MAX_WIDTH,

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import en from "../../i18n/en.json";
+import { enMessages as en } from "../../i18n";
 import { ReviewsSettingsSection } from "./ReviewsSettingsSection";
 
 const { update, state } = vi.hoisted(() => ({ update: vi.fn(), state: { autoReview: false, planningMode: "auto", planAutoApprove: false, reviewerHarness: "", lock: { mode: "", autoApproveOff: false } } }));

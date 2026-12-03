@@ -21,6 +21,7 @@ type memStore struct {
 	accounts []domain.AgentAccount
 	defaults map[domain.AgentAccountProvider]string
 	bindings map[domain.SessionID]string
+	at       *memTimes // when defaults and bindings were set; see times()
 }
 
 func (m *memStore) ListAgentAccounts(context.Context) ([]domain.AgentAccount, error) {
@@ -51,14 +52,6 @@ func (m *memStore) SetAgentAccountLabel(_ context.Context, id, label string) err
 func (m *memStore) GetAgentAccountDefault(_ context.Context, p domain.AgentAccountProvider) (string, bool, error) {
 	id, ok := m.defaults[p]
 	return id, ok, nil
-}
-func (m *memStore) SetAgentAccountDefault(_ context.Context, p domain.AgentAccountProvider, id string) error {
-	m.defaults[p] = id
-	return nil
-}
-func (m *memStore) BindSessionAgentAccount(_ context.Context, id domain.SessionID, _ domain.AgentAccountProvider, accountID string, _ time.Time) error {
-	m.bindings[id] = accountID
-	return nil
 }
 func (m *memStore) GetSessionAgentAccount(_ context.Context, id domain.SessionID, _ domain.AgentAccountProvider) (string, bool, error) {
 	accountID, ok := m.bindings[id]

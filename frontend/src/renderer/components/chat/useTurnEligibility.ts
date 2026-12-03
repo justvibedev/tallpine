@@ -15,7 +15,8 @@ import { useStableSet } from "../../hooks/useStable";
 
 import { useMemo } from "react";
 import { retrySourceTurnIds } from "./timeline-groups";
-import { can, type ConversationSnapshot } from "../../types/conversation";
+import { type ConversationSnapshot } from "@tallpine/shared/chat/conversation-snapshot";
+import { can } from "@tallpine/shared/chat/selectors";
 
 /**
  * Which turns can be edited, branched from or retried.

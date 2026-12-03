@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { appI18n } from "../../i18n";
 import { EffortPicker } from "./EffortPicker";
 
 describe("EffortPicker", () => {
@@ -61,17 +60,12 @@ describe("EffortPicker", () => {
 		expect(screen.getByRole("button", { name: "Effort" })).toBeDisabled();
 	});
 
-	it("localizes known level names and leaves unknown provider levels as reported", async () => {
-		await appI18n.changeLanguage("fr");
-		try {
-			render(<EffortPicker value="xhigh" choices={[{ value: "xhigh" }, { value: "turbo" }]} onChange={vi.fn()} />);
-			const trigger = screen.getByRole("button", { name: "Effort" });
-			expect(trigger).toHaveTextContent("Très élevé");
-			await userEvent.click(trigger);
-			expect(screen.getByRole("menuitemradio", { name: "Turbo" })).toBeInTheDocument();
-		} finally {
-			await appI18n.changeLanguage("en");
-		}
+	it("names known levels from the catalog and leaves unknown provider levels as reported", async () => {
+		render(<EffortPicker value="xhigh" choices={[{ value: "xhigh" }, { value: "turbo" }]} onChange={vi.fn()} />);
+		const trigger = screen.getByRole("button", { name: "Effort" });
+		expect(trigger).toHaveTextContent("Extra high");
+		await userEvent.click(trigger);
+		expect(screen.getByRole("menuitemradio", { name: "Turbo" })).toBeInTheDocument();
 	});
 
 	it("ignores a prose default description instead of showing it as the label", () => {

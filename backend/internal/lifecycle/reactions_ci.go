@@ -111,61 +111,6 @@ func reviewCommentsSignature(comments []ports.PRCommentObservation) string {
 	return strings.Join(parts, "\x01")
 }
 
-func formatReviewChangesRequestedMessage(review domain.PullRequestReview) string {
-	var msg strings.Builder
-	author := domain.SanitizeControlChars(review.Author)
-	if strings.TrimSpace(author) == "" {
-		author = "unknown reviewer"
-	}
-	fmt.Fprintf(&msg, "A changes-requested review from @%s is on your PR.", author)
-	if body := domain.SanitizeControlChars(review.Body); strings.TrimSpace(body) != "" {
-		fmt.Fprintf(&msg, "\n\nReview body:\n%s", body)
-	}
-	if review.URL != "" {
-		fmt.Fprintf(&msg, "\n\nReview URL: %s", domain.SanitizeControlChars(review.URL))
-	}
-	if review.ID != "" {
-		fmt.Fprintf(&msg, "\nReview ID: %s", domain.SanitizeControlChars(review.ID))
-	}
-	msg.WriteString("\n\nAddress the requested changes and push. You should not need to re-fetch the review unless you need additional context beyond what Tallpine has provided here.")
-	return msg.String()
-}
-
-func formatReviewCommentsMessage(comments []ports.PRCommentObservation) string {
-	if len(comments) == 0 {
-		return "A reviewer left feedback on your PR. Address it and push. Fetch the review details only if you need additional context beyond what Tallpine has provided here."
-	}
-	var msg strings.Builder
-	fmt.Fprintf(&msg, "The following %d unresolved review comment(s) are on your PR as of just now. You should not need to re-fetch this data unless you need additional context.\n", len(comments))
-	for i, c := range comments {
-		location := "(general)"
-		if c.File != "" {
-			location = domain.SanitizeControlChars(c.File)
-			if c.Line > 0 {
-				location = fmt.Sprintf("%s:%d", location, c.Line)
-			}
-		}
-		author := domain.SanitizeControlChars(c.Author)
-		if strings.TrimSpace(author) == "" {
-			author = "unknown reviewer"
-		}
-		// Comment bodies are attacker-influenced (anyone who can comment on the
-		// PR) and get pasted into the agent's live pane; strip control/escape
-		// chars before formatting them.
-		body := domain.SanitizeControlChars(c.Body)
-		fmt.Fprintf(&msg, "\n%d. %s (@%s):\n%s", i+1, location, author, body)
-		if c.URL != "" {
-			fmt.Fprintf(&msg, "\n   %s", domain.SanitizeControlChars(c.URL))
-		}
-		if c.ThreadID != "" {
-			fmt.Fprintf(&msg, "\n   Thread ID: %s", domain.SanitizeControlChars(c.ThreadID))
-		}
-		msg.WriteString("\n")
-	}
-	msg.WriteString("\nAddress each comment and push fixes. Use the thread ID to resolve each thread directly after pushing when available. You should not need to re-fetch review data unless you need additional context beyond what is provided here.")
-	return msg.String()
-}
-
 func markdownCodeFence(s string) string {
 	maxRun := 0
 	run := 0

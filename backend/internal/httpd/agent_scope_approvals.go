@@ -7,7 +7,7 @@ import (
 	"tallpine.eu/tallpine/backend/internal/agentpolicy/rules/orchestratorapprovals"
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/httpd/controllers"
-	"tallpine.eu/tallpine/backend/internal/httpd/requestscope"
+	"tallpine.eu/tallpine/backend/internal/requestscope"
 )
 
 // orchestratorApprovalsEnabled reads the orchestratorApprovals policy of a

@@ -18,7 +18,6 @@ export const backlogApi = {
 	removeBacklogLink: vi.fn(),
 	setBacklogField: vi.fn(),
 	clearBacklogField: vi.fn(),
-	getBacklogInboxCounts: vi.fn(),
 };
 
 export const workspaceData = { current: [] as WorkspaceSummary[] };
@@ -45,7 +44,6 @@ export function resetBacklogApi(items: BacklogItem[], full: Partial<Record<strin
 		projectId,
 		title: input.title,
 	}));
-	backlogApi.getBacklogInboxCounts.mockResolvedValue({});
 }
 
 export function renderBacklog(ui: ReactElement) {

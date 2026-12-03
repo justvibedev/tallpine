@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"tallpine.eu/tallpine/backend/internal/apperr"
 	"tallpine.eu/tallpine/backend/internal/domain"
-	"tallpine.eu/tallpine/backend/internal/httpd/apierr"
 )
 
 // resolveShellTerminalWorkingDir picks where the shell starts. A session id
@@ -20,7 +20,7 @@ import (
 func (s *Service) resolveShellTerminalWorkingDir(ctx context.Context, projectID domain.ProjectID, sessionID domain.SessionID) (workingDir string, resolvedProjectID domain.ProjectID, err error) {
 	if sessionID != "" {
 		if s.sessions == nil {
-			return "", "", apierr.Internal("SHELL_TERMINAL_NO_SESSION_LOOKUP", "Session lookup is unavailable")
+			return "", "", apperr.Internal("SHELL_TERMINAL_NO_SESSION_LOOKUP", "Session lookup is unavailable")
 		}
 		workspacePath, sessionProjectID, err := s.sessions.SessionWorkspace(ctx, sessionID)
 		if err != nil {
@@ -46,13 +46,13 @@ func (s *Service) resolveShellTerminalWorkingDir(ctx context.Context, projectID 
 func (s *Service) resolveProjectRootOrDataDir(ctx context.Context, projectID domain.ProjectID) (string, error) {
 	if projectID == "" {
 		if s.dataDir == "" {
-			return "", apierr.Internal("SHELL_TERMINAL_NO_WORKING_DIR",
+			return "", apperr.Internal("SHELL_TERMINAL_NO_WORKING_DIR",
 				"No project selected and the daemon has no data dir to fall back to")
 		}
 		return s.dataDir, nil
 	}
 	if s.projects == nil {
-		return "", apierr.Internal("SHELL_TERMINAL_NO_PROJECT_LOOKUP",
+		return "", apperr.Internal("SHELL_TERMINAL_NO_PROJECT_LOOKUP",
 			"Project lookup is unavailable")
 	}
 	root, err := s.projects.ProjectRoot(ctx, projectID)
@@ -60,7 +60,7 @@ func (s *Service) resolveProjectRootOrDataDir(ctx context.Context, projectID dom
 		return "", fmt.Errorf("open shell terminal: resolve project %s: %w", projectID, err)
 	}
 	if root == "" {
-		return "", apierr.NotFound("SHELL_TERMINAL_PROJECT_NOT_FOUND",
+		return "", apperr.NotFound("SHELL_TERMINAL_PROJECT_NOT_FOUND",
 			"No such project: "+string(projectID))
 	}
 	return root, nil

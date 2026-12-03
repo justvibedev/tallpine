@@ -8,6 +8,7 @@ import (
 
 	"tallpine.eu/tallpine/backend/internal/domain"
 	"tallpine.eu/tallpine/backend/internal/ports"
+	"tallpine.eu/tallpine/backend/internal/textutil"
 )
 
 // ErrClearWithText refuses a message that opens with "/clear" but holds more.
@@ -292,5 +293,5 @@ func truncateExcerptContext(text string) string {
 	if len(text) <= maxExcerptPairedTextBytes {
 		return text
 	}
-	return truncateUTF8Head(text, maxExcerptPairedTextBytes) + "\n[truncated]"
+	return textutil.TruncateUTF8(text, maxExcerptPairedTextBytes) + "\n[truncated]"
 }

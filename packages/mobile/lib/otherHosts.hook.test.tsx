@@ -124,7 +124,7 @@ describe("other host ownership handoff", () => {
 	it("shares untouched worker rows across repeated polls and notification-only updates", async () => {
 		const { getSessions, getNotifications } = await import("./api");
 		const rows = ["First", "Second"].map((displayName, index) => ({
-			id: String(index), displayName, projectId: "project", status: "idle", mode: "chat" as const,
+			id: String(index), displayName, projectId: "project", kanbanColumn: "building" as const, status: "idle", mode: "chat" as const,
 			branch: null, issueId: null, issueTitle: null, userPrompt: null, summary: null,
 			createdAt: "2026-10-09T00:00:00Z", lastActivityAt: "2026-10-09T00:00:00Z",
 		}));
